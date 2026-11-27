@@ -11,8 +11,8 @@ an AI coding agent working together.
 > **Status: the core loop plays.** Coils wind down through the crystals, split where you shoot them and leave
 > crystals behind; crystals regrow, gold lumen crystals are harvested at the end of a wave and orange blooms burst
 > in chains; waves get longer and faster; lives, a combo, high-score tables, an attract mode and a first set of
-> achievements work, with first-pass sprites, sounds and music in 1080p and 4K. Every wave has its own layout and
-> colours; every fifth wave is Glasswood's guardian, the Lattice Wyrm, followed by a Harvest Run. The rest of "Planned features" is still to come;
+> achievements work, with first-pass sprites, sounds and music in 1080p and 4K. Every wave has its own colours (the
+> field itself carries over, as in the classic games); every fifth wave is Glasswood's guardian, the Lattice Wyrm, followed by a Harvest Run. The rest of "Planned features" is still to come;
 > [DESIGN.md](DESIGN.md) has the details and milestones.
 
 ## Planned features

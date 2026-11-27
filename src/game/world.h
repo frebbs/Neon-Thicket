@@ -83,7 +83,6 @@ typedef struct World {
     float      lance_flash;     /* seconds the last lance's beam is still drawn (drawing only) */
     float      lance_x, lance_y;/* where it was fired from */
     float      root_alarm;      /* 0..1: eases towards 1 while a Coil is in the root zone (drawing only) */
-    int        layout;          /* this wave's LayoutKind (game/layout.h) */
     bool       guardian;        /* this is a guardian wave: the Lattice Wyrm (world_guardian.c) */
     int        wyrm_cores_total, wyrm_cores_alive;   /* its weak points: the health bar */
     int        wyrm_phase;      /* 0 walks, 1 moults, 2 frenzied (by the cores left) */

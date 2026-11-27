@@ -325,10 +325,10 @@ every file starts with a comment block; files at most 800 lines, functions at mo
   (Shift / X, pad X or LB), a cooldown, and is untouchable while it lasts.
 - **A Coil touching a lumen dims it** for the rest of the wave: dimmed lumens aren't harvested.
 - Up / down movement is **rebindable** (2026-11-27).
-- **A new palette and a layout top-up every wave; the field stays** (2026-11-27, the author: "vary the stages with
-  different layouts and colour per wave", then, on hearing that a fresh field each wave loses the build-up, agreeing
-  to keep the field as the classic games did): every wave a new palette and a light top-up of crystals in the shape
-  of a random layout; crystals, damage and sprouts carry over. Groves (M9) will choose their own palettes and mix.
+- **The field stays between waves; only its colours change** (2026-11-27, the author: "go back to how the classic
+  game did it"): every wave a new palette at random (never the last one); crystals, damage and sprouts carry over.
+  (Tried and dropped the same day: a new layout every wave, then a layout top-up.) Groves (M9) will choose their own
+  palettes.
 - **A little faster fire** (2026-11-27, the author): one shot in flight at 2700 (was 2100). A first try (two shots
   at 3600) let the scripted player reach wave 8-10 on Insane; the author: "just a little faster than the original".
   With 2700 it reaches 8-9 on Easy, 7-8 on Normal, about 5 on Hard, 2-5 on Insane.

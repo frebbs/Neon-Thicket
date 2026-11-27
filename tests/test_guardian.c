@@ -42,7 +42,7 @@ static void test_arrives(void)
     CHECK(head >= 0 && w.coils.segs[head].armour == tune.wyrm_head_armour);
     CHECK(w.coils.segs[head + 1].kind == SEG_CORE && w.coils.segs[head + 2].kind == SEG_PLATE);
     CHECK(w.wyrm_cores_total == tune.wyrm_length / 2 && w.wyrm_cores_alive == w.wyrm_cores_total);
-    CHECK(w.layout == 0 && w.palette == 0);          /* Glasswood's own look */
+    CHECK(w.palette == 0);                            /* Glasswood's own look */
 }
 
 static void test_armour_and_plates(void)

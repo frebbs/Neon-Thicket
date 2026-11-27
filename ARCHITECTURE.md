@@ -42,7 +42,7 @@ src/
     coil.h/.c               the Coils: one segment array, Coils as slices of it, stepping, following, splitting
     world_internal.h        helpers the world*.c files share (emit, scoring, destroy_segment...), for them only
     world_guardian.c        the Lattice Wyrm (Glasswood's guardian) and the Harvest Run
-    layout.h/.c             each wave's field: layouts (scatter, clusters, columns, diagonals) and palettes
+    layout.h/.c             the starting field, and the palette each wave takes (the field itself stays)
     pruner.h/.c             the player's craft (movement in the root zone, sliding along crystals) and its shot pool
     world.h/.c              one play session: the rules (phases, waves, shots, hits, the Rootline, lives, score, events)
     world_draw.c            drawing a World: backdrop, grid, crystals, Coils, Pruner, particles (sprites or vectors)
@@ -78,21 +78,17 @@ case in the Coil rules). `flash` counts down a few ticks after a hit, for drawin
 thicket): `regrow` counts the ticks a damaged crystal has been left alone; every `tune.crystal_regrow_seconds` (9)
 it gets a hit point back, up to full, and a new hit starts the count again.
 
-## Wave layouts and palettes (`game/layout.c`)
-The **field stays** from wave to wave, as in the classic games (crystals from shot segments, sprouts, damage: it
-builds up over a game). What changes each wave (`new_field` in `world.c`, from wave 2) is the **palette** and a light
-**top-up**: each empty cell above the root zone gets a crystal with the wave's layout chance times `layout_top_up`
-(0 = colours only), never in a cell the Pruner touches. (A first version grew a whole new field every wave; replaced
-the same day: it lost the build-up.) A layout's shape (`layout_shape`: cluster centres, where the lines fall) is
-asked cell by cell (`layout_chance`): SCATTER (`field_density`), CLUSTERS (`layout_clusters` clumps of
-`layout_cluster_radius`), COLUMNS and DIAGONALS (lines every `layout_line_gap` cells); on a shape `layout_fill`,
-off it `field_density * layout_background`. A new game grows its whole field as SCATTER (`layout_grow`).
-Each wave after the first picks a layout and a palette at random, never the previous one (`layout_pick`,
-`palette_pick`; `World.layout`, `World.palette`; a guardian wave is always Glasswood's scatter and palette 0, and the
-wave before it avoids them). A palette (6, colours in code) recolours plain crystals (the grey sprite
-`crystal_mono.png`, tinted; palette 0 uses the original cyan sprite), the lattice and the root zone; lumen and bloom
-keep their colours. The field fades up during every wave's intro. Density with the bot (`neon_replay --density`,
-2026-11-27): about 55-75 crystals above the root zone at the start, 100-160 by wave 11.
+## The field and the wave palettes (`game/layout.c`)
+A new game scatters its field (`layout_grow`: `field_density` above the root zone, `field_density_root` in it, from
+the row under the entry row down to `pruner_lowest_shootable_row()`; mostly plain, some lumen, a few bloom). As in
+the classic games, the **field stays** from wave to wave (crystals from shot segments, sprouts, damage); only its
+**colours** change: every wave after the first takes a palette at random, never the previous one (`palette_pick`,
+`World.palette`; a guardian wave is always palette 0, Glasswood's, and the wave before it avoids 0). A palette (6,
+colours in code) recolours plain crystals (the grey sprite `crystal_mono.png`, tinted; palette 0 uses the original
+cyan sprite), the lattice and the root zone; lumen and bloom keep their colours. The field fades up during every
+wave's intro. (Same day, two other versions were tried and dropped: a whole new field every wave, then a layout
+"top-up" each wave; the author chose the classic way.) Density with the bot (`neon_replay --density`, 2026-11-27):
+steady at about 50-90 crystals above the root zone over five minutes (about 150 during a Harvest Run).
 
 ## The guardian and the Harvest Run (`game/world_guardian.c`)
 Every `wyrm_every`-th wave (5) is a **guardian wave** (`guardian_wave`): `plan_wave` schedules one spawn flagged

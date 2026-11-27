@@ -103,5 +103,7 @@ Vorbis q5): glasswood 30.5 s, menu 36.9 s. Source FLACs: `~/ai/ComfyUI/output/au
 
 ## Sound effects
 
-Synthesised in code (`src/audio/sfx.c`), the synth ported from Neon Bulwark. The event -> sound table
-(`src/audio/sound_events.c`) uses Bulwark's sounds as reviewed stand-ins; the game's own set is still to design.
+Synthesised in code (`src/audio/sfx.c`), the synth ported from Neon Bulwark. The game's own twelve (shot, segment
+pop, head burst, split, Coil arriving, crystal chip / shatter / sprout, dash, lance ready, lance, lumen dimmed) were
+approved by the author on 2026-11-27 (`tools/sfx_dump.c` writes them as WAV files to listen to). The Lattice Wyrm
+and the Harvest Run still use Neon Bulwark's sounds as stand-ins (`src/audio/sound_events.c`).

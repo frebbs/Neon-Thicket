@@ -128,14 +128,14 @@ static void plan_wave(World *w)
     w->wave_time = 0.0f;
 }
 
-static void new_field(World *w);   /* below: a new layout and palette for a wave */
+static void new_field(World *w);   /* below: a wave's new colours */
 
 void world_start_wave(World *w, int wave)
 {
     w->wave = wave;
     w->wave_life_lost = false;
     w->wave_misses = 0;
-    if (wave > 1) new_field(w);    /* a new layout and palette every wave */
+    if (wave > 1) new_field(w);    /* new colours every wave; the field stays */
     grid_clear_dimmed(&w->grid);   /* every lumen shines again */
     plan_wave(w);
     world_set_phase(w, PHASE_WAVE_INTRO);
@@ -155,34 +155,19 @@ void world_clear_spawn_area(World *w)
     }
 }
 
-/* A wave after the first: the field STAYS (as in the classic games), in a
- * new palette, with a light TOP-UP in the shape of a new layout (layout.h):
- * each empty cell above the root zone gets a crystal with the layout's
- * chance times tune.layout_top_up (0 = colours only). Never next to the
- * Pruner, so nothing grows on it. */
+/* A wave after the first: the field STAYS as it is (as in the classic
+ * games); only its colours change. A guardian wave is in Glasswood's own
+ * palette, and the wave before it avoids that one so two waves in a row
+ * never look the same. */
 static void new_field(World *w)
 {
-    if (guardian_wave(w->wave)) {      /* the guardian meets you in Glasswood's own look */
-        w->layout  = LAYOUT_SCATTER;
+    if (guardian_wave(w->wave)) {
         w->palette = 0;
-    } else {
-        /* The wave before a guardian avoids Glasswood's look, so the
-         * guardian's wave never repeats it. ('do' runs at least once.) */
-        bool before_guardian = guardian_wave(w->wave + 1);
-        int layout = w->layout, palette = w->palette;
-        do { w->layout = layout_pick(&w->rng, (LayoutKind)layout); } while (before_guardian && w->layout == LAYOUT_SCATTER);
-        do { w->palette = palette_pick(&w->rng, palette); } while (before_guardian && w->palette == 0);
+        return;
     }
-    LayoutShape shape;
-    layout_shape(&shape, &w->rng, (LayoutKind)w->layout);
-    for (int row = tune.coil_entry_row + 1; row < grid_root_row(); row++) {
-        for (int col = 0; col < GRID_COLS; col++) {
-            if (w->grid.cells[row][col] != CELL_EMPTY) continue;
-            if (rng_float01(&w->rng) >= layout_chance(&shape, col, row) * tune.layout_top_up) continue;
-            if (w->pruner.alive && pruner_touches_cell(&w->pruner, col, row)) continue;
-            grid_set(&w->grid, col, row, layout_roll_kind(&w->rng));
-        }
-    }
+    bool before_guardian = guardian_wave(w->wave + 1);
+    int previous = w->palette;
+    do { w->palette = palette_pick(&w->rng, previous); } while (before_guardian && w->palette == 0);   /* 'do' runs at least once */
 }
 
 void world_start(World *w, const GameSetup *setup)
@@ -205,9 +190,8 @@ void world_start(World *w, const GameSetup *setup)
     w->shake_strength = 1.0f;
     rng_seed(&w->rng, s.seed, 1u);
     particles_init(&w->particles, s.seed ^ 0x5EEDull);
-    w->layout  = LAYOUT_SCATTER;   /* wave 1: Glasswood's own look */
-    w->palette = 0;
-    layout_grow(&w->grid, &w->rng, w->layout);
+    w->palette = 0;                /* wave 1: Glasswood's own look */
+    layout_grow(&w->grid, &w->rng);
     pruner_spawn(&w->pruner, 0.0f);
     world_clear_spawn_area(w);
     world_emit(w, EVT_GAME_STARTED, 0, (float)GAME_WIDTH * 0.5f);
