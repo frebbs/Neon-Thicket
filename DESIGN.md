@@ -296,9 +296,9 @@ every file starts with a comment block; files at most 800 lines, functions at mo
   (with their own rules) come later as the game grows.
 - After a death the surviving **Coils go back to the top** (2026-11-27): the pieces join up and
   re-enter at the entry row, the crystals stay, the Pruner reappears at bottom centre.
-- **A Coil bounces off a crystal below it** (2026-11-27): it goes one row up and back instead of
-  dropping, so the thicket is the maze; after `coil_bounce_max` bounces without getting lower it
-  pushes past (so it can never be trapped).
+- **A Coil turns early at a crystal below it** (2026-11-27): it drops diagonally into the cell one
+  column back instead, so the thicket shapes its path; with that blocked too it pushes past. (A
+  first try bounced it one row up, which made Coils circle in one place: replaced the same day.)
 - **The lance is charged by breaking crystals** (2026-11-27): no button of its own; a fresh FIRE
   press releases it when full (holding FIRE keeps shooting). **The slip dash** has its own button
   (Shift / X, pad X or LB), a cooldown, and is untouchable while it lasts.

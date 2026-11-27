@@ -49,7 +49,7 @@ static void test_turns_at_crystal_and_edge(void)
     CHECK(f.segs[1].col == 0 && f.segs[1].row == 2);
 }
 
-static void test_bounces_off_crystal(void)
+static void test_turns_early(void)
 {
     grid_clear(&g);
     coil_field_clear(&f, 10.0f);
@@ -59,17 +59,40 @@ static void test_bounces_off_crystal(void)
     coil_spawn(&f, 3, row, +1);
     step(6);                             /* cols -1 -> 5 */
     CHECK(f.segs[0].col == 5 && f.segs[0].row == row);
-    step(1);                             /* bounces: one row UP, turned round */
-    CHECK(f.segs[0].col == 5 && f.segs[0].row == row - 1 && f.segs[0].dir_x == -1);
-    /* A floor of crystals under the whole row: it can't go on bouncing for
-     * ever. After coil_bounce_max bounces it pushes through and gets lower. */
-    for (int c = 0; c < GRID_COLS; c++) grid_set_crystal(&g, c, row + 1);
-    bool lower = false;
-    for (int i = 0; i < 4 * GRID_COLS * (tune.coil_bounce_max + 2) && !lower; i++) {
-        step(1);
-        lower = f.segs[0].row > row;
+    step(1);                             /* turns early: down AND one back, under its neck */
+    CHECK(f.segs[0].col == 4 && f.segs[0].row == row + 1 && f.segs[0].dir_x == -1);
+}
+
+/* The bug the author saw: a Coil circling in one place. Above the root zone
+ * a head must only ever go down, and so never visit the same cell twice,
+ * whatever the field looks like. A dense random field, several seeds. */
+static void test_never_circles(void)
+{
+    for (Uint64 seed = 1; seed <= 20; seed++) {
+        Rng rng;
+        rng_seed(&rng, seed, 7u);
+        grid_clear(&g);
+        for (int row = tune.coil_entry_row + 1; row < grid_root_row(); row++) {
+            for (int col = 0; col < GRID_COLS; col++) {
+                if (rng_float01(&rng) < 0.35f) grid_set_crystal(&g, col, row);
+            }
+        }
+        coil_field_clear(&f, 10.0f);
+        coil_spawn(&f, 6, tune.coil_entry_row, (seed % 2) ? 1 : -1);
+        static bool seen[GRID_ROWS][GRID_COLS];
+        SDL_memset(seen, 0, sizeof seen);
+        int last_row = 0;
+        bool ok = true;
+        for (int i = 0; i < 4000 && f.segs[0].row < grid_root_row(); i++) {
+            step(1);
+            const CoilSegment *h = &f.segs[0];
+            if (h->col < 0 || h->col >= GRID_COLS || h->row >= grid_root_row()) continue;
+            if (h->row < last_row || seen[h->row][h->col]) ok = false;
+            seen[h->row][h->col] = true;
+            last_row = h->row;
+        }
+        CHECK(ok && f.segs[0].row >= grid_root_row());   /* and it got down */
     }
-    CHECK(lower);
 }
 
 static void test_stays_in_root_zone(void)
@@ -358,6 +381,35 @@ static void test_harvest(void)
     CHECK(grid_count_kind(&w.grid, CELL_LUMEN) == 2);                /* they stay for the next wave */
 }
 
+/* The bug the author saw: shooting a segment in a cell the Pruner's edge
+ * overlaps grew a crystal on top of it and froze it in place. */
+static void test_close_kill_never_traps(void)
+{
+    to_playing(55);
+    grid_clear(&w.grid);
+    w.coils.steps_per_second = 0.0f;
+    w.pruner.invuln = 5.0f;
+    const int col = 20, row = grid_root_row() + 2;
+    /* Near the TOP of its cell: its square pokes 3 px into the cell above. */
+    w.pruner.pos = w.pruner.prev_pos = vec2(grid_cell_center(col, row).x, (float)row * GRID_CELL + tune.pruner_size * 0.5f - 3.0f);
+    CoilSegment *h = &w.coils.segs[w.coils.coils[0].first];
+    h->col = h->prev_col = col;
+    h->row = h->prev_row = row - 1;
+    int alive = coil_segments_alive(&w.coils);
+    fake_input(&in, true, 0.0f);
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(coil_segments_alive(&w.coils) == alive - 1);    /* shot point-blank */
+    CHECK(!grid_has_crystal(&w.grid, col, row - 1));      /* no crystal on the Pruner */
+    /* And even if one were there, it could still move out. */
+    grid_set_crystal(&w.grid, col, row - 1);
+    float x0 = w.pruner.pos.x;
+    for (int t = 0; t < 10; t++) {
+        fake_input(&in, false, 1.0f);
+        world_update(&w, &in, GAME_TICK_DT);
+    }
+    CHECK(w.pruner.pos.x > x0 + 10.0f);
+}
+
 /* A Coil head beside a lumen dims it, and a dimmed lumen pays nothing. */
 static void test_lumen_dims(void)
 {
@@ -463,7 +515,8 @@ int main(void)
 {
     test_enters_and_follows();
     test_turns_at_crystal_and_edge();
-    test_bounces_off_crystal();
+    test_turns_early();
+    test_never_circles();
     test_stays_in_root_zone();
     test_split();
     test_pool_limits();
@@ -473,6 +526,7 @@ int main(void)
     test_coil_kills_and_game_over();
     test_wave_clear_and_next();
     test_bloom_chain();
+    test_close_kill_never_traps();
     test_lumen_dims();
     test_lance();
     test_dash();

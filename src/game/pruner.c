@@ -23,6 +23,14 @@ bool pruner_vulnerable(const Pruner *p)
     return p->alive && p->invuln <= 0.0f && p->dash_time <= 0.0f;
 }
 
+bool pruner_touches_cell(const Pruner *p, int col, int row)
+{
+    const float half = tune.pruner_size * 0.5f + tune.pruner_cell_margin;
+    const float x0 = (float)col * GRID_CELL, y0 = (float)row * GRID_CELL;
+    return p->pos.x + half > x0 && p->pos.x - half < x0 + GRID_CELL &&
+           p->pos.y + half > y0 && p->pos.y - half < y0 + GRID_CELL;
+}
+
 /* DASH pressed: off it goes the way the stick or keys point (or, with
  * nothing pushed, the way it last moved sideways). */
 static void start_dash(Pruner *p, Vec2 move)
@@ -61,7 +69,9 @@ static void move_axis(Pruner *p, const Grid *g, Vec2 delta)
     const float edge = SDL_max(tune.pruner_edge_margin, half);
     to.x = clampf(to.x, edge, (float)GAME_WIDTH - edge);
     to.y = clampf(to.y, (float)grid_root_row() * GRID_CELL + half, (float)GAME_HEIGHT - edge);
-    if (!touches_crystal(g, to, half)) p->pos = to;
+    /* A safety net: if it is ALREADY inside a crystal (which the rules try
+     * never to allow), any move is allowed, so it can always get out. */
+    if (!touches_crystal(g, to, half) || touches_crystal(g, p->pos, half)) p->pos = to;
 }
 
 bool pruner_update(Pruner *p, const Input *in, const Grid *g, float dt)

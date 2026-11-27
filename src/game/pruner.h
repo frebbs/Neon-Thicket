@@ -47,6 +47,11 @@ void pruner_spawn(Pruner *p, float invuln);
  * after a respawn, nor in the middle of a dash. */
 bool pruner_vulnerable(const Pruner *p);
 
+/* True if the Pruner's collision square (plus a small margin) overlaps grid
+ * cell (col, row). A crystal must never grow in such a cell: the Pruner would
+ * be inside it and every move would be refused. */
+bool pruner_touches_cell(const Pruner *p, int col, int row);
+
 /* Moves it by the input, kept inside the root zone and out of crystals.
  * Returns true if it fired this tick (the World emits the event). */
 bool pruner_update(Pruner *p, const Input *in, const Grid *g, float dt);

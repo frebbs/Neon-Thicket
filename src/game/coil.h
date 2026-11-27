@@ -4,10 +4,10 @@
  * A Coil is a chain of SEGMENTS led by a HEAD. It moves one cell at a time:
  * sideways along its row until the next cell is blocked (a crystal or the
  * edge of the field), then one row down and back the other way. If the cell
- * it would drop into holds a crystal, it BOUNCES instead: one row up and back
- * the other way, so the thicket shapes its path like a maze. To be sure it
- * always gets down in the end, after tune.coil_bounce_max bounces without
- * reaching a new lowest row it pushes past the crystal. In the root
+ * it would drop into holds a crystal, it TURNS EARLY: diagonally down into
+ * the cell one column back (if that is free), so the thicket shapes its
+ * path. Above the root zone it only ever goes down, so it never circles in
+ * one place. In the root
  * zone it bounces between the zone's top and the bottom row instead of
  * leaving. Every segment simply moves into the cell the one in front of it
  * just left, so the body follows the head's path exactly.
@@ -38,9 +38,7 @@ typedef struct CoilSegment {
     int  col, row;            /* the cell it is in (or moving into) */
     int  prev_col, prev_row;  /* the cell it came from (for drawing between steps) */
     int  dir_x;               /* -1 / +1: which way it travels along a row */
-    int  dir_y;               /* +1 down, -1 up (up inside the root zone, or for one row after bouncing off a crystal) */
-    int  deepest;             /* the lowest row this head has reached (only the head's copy is used) */
-    int  bounces;             /* crystal bounces since it last reached a new deepest row */
+    int  dir_y;               /* +1 down, -1 up (only ever up inside the root zone) */
     bool alive;               /* false once shot */
 } CoilSegment;
 

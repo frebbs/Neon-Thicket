@@ -605,6 +605,8 @@ TI(coil_count_max, 1, 8,
    "most Coils a wave brings")
 TI(coil_entry_row, 1, 20,
    "the row Coils enter on (0 is the top; the HUD covers rows 0 and 1); the field starts with no crystals on or above it")
+TF(pruner_cell_margin, 0.0f, 20.0f,
+   "px around the Pruner's collision square where no crystal may grow (a shot segment's crystal, a sprout)")
 TF(dash_duration, 0.0f, 1.0f,
    "seconds a slip dash lasts (the Pruner can't be hit while it dashes)")
 TF(dash_speed, 0.0f, 10000.0f,
@@ -623,8 +625,6 @@ TF(trauma_lance, 0.0f, 1.0f,
    "screen shake added when the lance fires")
 TF(dash_trail_life, 0.0f, 2.0f,
    "seconds the dash's after-image sparks last")
-TI(coil_bounce_max, 0, 20,
-   "times a Coil bounces back up off a crystal below it before it pushes past one (0 = it always drops through)")
 TF(coil_spawn_gap, 0.0f, 60.0f,
    "seconds between the Coils of a wave entering")
 TF(coil_hit_radius, 1.0f, 80.0f,

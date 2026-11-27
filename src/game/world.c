@@ -189,12 +189,13 @@ void world_start(World *w, const GameSetup *setup)
 }
 
 /* A shot segment leaves a crystal where it was (unless something is there,
- * it is off the field, or the Pruner is standing on that cell). */
+ * it is off the field, or the Pruner overlaps that cell at all: checking
+ * only the cell under its CENTRE once let a crystal grow on its edge and
+ * trap it). */
 static void grow_crystal_at(World *w, int col, int row)
 {
     if (!grid_in_bounds(col, row) || w->grid.cells[row][col] != CELL_EMPTY) return;
-    int pc, pr;
-    if (w->pruner.alive && grid_cell_at(w->pruner.pos, &pc, &pr) && pc == col && pr == row) return;
+    if (w->pruner.alive && pruner_touches_cell(&w->pruner, col, row)) return;
     grid_set_crystal(&w->grid, col, row);
 }
 

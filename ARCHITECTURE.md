@@ -80,10 +80,10 @@ it gets a hit point back, up to full, and a new hit starts the count again.
   each segment takes over the cell and directions of the one in front; then the head moves by the rule: sideways
   (`dir_x`) if that cell isn't blocked, otherwise one row on (`dir_y`) and `dir_x` flips. At the bottom row `dir_y`
   turns to up; at the top of the root zone back to down, so a Coil that reached the root zone never leaves it. A head
-  still outside the field (entering) just keeps coming. **Bouncing** (above the root zone): if the cell it would drop
-  into holds a crystal, the head goes one row UP instead (`crystal_bounce`), so the thicket shapes its path; after
-  `coil_bounce_max` bounces without reaching a new lowest row (`deepest`, `bounces` on the head) it pushes past,
-  so a Coil can never be trapped between two rows.
+  still outside the field (entering) just keeps coming. **Turning early** (above the root zone): if the cell it would
+  drop into holds a crystal, the head drops diagonally into the cell one column back (`turn_early`), if that is free;
+  otherwise it pushes past the crystal. Above the root zone a head only ever goes down, so it can never circle in
+  one place (`test_never_circles`; an earlier "bounce one row up" rule did circle, 2026-11-27).
 - **Because each segment carries its own `dir_x` / `dir_y`** (copied down the chain as it follows), any segment can
   become a head after a cut and carry on the way it was going.
 - **Drawing** interpolates each segment between `prev` cell and current cell by `progress` (plus the part of a tick
@@ -92,7 +92,9 @@ it gets a hit point back, up to full, and a new hit starts the count again.
 ## The Pruner (`game/pruner.c`)
 Moves by `move_x` / `move_y` (diagonals normalised) at `tune.pruner_speed`, one axis at a time: a move that would end
 inside a crystal is undone on that axis only, so it slides along crystals. Kept inside the root zone. Its collision
-square (30) is smaller than a cell, so it fits one-cell gaps. Shots are a pool of 8; `tune.pruner_shots` (1) may
+square (30) is smaller than a cell, so it fits one-cell gaps. No crystal may grow in any cell its square (plus
+`pruner_cell_margin`) overlaps (`pruner_touches_cell`, used for a shot segment's crystal); and if it ever is inside a
+crystal, any move is allowed so it can get out. Shots are a pool of 8; `tune.pruner_shots` (1) may
 fly at once, and FIRE held sends the next as soon as one is allowed. **Slip dash** (DASH, a fresh press, when
 `dash_cooldown` has run out): `dash_duration` seconds at `dash_speed` the way the stick or keys point (or the way it
 last moved sideways), untouchable while it lasts (`pruner_vulnerable`); `dashed` tells the World a dash began.
