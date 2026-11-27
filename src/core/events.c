@@ -82,6 +82,9 @@ static const char *const EVENT_NAMES[EVT_COUNT] = {
     [EVT_WYRM_DEFEATED] = "wyrm_defeated",
     [EVT_HARVEST_RUN_STARTED] = "harvest_run_started",
     [EVT_HARVEST_RUN_ENDED]   = "harvest_run_ended",
+    [EVT_MOTH_ARRIVED]  = "moth_arrived",
+    [EVT_MOTH_ATE]      = "moth_ate",
+    [EVT_MOTH_SHOT]     = "moth_shot",
 };
 
 const char *event_type_name(EventType type)

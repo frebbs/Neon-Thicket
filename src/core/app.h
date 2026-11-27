@@ -57,7 +57,10 @@ typedef struct App {
     char           save_path[1024];
     bool           fullscreen_applied;   /* the fullscreen state the window is in */
     SDL_DisplayID  display;              /* monitor chosen with NEON_DISPLAY, 0 = the desktop's choice */
-    bool           dev_infinite_lives;   /* F9 dev cheat (Debug builds only); survives new games */
+    bool           dev_immortal;         /* F9 dev cheat (Debug builds only); survives new games */
+    int            dev_speed;            /* F4: index into the cheat speeds (0 = normal) */
+    int            dev_tick_carry;       /* half-ticks owed by the speed cheat */
+    bool           dev_help;             /* F1: the cheat list is showing */
     Snap           snap;                 /* NEON_SNAP still frames (Debug builds; core/snap.h) */
 
     /* The event bus: after every tick the World's events go to these
@@ -105,6 +108,7 @@ void app_shutdown(App *app);
 typedef enum MusicId {
     MUSIC_MENU,   /* title and menus */
     MUSIC_GAME,   /* gameplay (one track per grove from M9) */
+    MUSIC_GUARDIAN, /* a guardian wave (the Lattice Wyrm) */
     MUSIC_COUNT
 } MusicId;
 

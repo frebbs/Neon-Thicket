@@ -158,7 +158,7 @@ and new types appear grove by grove:
 Each has its own behaviour, not a reskin of a classic one (see LEGAL.md, "originality").
 | Creature | Behaviour |
 |---|---|
-| **Lantern Moth** | Flies loops into the root zone towards the Pruner and eats the crystals it touches. Each lumen crystal it eats makes it brighter and worth more. |
+| **Lantern Moth** (BUILT 2026-11-27) | Flies loops into the root zone towards the Pruner and eats the crystals it touches. Each lumen crystal it eats makes it brighter and worth more. From wave 2, never in a guardian wave; leaves after a few seconds' hunting. Harmless ones join the Harvest Run. |
 | **Sower** | Drifts diagonally and bounces off the edges, dropping **seeds** that sprout into crystals 2 s later. A seed shot before it sprouts scores. |
 | **Blight Wisp** | Weaves across the middle of the field on a sine path and infects the crystals it touches. |
 | **Weaver** | Lands between two crystals and spins a **light thread** between them. The thread blocks shots, and Coils turn at it. Shoot an anchor crystal to cut it. |
@@ -292,7 +292,7 @@ every file starts with a comment block; files at most 800 lines, functions at mo
 | 4 (part) | **Juice** particles, shake, hit-stop, the charge lance, the slip dash, the head's glow, entry warnings, the root vine and the combo ring are in (on `feature/m4-feel`); the real sound set is not | Hit-stop, shake, particles, split and harvest effects, first synth SFX, charge lance and slip dash. |
 | 5 (part) | **Assets pass 1** reviewed sprites (Pruner, Coil head and segment, crystal), Glasswood backdrop in 1080p and 4K, menu and game music, sprites / vectors switch are in (reviewed by the author); the atlas is not |
 | 6 (part) | **The living thicket** regrowth, lumen crystals with the harvest, and bloom crystals with chain bursts are in (all groves share one field mix for now); mirror and thorn crystals and blight are not | Regrowth, lumen, bloom, mirror and thorn crystals, blight. |
-| 7 | **Creatures** | Lantern Moth, Sower, Blight Wisp, Weaver, Coil variants, ships and unlocks. |
+| 7 (part) | **Creatures** the Lantern Moth is in (2026-11-27) | Lantern Moth, Sower, Blight Wisp, Weaver, Coil variants, ships and unlocks. |
 | 8 (part) | **Guardians and rewards** the Lattice Wyrm and the Harvest Run are in (Glasswood slice) | Five bosses, Harvest Run bonus stage, power-ups, specials, upgrades, Elites. |
 | 9 | **Groves and the video pipeline** | Five groves with palettes, backdrops and music; video loops tried for the title, grove intros and boss entrances (`video_to_atlas.py`), kept only where they earn their memory. |
 | 10 | **Modes** | Classic data file, Endless generator and modifiers, Daily, top-10 tables. |

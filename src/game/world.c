@@ -136,6 +136,7 @@ void world_start_wave(World *w, int wave)
     w->wave_life_lost = false;
     w->wave_misses = 0;
     if (wave > 1) new_field(w);    /* new colours every wave; the field stays */
+    creatures_wave_start(w);
     grid_clear_dimmed(&w->grid);   /* every lumen shines again */
     plan_wave(w);
     world_set_phase(w, PHASE_WAVE_INTRO);
@@ -268,6 +269,7 @@ void world_bloom_burst(World *w, int col, int row)
  * crystal. Returns true if the shot is used up. */
 static bool shot_hits(World *w, Vec2 p)
 {
+    if (creatures_shot(w, p)) return true;   /* a moth, first: it flies in front of everything */
     int seg = coil_segment_at(&w->coils, p, tune.coil_hit_radius);
     if (seg >= 0 && w->coils.segs[seg].kind != SEG_PLAIN) return guardian_shot(w, seg);
     if (seg >= 0) {
@@ -335,6 +337,7 @@ static void fire_lance(World *w)
         }
     }
     for (int i = 0; i < count; i++) world_destroy_segment(w, hit[i], false);
+    creatures_lance(w, x, half, p->pos.y);
     int col0, col1, row, unused;
     grid_cell_at(vec2(x - half, p->pos.y), &col0, &unused);
     grid_cell_at(vec2(x + half, p->pos.y), &col1, &row);
@@ -379,7 +382,12 @@ static void rootline_sprout(World *w)
     }
 }
 
-static void kill_pruner(World *w)
+bool world_pruner_hittable(const World *w)
+{
+    return pruner_vulnerable(&w->pruner) && !w->cheat_immortal;
+}
+
+void world_kill_pruner(World *w)
 {
     Pruner *p = &w->pruner;
     p->alive = false;
@@ -505,13 +513,14 @@ static void update_playing(World *w, const Input *in, float dt)
     if (w->guardian) guardian_update(w);   /* armour for new heads, crumbling, phases */
 
     Pruner *p = &w->pruner;
-    if (pruner_vulnerable(p) && coil_segment_at(&w->coils, p->pos, tune.pruner_hit_radius) >= 0) {
-        kill_pruner(w);
+    if (world_pruner_hittable(w) && coil_segment_at(&w->coils, p->pos, tune.pruner_hit_radius) >= 0) {
+        world_kill_pruner(w);
     }
     update_dead_pruner(w);
     if (w->phase != PHASE_PLAYING) return;   /* game over */
 
     if (p->alive && w->spawn_next >= w->spawn_count && coil_segments_alive(&w->coils) == 0) {
+        creatures_scatter(w);       /* any moths still here fly off */
         if (w->guardian) {          /* the Wyrm is gone: its bonus and the Harvest Run */
             guardian_defeated(w);
             return;
@@ -547,6 +556,7 @@ void world_update(World *w, const Input *in, float dt)
     }
     grid_update(&w->grid);
     particles_update(&w->particles, dt);
+    if (w->phase != PHASE_GAME_OVER) creatures_update(w, dt);   /* moths fly in every phase but game over */
     w->lance_flash = SDL_max(0.0f, w->lance_flash - dt);
     float alarm = (w->phase == PHASE_PLAYING && coil_in_root_zone(&w->coils)) ? 1.0f : 0.0f;
     w->root_alarm += (alarm - w->root_alarm) * SDL_min(1.0f, tune.root_alarm_rate * dt);
@@ -618,4 +628,39 @@ void world_cheat_skip_wave(World *w)
 {
     w->cheated = true;
     world_start_wave(w, w->wave + 1);
+}
+
+void world_cheat_set_immortal(World *w, bool on)
+{
+    w->cheat_immortal = on;
+    if (on) w->cheated = true;
+}
+
+void world_cheat_to_guardian(World *w)
+{
+    w->cheated = true;
+    int wave = w->wave + 1;
+    while (!guardian_wave(wave)) wave++;
+    world_start_wave(w, wave);
+}
+
+void world_cheat_clear_wave(World *w)
+{
+    if (w->phase != PHASE_PLAYING && w->phase != PHASE_WAVE_INTRO) return;
+    w->cheated = true;
+    for (int k = 0; k < COIL_MAX; k++) w->coils.coils[k].active = false;   /* every Coil (or Wyrm piece) gone */
+    w->spawn_next = w->spawn_count;                                         /* and none still to come */
+    if (w->phase == PHASE_WAVE_INTRO) world_set_phase(w, PHASE_PLAYING);    /* the clear happens next tick */
+}
+
+void world_cheat_charge_lance(World *w)
+{
+    w->cheated = true;
+    w->lance_charge = tune.lance_crystals;
+}
+
+void world_cheat_spawn_moth(World *w)
+{
+    w->cheated = true;
+    creatures_spawn_moth(w);
 }

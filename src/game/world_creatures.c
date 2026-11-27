@@ -1,0 +1,116 @@
+/* =============================================================================
+ * game/world_creatures.c: the creatures in a session (for now the Lantern
+ * Moth, game/moth.h): when they come, what they eat, shooting them, and what
+ * touching one costs
+ *
+ * From tune.moth_first_wave on, a moth comes every moth_gap_min..max seconds
+ * of PLAYING (never in a guardian wave), up to moth_max_alive at once. A
+ * moth eats every crystal it flies over; a lumen makes it brighter and worth
+ * more. At a wave's end the moths fly off. In the Harvest Run, harmless
+ * moths flutter among the lumens for points.
+ * ============================================================================= */
+
+#include "game/world_internal.h"
+
+#include <SDL3/SDL.h>
+#include "game/tuning.h"
+
+static const Color MOTH_SPARK = { 1.0f, 0.8f, 0.5f, 1.0f };
+
+void creatures_wave_start(World *w)
+{
+    moth_swarm_clear(&w->moths);
+    w->moth_timer = tune.moth_gap_min;
+}
+
+/* The height a hunting moth settles at: the middle of the root zone. */
+static float root_zone_middle(void)
+{
+    return ((float)grid_root_row() + (float)GRID_ROWS) * 0.5f * GRID_CELL;
+}
+
+void creatures_spawn_moth(World *w)
+{
+    const Moth *m = moth_spawn(&w->moths, &w->rng, root_zone_middle(), false);
+    if (m != NULL) world_emit(w, EVT_MOTH_ARRIVED, 0, m->pos.x);
+}
+
+static void spawn_moths(World *w, float dt)
+{
+    if (w->wave < tune.moth_first_wave || w->guardian) return;
+    w->moth_timer -= dt;
+    if (w->moth_timer > 0.0f) return;
+    w->moth_timer = tune.moth_gap_min + (tune.moth_gap_max - tune.moth_gap_min) * rng_float01(&w->rng);
+    if (moth_count(&w->moths) >= tune.moth_max_alive) return;
+    creatures_spawn_moth(w);
+}
+
+/* A hungry moth eats the crystal in the cell under it. */
+static void eat(World *w, Moth *m)
+{
+    int col, row;
+    if (m->harmless || !grid_cell_at(m->pos, &col, &row) || !grid_has_crystal(&w->grid, col, row)) return;
+    bool lumen = w->grid.cells[row][col] == CELL_LUMEN;
+    w->grid.cells[row][col] = CELL_EMPTY;
+    w->grid.hp[row][col] = 0;
+    w->grid.dimmed[row][col] = false;
+    if (lumen) m->lumens++;
+    particles_sparks(&w->particles, grid_cell_center(col, row), MOTH_SPARK, lumen ? 8 : 4, -1.0f);
+    world_emit(w, EVT_MOTH_ATE, lumen ? 1 : 0, m->pos.x);
+}
+
+void creatures_update(World *w, float dt)
+{
+    if (w->phase == PHASE_PLAYING) spawn_moths(w, dt);
+    moth_update(&w->moths, w->pruner.pos.x, dt);
+    for (int i = 0; i < MOTH_MAX; i++) {
+        Moth *m = &w->moths.moths[i];
+        if (!m->alive) continue;
+        eat(w, m);
+        if (w->phase != PHASE_PLAYING || m->harmless || !world_pruner_hittable(w)) continue;
+        Vec2 d = vec2_sub(m->pos, w->pruner.pos);
+        if (d.x * d.x + d.y * d.y <= tune.moth_touch_radius * tune.moth_touch_radius) world_kill_pruner(w);
+    }
+}
+
+/* Moth 'i' is shot (or caught in the lance): points, brighter = more. */
+static void kill_moth(World *w, int i)
+{
+    Moth *m = &w->moths.moths[i];
+    int points = tune.score_moth + m->lumens * tune.score_moth_lumen;
+    particles_explosion(&w->particles, m->pos, MOTH_SPARK);
+    world_combo_hit(w, m->pos.x);
+    world_add_score(w, points, m->pos.x);
+    world_emit(w, EVT_MOTH_SHOT, points, m->pos.x);
+    m->alive = false;
+}
+
+bool creatures_shot(World *w, Vec2 p)
+{
+    int i = moth_at(&w->moths, p, tune.moth_hit_radius);
+    if (i < 0) return false;
+    kill_moth(w, i);
+    return true;
+}
+
+void creatures_lance(World *w, float x, float half, float below_y)
+{
+    for (int i = 0; i < MOTH_MAX; i++) {
+        const Moth *m = &w->moths.moths[i];
+        if (m->alive && SDL_fabsf(m->pos.x - x) <= half + tune.moth_hit_radius && m->pos.y < below_y) kill_moth(w, i);
+    }
+}
+
+void creatures_harvest_run(World *w)
+{
+    moth_swarm_clear(&w->moths);
+    for (int i = 0; i < tune.harvest_run_moths; i++) {
+        float y = (float)(tune.coil_entry_row + 3) * GRID_CELL + rng_float01(&w->rng) * (float)(grid_root_row() - tune.coil_entry_row - 6) * GRID_CELL;
+        moth_spawn(&w->moths, &w->rng, y, true);
+    }
+}
+
+void creatures_scatter(World *w)
+{
+    moth_scatter(&w->moths);
+}

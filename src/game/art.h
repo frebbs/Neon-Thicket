@@ -31,6 +31,7 @@ typedef enum ArtId {
     ART_WYRM_HEAD,       /* the Lattice Wyrm (Glasswood's guardian): its armoured head */
     ART_WYRM_PLATE,      /* ... an armour plate segment */
     ART_WYRM_CORE,       /* ... a core, its weak point */
+    ART_MOTH,            /* the Lantern Moth (the first creature) */
     ART_CRYSTAL_BLOOM,   /* the kind that bursts */
     ART_BG_GLASSWOOD,    /* the first grove's backdrop (opaque, full screen) */
     /* Achievement icons (M11 art round), one per AchIcon, IN AchIcon ORDER:

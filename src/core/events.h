@@ -59,6 +59,9 @@ typedef enum EventType {
     EVT_WYRM_DEFEATED,   /* every piece of it is gone */
     EVT_HARVEST_RUN_STARTED,
     EVT_HARVEST_RUN_ENDED, /* value = lumens shot */
+    EVT_MOTH_ARRIVED,    /* a Lantern Moth came onto the field */
+    EVT_MOTH_ATE,        /* a moth ate a crystal; value = 1 for a lumen */
+    EVT_MOTH_SHOT,       /* a moth was shot; value = its points */
     /* New events are added here as each milestone builds its rules
      * (crystal types in M6, creatures in M7...), each with a name in
      * events.c, a sound row in audio/sound_events.c if it makes one, and

@@ -39,10 +39,12 @@ static void app_update_fps(App *app, Uint64 now_ns);
 static const char *const APP_MUSIC_PATHS[MUSIC_COUNT] = {
     [MUSIC_MENU] = "assets/music/menu.ogg",
     [MUSIC_GAME] = "assets/music/glasswood.ogg",
+    [MUSIC_GUARDIAN] = "assets/music/wyrm.ogg",
 };
 static const char *const APP_MUSIC_CALM_PATHS[MUSIC_COUNT] = {
     [MUSIC_MENU] = "assets/music/menu_calm.ogg",
     [MUSIC_GAME] = "assets/music/glasswood_calm.ogg",
+    [MUSIC_GUARDIAN] = "assets/music/wyrm_calm.ogg",   /* none yet: always full */
 };
 
 /* Which monitor to open on. Normally 0 ("let the desktop decide", which on
@@ -504,7 +506,9 @@ static Uint64 daily_seed(void)
 
 MusicId app_music_for_world(const World *w)
 {
-    (void)w;   /* boss and bonus tracks join with them (M8) */
+    /* The guardian's own track from its intro card until it is beaten (the
+     * Harvest Run and the waves after go back to the grove's track). */
+    if (w->guardian && w->phase != PHASE_GAME_OVER) return MUSIC_GUARDIAN;
     return MUSIC_GAME;
 }
 
@@ -521,7 +525,7 @@ void app_start_game(App *app)
                                            : SDL_GetTicksNS() ^ (Uint64)SDL_GetPerformanceCounter(),
         /* With the F9 dev cheat on, the World is created already cheated, so
          * the "game started" events dispatched below are marked cheated too. */
-        .infinite_lives = app->dev_infinite_lives,
+        .infinite_lives = false,   /* (the immortal dev cheat is applied by the play screen every tick) */
         .speed_percent  = save_speed_percent(app->save.settings.game_speed),
     };
     if (mode == MODE_DAILY) scores_set_today(&app->scores, app_today());   /* a new day: a fresh Daily table */

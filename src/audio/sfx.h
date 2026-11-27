@@ -69,6 +69,16 @@ typedef enum SfxId {
     SFX_LANCE_READY,      /* the lance is charged: three bright notes a fourth apart */
     SFX_LANCE_FIRE,       /* the lance: a bright piercing beam over a falling shimmer */
     SFX_LUMEN_DIM,        /* a Coil dimmed a lumen: two soft glass notes falling */
+    SFX_WYRM_ARRIVE,      /* the Lattice Wyrm comes: a deep growl rising under a rumble */
+    SFX_WYRM_GLANCE,      /* a shot glances off its armour: a heavy crystal clink */
+    SFX_WYRM_CORE,        /* a core breaks: a thump and a bright falling chime */
+    SFX_WYRM_PHASE,       /* it moults / goes frenzied: a two-tone rising call */
+    SFX_WYRM_DEFEAT,      /* it is beaten: a long deep boom under a rising arpeggio */
+    SFX_HARVEST_RUN,      /* the Harvest Run starts: a quick bright run of notes */
+    SFX_HARVEST_END,      /* it ends: the same run, falling, softer */
+    SFX_MOTH_ARRIVE,      /* a Lantern Moth comes: a soft fluttering shimmer */
+    SFX_MOTH_EAT,         /* it eats a crystal: a tiny glassy crunch */
+    SFX_MOTH_SHOT,        /* it is shot: a bright pop with a falling sparkle */
     SFX_COUNT
 } SfxId;
 

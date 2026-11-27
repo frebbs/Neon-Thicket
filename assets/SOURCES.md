@@ -58,6 +58,12 @@ instruction is in the JSON next to the image in `~/projects/neon_thicket/out/`).
 
 Processed with `process_sprite.py <edit.png> assets/sprites/<file> --size <size>`.
 
+**The Lantern Moth** (`moth.png`, APPROVED, candidate b; a and c in `review/5-lantern-moth/`): text-to-image,
+key `moth_b`, seed 1650528595547999142, subject prompt "a moth made of glowing light with its wings spread wide,
+two large rounded forewings and two smaller hindwings with delicate vein patterns, a round glowing lantern-like core
+in the middle of its slender body, two feathery antennae pointing up, pale violet and white neon outlines with a warm
+amber glow in the core" (plus the usual style prefix and sprite ending). `process_sprite.py ... --size 192`.
+
 ## Backgrounds (`assets/backgrounds/`)
 
 artkit project `neon_thicket_bg` (Z-Image-Turbo, project seed 82, 1280x720), style prefix
@@ -88,10 +94,15 @@ FLACs are in the git-ignored `review/decided/m1-music/`.
 |---|---|---|---|---|---|
 | `glasswood.ogg` | thicket_glasswood | 126 | E minor | 42 | 61.0 s |
 | `menu.ogg` | thicket_menu | 104 | D minor | 41 | 73.8 s |
+| `wyrm.ogg` | thicket_wyrm_52 (candidate b of seeds 51/52/53) | 140 | C minor | 52 | 54.9 s |
 
 Tags, game track:
 
 > dark hypnotic retro video game music with a modern twist: chiptune 8-bit square wave lead melody and winding minor-key arpeggios that coil and repeat over modern dark synthwave production, mysterious glowing alien forest, tense and pulsing, driving punchy electronic drums, deep pulsing sidechained bass, shimmering glassy analog synth pads, arcade shooter soundtrack, instrumental, seamless loop
+
+Tags, the Lattice Wyrm (guardian) track:
+
+> dark intense boss battle music for a retro video game with a modern twist: aggressive chiptune 8-bit square wave lead, fast winding minor-key arpeggios that coil and climb, heavy driving electronic drums, distorted pulsing sub bass, sharp glassy crystal synth stabs, menacing and urgent, giant creature of light, arcade shooter boss theme, instrumental, seamless loop
 
 Tags, menu track:
 
@@ -99,11 +110,11 @@ Tags, menu track:
 
 **Processing:** `~/ai/ComfyUI/.venv/bin/python -I tools/make_loop.py <flac> assets/music/<name>.ogg --bpm <bpm> --start-bar 8 --bars 16`
 (bars 8-24, 1-beat equal-power crossfade of the following beat into the loop start, peak normalised to -3 dBFS,
-Vorbis q5): glasswood 30.5 s, menu 36.9 s. Source FLACs: `~/ai/ComfyUI/output/audio/neon_thicket_<name>_00001.flac`.
+Vorbis q5): glasswood 30.5 s, menu 36.9 s, wyrm 27.4 s (`--bpm 140`). Source FLACs: `~/ai/ComfyUI/output/audio/neon_thicket_<name>_00001.flac`.
 
 ## Sound effects
 
 Synthesised in code (`src/audio/sfx.c`), the synth ported from Neon Bulwark. The game's own twelve (shot, segment
 pop, head burst, split, Coil arriving, crystal chip / shatter / sprout, dash, lance ready, lance, lumen dimmed) were
 approved by the author on 2026-11-27 (`tools/sfx_dump.c` writes them as WAV files to listen to). The Lattice Wyrm
-and the Harvest Run still use Neon Bulwark's sounds as stand-ins (`src/audio/sound_events.c`).
+and the Harvest Run have seven of their own (2026-11-27, heard and approved by the author: `review/4-wyrm-sounds/`).

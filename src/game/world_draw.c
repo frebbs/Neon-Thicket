@@ -23,6 +23,8 @@
 static const Color COIL_COLOR    = { 1.0f, 0.3f, 0.85f, 1.0f };
 static const Color HEAD_COLOR    = { 1.0f, 0.55f, 0.25f, 1.0f };
 static const Color PLATE_COLOR   = { 0.4f, 0.95f, 1.0f, 1.0f };   /* the Wyrm's armour edges */
+static const Color MOTH_COLOR    = { 0.8f, 0.6f, 1.0f, 1.0f };    /* the Lantern Moth's wings */
+static const Color MOTH_GLOW     = { 1.0f, 0.75f, 0.35f, 1.0f };   /* ...and its lantern */
 static const Color PRUNER_COLOR  = { 0.3f, 0.95f, 1.0f, 1.0f };
 static const Color SHOT_COLOR    = { 0.8f, 1.0f, 1.0f, 1.0f };
 static const Color WHITE         = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -252,6 +254,37 @@ static void draw_coils(const World *w, Renderer *r, const Art *art, float alpha)
     }
 }
 
+/* The Lantern Moths. The sprite is still, so the wings BEAT in code: it is
+ * squeezed sideways in time (a flap seen from above). Each lumen it has
+ * eaten makes its amber glow bigger and brighter. Harvest Run moths are
+ * paler (they're harmless). */
+static void draw_moths(const World *w, Renderer *r, const Art *art, float alpha)
+{
+    const Texture *tex = art_get(art, ART_MOTH);
+    const float size = GRID_CELL * tune.moth_draw_scale;
+    for (int i = 0; i < MOTH_MAX; i++) {
+        const Moth *m = &w->moths.moths[i];
+        if (!m->alive) continue;
+        Vec2 p = vec2_lerp(m->prev_pos, m->pos, alpha);
+        float flap = 0.45f + 0.55f * SDL_fabsf(SDL_cosf(w->time * tune.moth_flap_speed + (float)i));
+        float glow = SDL_min(1.0f, 0.35f + 0.15f * (float)m->lumens);
+        Color tint = m->harmless ? color_scale(WHITE, 0.6f) : color_scale(WHITE, 0.9f + 0.1f * (float)SDL_min(m->lumens, 5));
+        renderer_glow(r, p, size * (0.35f + 0.08f * (float)SDL_min(m->lumens, 6)), color_with_alpha(MOTH_GLOW, glow));
+        if (tex != NULL) {
+            float fit = size / (float)SDL_max(tex->width, tex->height);
+            renderer_sprite(r, tex, p, (float)tex->width * fit * flap, (float)tex->height * fit, 0.0f, tint);
+        } else {
+            /* Vector: two wings a side (triangles from the body), and the body. */
+            float wx = size * 0.5f * flap, h = size * 0.45f;
+            const Vec2 left[3]  = { { 0, -h * 0.2f }, { -wx, -h }, { -wx * 0.7f, h * 0.6f } };
+            const Vec2 right[3] = { { 0, -h * 0.2f }, { wx, -h }, { wx * 0.7f, h * 0.6f } };
+            neon_poly(r, left, 3, p, tune.vector_line_width, color_scale(MOTH_COLOR, tint.r));
+            neon_poly(r, right, 3, p, tune.vector_line_width, color_scale(MOTH_COLOR, tint.r));
+            neon_line(r, vec2(p.x, p.y - h * 0.5f), vec2(p.x, p.y + h * 0.6f), tune.vector_line_width, color_scale(MOTH_GLOW, 1.5f));
+        }
+    }
+}
+
 static void draw_pruner(const World *w, Renderer *r, const Art *art, float alpha)
 {
     const Pruner *p = &w->pruner;
@@ -317,6 +350,7 @@ void world_draw(const World *w, Renderer *r, const Art *art, Uint64 ui_tick, flo
     draw_entry_warning(w, r);
     draw_coils(w, r, art, alpha);
     draw_lance(w, r);
+    draw_moths(w, r, art, alpha);
     draw_pruner(w, r, art, alpha);
     particles_draw(&w->particles, r, alpha, art_dot(art));
     renderer_set_offset(r, vec2(0.0f, 0.0f));   /* the HUD never shakes */
