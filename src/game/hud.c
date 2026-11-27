@@ -47,8 +47,10 @@ static void draw_top_strip(const World *w, Renderer *r)
     snprintf(text, sizeof text, "%07d", w->score);
     font_draw_text(r, text, vec2(m, y), size, FONT_ALIGN_LEFT, HUD_COLOR);
 
-    snprintf(text, sizeof text, "HI %07d", SDL_max(w->hi_score, w->score));
-    font_draw_text(r, text, vec2((float)GAME_WIDTH * 0.5f, y), size, FONT_ALIGN_CENTER, HUD_DIM);
+    if (!(w->guardian && w->phase == PHASE_PLAYING)) {   /* (the guardian's health bar goes here) */
+        snprintf(text, sizeof text, "HI %07d", SDL_max(w->hi_score, w->score));
+        font_draw_text(r, text, vec2((float)GAME_WIDTH * 0.5f, y), size, FONT_ALIGN_CENTER, HUD_DIM);
+    }
 
     snprintf(text, sizeof text, "WAVE %d   LIVES %d", w->wave, w->lives);
     font_draw_text(r, text, vec2((float)GAME_WIDTH - m, y), size, FONT_ALIGN_RIGHT, HUD_COLOR);
@@ -67,16 +69,48 @@ static void draw_top_strip(const World *w, Renderer *r)
     }
 }
 
+/* The guardian's health: its cores left, under the HUD strip. */
+static void draw_boss_bar(const World *w, Renderer *r)
+{
+    if (!w->guardian || w->wyrm_cores_total <= 0 || w->phase != PHASE_PLAYING) return;
+    const float cx = (float)GAME_WIDTH * 0.5f, y = tune.hud_boss_bar_y, bw = tune.hud_boss_bar_width;
+    float k = (float)w->wyrm_cores_alive / (float)w->wyrm_cores_total;
+    static const Color PHASE_COLORS[3] = { { 1.0f, 0.3f, 0.85f, 1.0f }, { 1.0f, 0.5f, 0.3f, 1.0f }, { 1.0f, 0.2f, 0.25f, 1.0f } };
+    Color c = PHASE_COLORS[SDL_clamp(w->wyrm_phase, 0, 2)];
+    /* In the top strip, where the HI score is (draw_top_strip leaves it out
+     * during the fight): clear of the field the Wyrm enters. */
+    font_draw_text(r, "THE LATTICE WYRM", vec2(cx, tune.hud_text_y), hud_size(r, tune.hud_hint_size), FONT_ALIGN_CENTER, c);
+    renderer_rect(r, vec2(cx, y), bw, 6.0f, color_with_alpha(c, 0.25f));
+    renderer_rect(r, vec2(cx - bw * 0.5f + bw * k * 0.5f, y), bw * k, 6.0f, c);
+}
+
+/* The Harvest Run: its title for a moment, then a count and a clock. */
+static void draw_harvest_run(const World *w, Renderer *r)
+{
+    const float cx = (float)GAME_WIDTH * 0.5f, cy = (float)GAME_HEIGHT * 0.5f;
+    const Color gold = { 1.0f, 0.85f, 0.3f, 1.0f };
+    char text[64];
+    if (w->phase_time < 2.5f) {
+        font_draw_text(r, "HARVEST RUN", vec2(cx, cy - tune.hud_message_size), tune.hud_message_size, FONT_ALIGN_CENTER, gold);
+        font_draw_text(r, "SHOOT THE LUMENS: NOTHING CAN HURT YOU", vec2(cx, cy + tune.hud_message_size * 0.4f),
+                       tune.hud_message_size * 0.4f, FONT_ALIGN_CENTER, HUD_COLOR);
+    }
+    snprintf(text, sizeof text, "HARVEST %d   %d", w->run_lumens, (int)SDL_ceilf(SDL_max(0.0f, tune.harvest_run_time - w->phase_time)));
+    font_draw_text(r, text, vec2(cx, tune.hud_strip_height + 14.0f), hud_size(r, tune.hud_text_size), FONT_ALIGN_CENTER, gold);
+}
+
 void hud_draw(const World *w, Renderer *r)
 {
     draw_top_strip(w, r);
+    draw_boss_bar(w, r);
+    if (w->phase == PHASE_HARVEST_RUN) draw_harvest_run(w, r);
     const float cx = (float)GAME_WIDTH * 0.5f, cy = (float)GAME_HEIGHT * 0.5f;
     char text[48];
     if (w->phase == PHASE_WAVE_INTRO) {
-        snprintf(text, sizeof text, "WAVE %d", w->wave);
+        snprintf(text, sizeof text, w->guardian ? "GUARDIAN" : "WAVE %d", w->wave);
         font_draw_text(r, text, vec2(cx, cy - tune.hud_message_size), tune.hud_message_size, FONT_ALIGN_CENTER, TITLE_COLOR);
-        font_draw_text(r, "GET READY", vec2(cx, cy + tune.hud_message_size * 0.4f), tune.hud_message_size * 0.5f,
-                       FONT_ALIGN_CENTER, HUD_COLOR);
+        font_draw_text(r, w->guardian ? "THE LATTICE WYRM: BREAK ITS CORES" : "GET READY", vec2(cx, cy + tune.hud_message_size * 0.4f),
+                       tune.hud_message_size * 0.5f, FONT_ALIGN_CENTER, HUD_COLOR);
         if (w->wave == 1 && !w->demo) {   /* a first-game reminder (HOW TO PLAY comes back in M7) */
             font_draw_text(r, "ARROWS: MOVE   HOLD SPACE: FIRE   SHIFT: DASH   ESC: PAUSE", vec2(cx, cy + tune.hud_message_size * 1.3f),
                            tune.hud_hint_size, FONT_ALIGN_CENTER, HUD_DIM);

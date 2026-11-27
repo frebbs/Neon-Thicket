@@ -35,6 +35,7 @@ typedef enum WorldPhase {
     PHASE_PLAYING,
     PHASE_WAVE_CLEAR,   /* every segment gone: a short breath before the next wave */
     PHASE_GAME_OVER,
+    PHASE_HARVEST_RUN,  /* after a guardian: 30 s of lumens to shoot, nothing can hurt you */
 } WorldPhase;
 
 /* Everything needed to start a game. Filled in by the App (or a test). */
@@ -52,6 +53,7 @@ typedef struct WaveSpawn {
     float delay;     /* seconds into the wave */
     int   length;    /* segments */
     int   side;      /* +1 enters from the left, -1 from the right */
+    bool  wyrm;      /* the Lattice Wyrm instead of a Coil (a guardian wave) */
 } WaveSpawn;
 
 enum { WAVE_SPAWN_MAX = 8 };
@@ -82,6 +84,10 @@ typedef struct World {
     float      lance_x, lance_y;/* where it was fired from */
     float      root_alarm;      /* 0..1: eases towards 1 while a Coil is in the root zone (drawing only) */
     int        layout;          /* this wave's LayoutKind (game/layout.h) */
+    bool       guardian;        /* this is a guardian wave: the Lattice Wyrm (world_guardian.c) */
+    int        wyrm_cores_total, wyrm_cores_alive;   /* its weak points: the health bar */
+    int        wyrm_phase;      /* 0 walks, 1 moults, 2 frenzied (by the cores left) */
+    int        run_lumens;      /* lumens shot in this Harvest Run */
     int        palette;         /* this wave's palette (palette_get) */
 
     bool       cheated;              /* a dev cheat was used: nothing counts */

@@ -42,6 +42,9 @@ bool coil_spawn(CoilField *f, int length, int row, int side)
         s->row = s->prev_row = row;
         s->dir_x = side > 0 ? 1 : -1;
         s->dir_y = 1;
+        s->kind  = SEG_PLAIN;
+        s->armour = 0;
+        s->crowned = false;
         s->alive = true;
     }
     return true;
@@ -179,6 +182,15 @@ int coil_segment_at(const CoilField *f, Vec2 p, float radius)
         }
     }
     return -1;
+}
+
+Coil *coil_of(CoilField *f, int index)
+{
+    for (int k = 0; k < COIL_MAX; k++) {
+        Coil *c = &f->coils[k];
+        if (c->active && index >= c->first && index < c->first + c->count) return c;
+    }
+    return NULL;
 }
 
 bool coil_is_head(const CoilField *f, int index)

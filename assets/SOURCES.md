@@ -45,6 +45,19 @@ background; a single object only, nothing attached behind it"`, then `process_sp
 Candidates a, b, c are in `review/decided/coil-head/` (a: rounded with white eyes and curved horns; c: a scaled dragon head).
 APPROVED, picked while the author was at work on something else.
 
+**The Lattice Wyrm** (Glasswood's guardian; picked by the author 2026-11-27 from three heads, two plates and two
+cores): EDITS of `coil_segment_c` with Qwen-Image-Edit-2509, like the Coil head
+(`artkit edit neon_thicket <key> --ref out/coil_segment_c_7741575987675481478.png --instruction "..."`; each
+instruction is in the JSON next to the image in `~/projects/neon_thicket/out/`).
+
+| File | Key | Seed | Instruction (short) | Size |
+|---|---|---|---|---|
+| `wyrm_head.png` | `wyrm_head_a` | 4664718151741460816 | the HEAD of a much larger armoured creature pointing down: armour plates, a crown of crystal spikes, narrow orange eyes, a pointed jaw | 256 |
+| `wyrm_plate.png` | `wyrm_plate_b` | 416772407097600852 | a heavy armoured body segment: six faceted crystal plates meeting at the centre, magenta with cyan highlights | 192 |
+| `wyrm_core.png` | `wyrm_core_a` | 1044816427850293860 | an exposed weak point: the outer ring cracked open, a bright orange and white core shining out | 192 |
+
+Processed with `process_sprite.py <edit.png> assets/sprites/<file> --size <size>`.
+
 ## Backgrounds (`assets/backgrounds/`)
 
 artkit project `neon_thicket_bg` (Z-Image-Turbo, project seed 82, 1280x720), style prefix

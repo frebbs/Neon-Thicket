@@ -9,6 +9,7 @@
  * ============================================================================= */
 
 #include "game/world.h"
+#include "game/world_internal.h"
 
 #include <SDL3/SDL.h>
 #include "core/config.h"
@@ -22,7 +23,7 @@ static const Color BLOOM_SPARK   = { 1.0f, 0.5f, 0.15f, 1.0f };
 
 /* Adds an event to this tick's queue, with the snapshot every event carries
  * (wave, lives, score...), so a listener never has to look back into the World. */
-static void emit(World *w, EventType type, int value, float x)
+void world_emit(World *w, EventType type, int value, float x)
 {
     GameEvent e = {
         .type = type, .value = value, .x = x,
@@ -34,13 +35,13 @@ static void emit(World *w, EventType type, int value, float x)
     events_push(&w->events, &e);
 }
 
-static void set_phase(World *w, WorldPhase phase)
+void world_set_phase(World *w, WorldPhase phase)
 {
     w->phase = phase;
     w->phase_time = 0.0f;
 }
 
-static void add_trauma(World *w, float amount)
+void world_add_trauma(World *w, float amount)
 {
     w->trauma = SDL_min(1.0f, w->trauma + amount);
 }
@@ -48,44 +49,44 @@ static void add_trauma(World *w, float amount)
 /* The combo: each segment shot within tune.combo_window of the last raises
  * the multiplier by one (up to tune.combo_max); waiting too long, or losing
  * a life, drops it back to 1. */
-static void combo_hit(World *w, float x)
+void world_combo_hit(World *w, float x)
 {
     int before = SDL_max(w->combo, 1);
     w->combo = (w->combo_time > 0.0f) ? SDL_min(before + 1, tune.combo_max) : 1;
     w->combo_time = tune.combo_window;
-    if (w->combo != before) emit(w, EVT_COMBO_CHANGED, w->combo, x);
+    if (w->combo != before) world_emit(w, EVT_COMBO_CHANGED, w->combo, x);
 }
 
 static void combo_break(World *w)
 {
-    if (w->combo > 1) emit(w, EVT_COMBO_CHANGED, 1, w->pruner.pos.x);
+    if (w->combo > 1) world_emit(w, EVT_COMBO_CHANGED, 1, w->pruner.pos.x);
     w->combo = 1;
     w->combo_time = 0.0f;
 }
 
 /* Points, times the difficulty's multiplier; may earn an extra life. */
-static void add_score(World *w, int points, float x)
+void world_add_score(World *w, int points, float x)
 {
     int gained = (int)((float)points * difficulty_profile(w->difficulty)->score_multiplier + 0.5f);
     if (gained <= 0) return;
     w->score += gained;
-    emit(w, EVT_SCORE_CHANGED, gained, x);
+    world_emit(w, EVT_SCORE_CHANGED, gained, x);
     while (tune.extra_life_every > 0 && w->score >= w->next_extra_life) {
         w->next_extra_life += tune.extra_life_every;
         if (w->lives < tune.lives_max) {
             w->lives++;
-            emit(w, EVT_EXTRA_LIFE, 0, x);
+            world_emit(w, EVT_EXTRA_LIFE, 0, x);
         }
     }
 }
 
 /* A crystal was destroyed (by a shot, a burst or the lance): the event,
  * and one more towards charging the lance. */
-static void crystal_broken(World *w, float x)
+void world_crystal_broken(World *w, float x)
 {
-    emit(w, EVT_CRYSTAL_BROKEN, 0, x);
+    world_emit(w, EVT_CRYSTAL_BROKEN, 0, x);
     if (w->lance_charge >= tune.lance_crystals) return;
-    if (++w->lance_charge == tune.lance_crystals) emit(w, EVT_LANCE_READY, 0, w->pruner.pos.x);
+    if (++w->lance_charge == tune.lance_crystals) world_emit(w, EVT_LANCE_READY, 0, w->pruner.pos.x);
 }
 
 int world_wave_coils(int wave)
@@ -110,6 +111,13 @@ static void plan_wave(World *w)
     int side = rng_range(&w->rng, 0, 2) == 0 ? 1 : -1;
     w->spawn_count = world_wave_coils(w->wave);
     w->spawn_next  = 0;
+    w->guardian    = guardian_wave(w->wave);
+    if (w->guardian) {   /* a guardian wave: the Lattice Wyrm alone (world_guardian.c) */
+        w->spawn_count = 1;
+        w->spawns[0] = (WaveSpawn){ .delay = 0.0f, .length = tune.wyrm_length, .side = side, .wyrm = true };
+        w->wave_time = 0.0f;
+        return;
+    }
     for (int i = 0; i < w->spawn_count; i++) {
         w->spawns[i] = (WaveSpawn){
             .delay  = (float)i * tune.coil_spawn_gap,
@@ -122,7 +130,7 @@ static void plan_wave(World *w)
 
 static void new_field(World *w);   /* below: a new layout and palette for a wave */
 
-static void start_wave(World *w, int wave)
+void world_start_wave(World *w, int wave)
 {
     w->wave = wave;
     w->wave_life_lost = false;
@@ -130,13 +138,13 @@ static void start_wave(World *w, int wave)
     if (wave > 1) new_field(w);    /* a new layout and palette every wave */
     grid_clear_dimmed(&w->grid);   /* every lumen shines again */
     plan_wave(w);
-    set_phase(w, PHASE_WAVE_INTRO);
-    emit(w, EVT_WAVE_STARTED, 0, (float)GAME_WIDTH * 0.5f);
+    world_set_phase(w, PHASE_WAVE_INTRO);
+    world_emit(w, EVT_WAVE_STARTED, 0, (float)GAME_WIDTH * 0.5f);
 }
 
 /* Empties the cells around the Pruner's starting place, so it never
  * appears inside (or boxed in by) crystals. */
-static void clear_spawn_area(World *w)
+void world_clear_spawn_area(World *w)
 {
     int col, row;
     if (!grid_cell_at(w->pruner.pos, &col, &row)) return;
@@ -161,11 +169,20 @@ static void new_field(World *w)
             keep[kept++].row = (Uint8)row;
         }
     }
-    w->layout  = layout_pick(&w->rng, w->layout);
-    w->palette = palette_pick(&w->rng, w->palette);
+    if (guardian_wave(w->wave)) {      /* the guardian meets you in Glasswood's own look */
+        w->layout  = LAYOUT_SCATTER;
+        w->palette = 0;
+    } else {
+        /* The wave before a guardian avoids Glasswood's look, so the
+         * guardian's wave never repeats it. ('do' runs at least once.) */
+        bool before_guardian = guardian_wave(w->wave + 1);
+        int layout = w->layout, palette = w->palette;
+        do { w->layout = layout_pick(&w->rng, (LayoutKind)layout); } while (before_guardian && w->layout == LAYOUT_SCATTER);
+        do { w->palette = palette_pick(&w->rng, palette); } while (before_guardian && w->palette == 0);
+    }
     layout_grow(&w->grid, &w->rng, w->layout);
     for (int i = 0; i < kept; i++) grid_set(&w->grid, keep[i].col, keep[i].row, CELL_LUMEN);
-    clear_spawn_area(w);   /* never grow a crystal on the Pruner */
+    world_clear_spawn_area(w);   /* never grow a crystal on the Pruner */
 }
 
 void world_start(World *w, const GameSetup *setup)
@@ -192,16 +209,16 @@ void world_start(World *w, const GameSetup *setup)
     w->palette = 0;
     layout_grow(&w->grid, &w->rng, w->layout);
     pruner_spawn(&w->pruner, 0.0f);
-    clear_spawn_area(w);
-    emit(w, EVT_GAME_STARTED, 0, (float)GAME_WIDTH * 0.5f);
-    start_wave(w, 1);
+    world_clear_spawn_area(w);
+    world_emit(w, EVT_GAME_STARTED, 0, (float)GAME_WIDTH * 0.5f);
+    world_start_wave(w, 1);
 }
 
 /* A shot segment leaves a crystal where it was (unless something is there,
  * it is off the field, or the Pruner overlaps that cell at all: checking
  * only the cell under its CENTRE once let a crystal grow on its edge and
  * trap it). */
-static void grow_crystal_at(World *w, int col, int row)
+void world_grow_crystal_at(World *w, int col, int row)
 {
     if (!grid_in_bounds(col, row) || w->grid.cells[row][col] != CELL_EMPTY) return;
     if (row > pruner_lowest_shootable_row()) return;   /* too low to ever be shot (the author's playtest) */
@@ -212,18 +229,18 @@ static void grow_crystal_at(World *w, int col, int row)
 /* Destroys Coil segment 'seg': effects, events, combo and points. A segment
  * that was SHOT leaves a crystal behind; one caught in a bloom's burst
  * doesn't (the burst would only fill the lane it just cleared). */
-static void destroy_segment(World *w, int seg, bool leave_crystal)
+void world_destroy_segment(World *w, int seg, bool leave_crystal)
 {
     CoilHit hit = coil_shoot(&w->coils, seg);
     if (!hit.hit) return;
-    if (leave_crystal) grow_crystal_at(w, hit.col, hit.row);
+    if (leave_crystal) world_grow_crystal_at(w, hit.col, hit.row);
     particles_explosion(&w->particles, hit.pos, COIL_SPARK);
-    add_trauma(w, hit.head ? tune.trauma_head : tune.trauma_segment);
+    world_add_trauma(w, hit.head ? tune.trauma_head : tune.trauma_segment);
     if (hit.head) w->hitstop = tune.hitstop_head;   /* a beat of stillness: the hit lands harder */
-    emit(w, EVT_SEGMENT_SHOT, hit.head ? 1 : 0, hit.pos.x);
-    if (hit.split) emit(w, EVT_COIL_SPLIT, 0, hit.pos.x);
-    combo_hit(w, hit.pos.x);
-    add_score(w, (hit.head ? tune.score_head : tune.score_segment) * w->combo, hit.pos.x);
+    world_emit(w, EVT_SEGMENT_SHOT, hit.head ? 1 : 0, hit.pos.x);
+    if (hit.split) world_emit(w, EVT_COIL_SPLIT, 0, hit.pos.x);
+    world_combo_hit(w, hit.pos.x);
+    world_add_score(w, (hit.head ? tune.score_head : tune.score_segment) * w->combo, hit.pos.x);
 }
 
 /* A bloom at (col, row) has just been destroyed: it bursts. Every crystal
@@ -232,7 +249,7 @@ static void destroy_segment(World *w, int seg, bool leave_crystal)
  * on: a CHAIN. The blooms still to burst wait in a small fixed list (a
  * "work list") instead of the function calling itself, so a long chain
  * can't run the stack out. */
-static void bloom_burst(World *w, int col, int row)
+void world_bloom_burst(World *w, int col, int row)
 {
     enum { PENDING_MAX = 64 };
     struct { int col, row; } pending[PENDING_MAX];
@@ -244,14 +261,14 @@ static void bloom_burst(World *w, int col, int row)
         int bc = pending[count].col, br = pending[count].row;
         Vec2 at = grid_cell_center(bc, br);
         particles_explosion(&w->particles, at, BLOOM_SPARK);
-        add_trauma(w, tune.trauma_bloom);
-        emit(w, EVT_BLOOM_BURST, 0, at.x);
+        world_add_trauma(w, tune.trauma_bloom);
+        world_emit(w, EVT_BLOOM_BURST, 0, at.x);
         for (int r = br - 1; r <= br + 1; r++) {
             for (int c = bc - 1; c <= bc + 1; c++) {
                 if ((r == br && c == bc) || !grid_has_crystal(&w->grid, c, r)) continue;
                 bool bloom = w->grid.cells[r][c] == CELL_BLOOM;
                 if (!grid_damage(&w->grid, c, r)) continue;
-                crystal_broken(w, grid_cell_center(c, r).x);
+                world_crystal_broken(w, grid_cell_center(c, r).x);
                 if (bloom && count < PENDING_MAX) {
                     pending[count].col = c;
                     pending[count++].row = r;
@@ -259,7 +276,7 @@ static void bloom_burst(World *w, int col, int row)
             }
         }
         int seg;
-        while ((seg = coil_segment_at(&w->coils, at, tune.bloom_radius)) >= 0) destroy_segment(w, seg, false);
+        while ((seg = coil_segment_at(&w->coils, at, tune.bloom_radius)) >= 0) world_destroy_segment(w, seg, false);
     }
 }
 
@@ -268,22 +285,25 @@ static void bloom_burst(World *w, int col, int row)
 static bool shot_hits(World *w, Vec2 p)
 {
     int seg = coil_segment_at(&w->coils, p, tune.coil_hit_radius);
+    if (seg >= 0 && w->coils.segs[seg].kind != SEG_PLAIN) return guardian_shot(w, seg);
     if (seg >= 0) {
-        destroy_segment(w, seg, true);
+        world_destroy_segment(w, seg, true);
         return true;
     }
     int col, row;
     if (grid_cell_at(p, &col, &row) && grid_has_crystal(&w->grid, col, row)) {
         Vec2 at = grid_cell_center(col, row);
-        bool bloom = w->grid.cells[row][col] == CELL_BLOOM;
+        CellKind kind = (CellKind)w->grid.cells[row][col];
+        bool bloom = kind == CELL_BLOOM;
         if (grid_damage(&w->grid, col, row)) {
             particles_debris(&w->particles, at, bloom ? BLOOM_SPARK : CRYSTAL_SPARK, 6);
-            crystal_broken(w, at.x);
-            add_score(w, tune.score_crystal, at.x);
-            if (bloom) bloom_burst(w, col, row);
+            world_crystal_broken(w, at.x);
+            world_add_score(w, tune.score_crystal, at.x);
+            harvest_run_crystal(w, kind, at.x);   /* the Harvest Run's points (only during one) */
+            if (bloom) world_bloom_burst(w, col, row);
         } else {
             particles_sparks(&w->particles, vec2(p.x, at.y + GRID_CELL * 0.4f), bloom ? BLOOM_SPARK : CRYSTAL_SPARK, 4, 1.0f);
-            emit(w, EVT_CRYSTAL_HIT, 0, at.x);
+            world_emit(w, EVT_CRYSTAL_HIT, 0, at.x);
         }
         return true;
     }
@@ -295,7 +315,7 @@ static void update_shots(World *w, float dt)
     int left = pruner_update_shots(&w->pruner, dt);
     for (int i = 0; i < left; i++) {
         w->wave_misses++;
-        emit(w, EVT_SHOT_MISSED, 0, w->pruner.pos.x);
+        world_emit(w, EVT_SHOT_MISSED, 0, w->pruner.pos.x);
     }
     for (int i = 0; i < PRUNER_SHOT_MAX; i++) {
         Shot *s = &w->pruner.shots[i];
@@ -330,7 +350,7 @@ static void fire_lance(World *w)
             if (SDL_fabsf(at.x - x) <= half + tune.coil_hit_radius && at.y < p->pos.y) hit[count++] = s;
         }
     }
-    for (int i = 0; i < count; i++) destroy_segment(w, hit[i], false);
+    for (int i = 0; i < count; i++) world_destroy_segment(w, hit[i], false);
     int col0, col1, row, unused;
     grid_cell_at(vec2(x - half, p->pos.y), &col0, &unused);
     grid_cell_at(vec2(x + half, p->pos.y), &col1, &row);
@@ -341,9 +361,9 @@ static void fire_lance(World *w)
                 if (!grid_damage(&w->grid, c, r)) continue;
                 Vec2 at = grid_cell_center(c, r);
                 particles_debris(&w->particles, at, bloom ? BLOOM_SPARK : CRYSTAL_SPARK, 4);
-                crystal_broken(w, at.x);
-                add_score(w, tune.score_crystal, at.x);
-                if (bloom) bloom_burst(w, c, r);
+                world_crystal_broken(w, at.x);
+                world_add_score(w, tune.score_crystal, at.x);
+                if (bloom) world_bloom_burst(w, c, r);
             }
         }
     }
@@ -351,8 +371,8 @@ static void fire_lance(World *w)
     w->lance_flash  = tune.lance_flash_time;
     w->lance_x = x;
     w->lance_y = p->pos.y - tune.pruner_size * 0.5f;
-    add_trauma(w, tune.trauma_lance);
-    emit(w, EVT_LANCE_FIRED, count, x);
+    world_add_trauma(w, tune.trauma_lance);
+    world_emit(w, EVT_LANCE_FIRED, count, x);
 }
 
 /* The Rootline: a Coil that turns back at the bottom row makes the thicket
@@ -370,7 +390,7 @@ static void rootline_sprout(World *w)
         if (SDL_abs(col - pc) <= 2 && SDL_abs(row - pr) <= 2) continue;
         if (coil_segment_at(&w->coils, grid_cell_center(col, row), GRID_CELL) >= 0) continue;
         grid_set_crystal(&w->grid, col, row);
-        emit(w, EVT_CRYSTAL_SPROUTED, 0, grid_cell_center(col, row).x);
+        world_emit(w, EVT_CRYSTAL_SPROUTED, 0, grid_cell_center(col, row).x);
         return;
     }
 }
@@ -385,8 +405,8 @@ static void kill_pruner(World *w)
     combo_break(w);
     if (!w->cheat_infinite_lives) w->lives--;
     particles_player_explosion(&w->particles, p->pos);
-    add_trauma(w, tune.trauma_death);
-    emit(w, EVT_PLAYER_HIT, 0, p->pos.x);
+    world_add_trauma(w, tune.trauma_death);
+    world_emit(w, EVT_PLAYER_HIT, 0, p->pos.x);
 }
 
 /* After a death the surviving Coils go BACK TO THE TOP: the field of Coils
@@ -399,6 +419,7 @@ static void regroup_coils(World *w)
 {
     int alive = coil_segments_alive(&w->coils);
     if (alive == 0) return;                      /* nothing on the field: the schedule just carries on */
+    if (w->guardian) return;                     /* the Wyrm carries on where it is: its plates and cores stay as they are */
     for (int k = 0; k < COIL_MAX; k++) {
         const Coil *c = &w->coils.coils[k];
         if (!c->active) continue;
@@ -437,23 +458,23 @@ static void update_dead_pruner(World *w)
 {
     if (w->pruner.alive || w->pruner.dead_time < tune.pruner_dead_time) return;
     if (w->lives <= 0) {
-        set_phase(w, PHASE_GAME_OVER);
-        emit(w, EVT_GAME_OVER, 0, (float)GAME_WIDTH * 0.5f);
+        world_set_phase(w, PHASE_GAME_OVER);
+        world_emit(w, EVT_GAME_OVER, 0, (float)GAME_WIDTH * 0.5f);
         return;
     }
     regroup_coils(w);
     pruner_spawn(&w->pruner, difficulty_profile(w->difficulty)->respawn_invuln);
-    clear_spawn_area(w);
+    world_clear_spawn_area(w);
 }
 
-static void update_player(World *w, const Input *in, float dt)
+void world_update_player(World *w, const Input *in, float dt)
 {
     Pruner *p = &w->pruner;
     if (pruner_update(p, in, &w->grid, dt)) {
         particles_muzzle_flash(&w->particles, vec2(p->pos.x, p->pos.y - tune.pruner_size * 0.5f), CRYSTAL_SPARK);
-        emit(w, EVT_SHOT_FIRED, 0, p->pos.x);
+        world_emit(w, EVT_SHOT_FIRED, 0, p->pos.x);
     }
-    if (p->dashed) emit(w, EVT_DASHED, 0, p->pos.x);
+    if (p->dashed) world_emit(w, EVT_DASHED, 0, p->pos.x);
     if (p->dash_time > 0.0f) {   /* an after-image: sparks left behind along the dash */
         particles_trail(&w->particles, p->pos, vec2_scale(p->dash_dir, -tune.dash_speed * 0.1f), CRYSTAL_SPARK, tune.dash_trail_life);
     }
@@ -476,7 +497,7 @@ static void dim_touched_lumens(World *w)
             int col = h->col + NEAR[i][0], row = h->row + NEAR[i][1];
             if (!grid_in_bounds(col, row) || w->grid.cells[row][col] != CELL_LUMEN || w->grid.dimmed[row][col]) continue;
             w->grid.dimmed[row][col] = true;
-            emit(w, EVT_LUMEN_DIMMED, 0, grid_cell_center(col, row).x);
+            world_emit(w, EVT_LUMEN_DIMMED, 0, grid_cell_center(col, row).x);
         }
     }
 }
@@ -486,15 +507,18 @@ static void update_playing(World *w, const Input *in, float dt)
     w->wave_time += dt;
     while (w->spawn_next < w->spawn_count && w->wave_time >= w->spawns[w->spawn_next].delay) {
         const WaveSpawn *s = &w->spawns[w->spawn_next++];
-        if (coil_spawn(&w->coils, s->length, tune.coil_entry_row, s->side)) {
-            emit(w, EVT_COIL_ENTERED, s->length, s->side > 0 ? 0.0f : (float)GAME_WIDTH);
+        if (s->wyrm) {
+            guardian_spawn(w, s->side);
+        } else if (coil_spawn(&w->coils, s->length, tune.coil_entry_row, s->side)) {
+            world_emit(w, EVT_COIL_ENTERED, s->length, s->side > 0 ? 0.0f : (float)GAME_WIDTH);
         }
     }
-    update_player(w, in, dt);
+    world_update_player(w, in, dt);
 
     int bounces = coil_update(&w->coils, &w->grid, dt);
     for (int i = 0; i < bounces; i++) rootline_sprout(w);
     dim_touched_lumens(w);
+    if (w->guardian) guardian_update(w);   /* armour for new heads, crumbling, phases */
 
     Pruner *p = &w->pruner;
     if (pruner_vulnerable(p) && coil_segment_at(&w->coils, p->pos, tune.pruner_hit_radius) >= 0) {
@@ -504,16 +528,20 @@ static void update_playing(World *w, const Input *in, float dt)
     if (w->phase != PHASE_PLAYING) return;   /* game over */
 
     if (p->alive && w->spawn_next >= w->spawn_count && coil_segments_alive(&w->coils) == 0) {
-        emit(w, EVT_WAVE_CLEARED, 0, (float)GAME_WIDTH * 0.5f);
-        add_score(w, tune.wave_clear_bonus * w->wave, (float)GAME_WIDTH * 0.5f);
+        if (w->guardian) {          /* the Wyrm is gone: its bonus and the Harvest Run */
+            guardian_defeated(w);
+            return;
+        }
+        world_emit(w, EVT_WAVE_CLEARED, 0, (float)GAME_WIDTH * 0.5f);
+        world_add_score(w, tune.wave_clear_bonus * w->wave, (float)GAME_WIDTH * 0.5f);
         /* The HARVEST: every lumen crystal still standing and still bright
          * pays out (they stay: protect them and they pay again next wave). */
         w->harvest = grid_count_bright_lumens(&w->grid);   /* the ones no Coil touched */
         if (w->harvest > 0) {
-            emit(w, EVT_HARVEST, w->harvest, (float)GAME_WIDTH * 0.5f);
-            add_score(w, tune.score_lumen * w->harvest, (float)GAME_WIDTH * 0.5f);
+            world_emit(w, EVT_HARVEST, w->harvest, (float)GAME_WIDTH * 0.5f);
+            world_add_score(w, tune.score_lumen * w->harvest, (float)GAME_WIDTH * 0.5f);
         }
-        set_phase(w, PHASE_WAVE_CLEAR);
+        world_set_phase(w, PHASE_WAVE_CLEAR);
     }
 }
 
@@ -541,15 +569,18 @@ void world_update(World *w, const Input *in, float dt)
 
     switch (w->phase) {
     case PHASE_WAVE_INTRO:
-        update_player(w, in, dt);   /* move and prune while waiting */
-        if (w->phase_time >= tune.wave_intro_time) set_phase(w, PHASE_PLAYING);
+        world_update_player(w, in, dt);   /* move and prune while waiting */
+        if (w->phase_time >= tune.wave_intro_time) world_set_phase(w, PHASE_PLAYING);
         break;
     case PHASE_PLAYING:
         update_playing(w, in, dt);
         break;
     case PHASE_WAVE_CLEAR:
-        update_player(w, in, dt);
-        if (w->phase_time >= tune.wave_clear_time) start_wave(w, w->wave + 1);
+        world_update_player(w, in, dt);
+        if (w->phase_time >= tune.wave_clear_time) world_start_wave(w, w->wave + 1);
+        break;
+    case PHASE_HARVEST_RUN:
+        harvest_run_update(w, in, dt);
         break;
     case PHASE_GAME_OVER:
         /* FIRE plays again (after a moment, so a held FIRE can't skip the
@@ -582,7 +613,7 @@ float world_music_intensity(const World *w)
     /* Calm between waves; full when a Coil is in the root zone or it's the
      * last life; in between, rising with the wave. (M12 refines the mix.) */
     if (w->phase != PHASE_PLAYING) return 0.3f;
-    if (w->lives <= 1 || coil_in_root_zone(&w->coils)) return 1.0f;
+    if (w->lives <= 1 || w->guardian || coil_in_root_zone(&w->coils)) return 1.0f;
     return SDL_min(1.0f, 0.5f + 0.5f * wave_pressure(w->wave, w->difficulty));
 }
 
@@ -602,5 +633,5 @@ void world_cheat_set_infinite_lives(World *w, bool on)
 void world_cheat_skip_wave(World *w)
 {
     w->cheated = true;
-    start_wave(w, w->wave + 1);
+    world_start_wave(w, w->wave + 1);
 }

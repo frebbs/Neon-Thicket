@@ -28,6 +28,9 @@ typedef enum ArtId {
     ART_CRYSTAL,
     ART_CRYSTAL_MONO,    /* the plain crystal in grey, tinted by the wave's palette (game/layout.h) */
     ART_CRYSTAL_LUMEN,   /* the glowing kind that is harvested */
+    ART_WYRM_HEAD,       /* the Lattice Wyrm (Glasswood's guardian): its armoured head */
+    ART_WYRM_PLATE,      /* ... an armour plate segment */
+    ART_WYRM_CORE,       /* ... a core, its weak point */
     ART_CRYSTAL_BLOOM,   /* the kind that bursts */
     ART_BG_GLASSWOOD,    /* the first grove's backdrop (opaque, full screen) */
     /* Achievement icons (M11 art round), one per AchIcon, IN AchIcon ORDER:

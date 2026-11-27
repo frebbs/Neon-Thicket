@@ -18,7 +18,8 @@ src/
     math.h, rng.h/.c        Vec2 helpers; PCG32 seeded RNG (state owned by the caller)
     app.h/.c                window, GPU device, main loop (fixed timestep); services for the states
                             (settings, saving, starting a game, scores, events, music, UI sounds);
-                            Debug-only NEON_SCENE=play opens straight into a game, =bot lets the scripted player play
+                            Debug-only NEON_SCENE=play opens straight into a game, =bot lets the scripted player play,
+                            NEON_WAVE=n (with NEON_SCENE) skips to wave n (a cheat: the run never counts)
     events.h/.c             event bus: GameEvent (type + value + x + game snapshot), per-tick EventQueue (1024),
                             EventBus (up to 8 listeners); M0's event list is the session events only
     paths.h/.c              asset_path: "<executable folder>/<relative>" for every loader
@@ -39,6 +40,8 @@ src/
     mode.h/.c               Classic / Endless / Daily and their names
     grid.h/.c               the 48 x 27 cell grid: crystals (kind, hit points, hit flash), cell <-> point, the root zone
     coil.h/.c               the Coils: one segment array, Coils as slices of it, stepping, following, splitting
+    world_internal.h        helpers the world*.c files share (emit, scoring, destroy_segment...), for them only
+    world_guardian.c        the Lattice Wyrm (Glasswood's guardian) and the Harvest Run
     layout.h/.c             each wave's field: layouts (scatter, clusters, columns, diagonals) and palettes
     pruner.h/.c             the player's craft (movement in the root zone, sliding along crystals) and its shot pool
     world.h/.c              one play session: the rules (phases, waves, shots, hits, the Rootline, lives, score, events)
@@ -86,6 +89,22 @@ Each wave after the first picks a layout and a **palette** at random, never the 
 sprite `crystal_mono.png`, tinted; palette 0 Glasswood uses the original cyan sprite), the lattice and the root
 zone; lumen and bloom keep their colours. Lumens still standing and bright are carried into the new field, in the
 same cells; the cells round the Pruner are cleared. The field fades in during every wave's intro.
+
+## The guardian and the Harvest Run (`game/world_guardian.c`)
+Every `wyrm_every`-th wave (5) is a **guardian wave** (`guardian_wave`): `plan_wave` schedules one spawn flagged
+`wyrm`, and `guardian_spawn` makes a Coil of `wyrm_length` (24) whose segments alternate `SEG_PLATE` / `SEG_CORE`
+(`CoilSegment.kind`), the head a plate with `armour` (`wyrm_head_armour`). It moves by the ordinary Coil rules.
+`shot_hits` hands a Wyrm segment to `guardian_shot`: an armoured head loses a point (the last hit breaks it), a plate
+glances off, a core breaks (`world_destroy_segment`: the Wyrm is cut there; `score_wyrm_core`). The lance destroys
+whatever is in its column, plates too. `guardian_update` (each PLAYING tick of a guardian wave) gives a new head its
+armour once (`crowned`, `wyrm_split_head_armour`), crumbles any piece with no core left into crystals, and moves the
+phase forward by the share of cores left (`wyrm_moult_at`: plates shed crystals, `wyrm_frenzy_at`), setting each
+piece's `speed` from `wyrm_speed`. A death in a guardian wave does NOT send the Wyrm back to the top (`regroup_coils`
+skips it). The wave's field is Glasswood's own (scatter, palette 0). When every piece is gone, `guardian_defeated`:
+`score_wyrm_defeat`, then **PHASE_HARVEST_RUN**: a field of one-hit lumens above the root zone
+(`harvest_run_density`), `harvest_run_score` each, no Coils, for `harvest_run_time` or until none is left; then the
+grid is cleared and the next wave starts. The HUD shows the Wyrm's health in the top strip (in place of HI) and the
+run's count and clock.
 
 ## Coils (`game/coil.c`)
 - **One array, slices, no copies.** Every segment of a wave is in `CoilField.segs` (256). A `Coil` is `first` +

@@ -51,6 +51,14 @@ typedef enum EventType {
     EVT_LANCE_READY,     /* the lance is charged (enough crystals broken) */
     EVT_LANCE_FIRED,     /* the lance was released; value = Coil segments it destroyed */
     EVT_LUMEN_DIMMED,    /* a Coil touched a lumen crystal: it won't pay at this wave's harvest */
+    EVT_WYRM_ARRIVED,    /* the Lattice Wyrm (Glasswood's guardian) came onto the field */
+    EVT_WYRM_GLANCE,     /* a shot glanced off its armour; value = armour left on a head (0 = a plate) */
+    EVT_WYRM_CORE_BROKEN, /* one of its weak points broke (it is cut there) */
+    EVT_WYRM_PHASE,      /* it moulted (value 1) or went frenzied (value 2) */
+    EVT_WYRM_CRUMBLED,   /* a piece with no core left fell into crystals */
+    EVT_WYRM_DEFEATED,   /* every piece of it is gone */
+    EVT_HARVEST_RUN_STARTED,
+    EVT_HARVEST_RUN_ENDED, /* value = lumens shot */
     /* New events are added here as each milestone builds its rules
      * (crystal types in M6, creatures in M7...), each with a name in
      * events.c, a sound row in audio/sound_events.c if it makes one, and

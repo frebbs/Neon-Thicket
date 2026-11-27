@@ -169,7 +169,7 @@ One at the end of every grove (every 5th wave in Classic), with phases, a health
 and a generated sprite with vector fallback:
 1. **Lattice Wyrm** (Glasswood): a giant armoured Coil with weak points on alternate segments.
    Splitting it makes smaller wyrms.
-   **DRAFT for the author (2026-11-27), not approved, nothing built:**
+   **Approved by the author and BUILT (2026-11-27, `feature/m5-glasswood-slice`); art: head a, plate b, core a:**
    - **When:** after Glasswood's four waves (wave 5). The vertical slice is waves 1-4, the Wyrm, the Harvest Run,
      then (until grove 2 exists) Glasswood again, harder.
    - **Body:** one long Coil of 24 segments that moves by the normal Coil rules (enters at the top, turns at crystals
@@ -187,8 +187,9 @@ and a generated sprite with vector fallback:
    - **What it needs in code:** a per-segment kind (plate / core) and head hit points: the fields REVIEW NT-02 asked
      for, arriving now with the rule that uses them; a boss phase in `World`; a health bar in the HUD; three sprites
      (armoured head, plate, core) with vector shapes; a boss music loop.
-   - **Author's answers (2026-11-27):** 24 segments is right; the Harvest Run is part of the Glasswood slice. Still to
-     decide: the head, plate and core art (`review/1-wyrm-guardian/`), and whether plates spend the shot (my default).
+   - **Author's answers (2026-11-27):** 24 segments is right; the Harvest Run is part of the Glasswood slice; art
+     head a, plate b, core a. Built as above (plates spend the shot). Not yet: its own music and sounds (stand-ins), the
+     Harvest Run's moths (they need creatures, M7).
 2. **Bloom Matriarch** (Ember Hollow): a huge flower at the top. Petal shields open and close,
    and it launches Coils and seed volleys.
 3. **Abyss Lantern** (Tidelight Reef): a deep-sea creature with a lure that hides in the dark and
@@ -290,7 +291,7 @@ every file starts with a comment block; files at most 800 lines, functions at mo
 | 5 (part) | **Assets pass 1** reviewed sprites (Pruner, Coil head and segment, crystal), Glasswood backdrop in 1080p and 4K, menu and game music, sprites / vectors switch are in (reviewed by the author); the atlas is not |
 | 6 (part) | **The living thicket** regrowth, lumen crystals with the harvest, and bloom crystals with chain bursts are in (all groves share one field mix for now); mirror and thorn crystals and blight are not | Regrowth, lumen, bloom, mirror and thorn crystals, blight. |
 | 7 | **Creatures** | Lantern Moth, Sower, Blight Wisp, Weaver, Coil variants, ships and unlocks. |
-| 8 | **Guardians and rewards** | Five bosses, Harvest Run bonus stage, power-ups, specials, upgrades, Elites. |
+| 8 (part) | **Guardians and rewards** the Lattice Wyrm and the Harvest Run are in (Glasswood slice) | Five bosses, Harvest Run bonus stage, power-ups, specials, upgrades, Elites. |
 | 9 | **Groves and the video pipeline** | Five groves with palettes, backdrops and music; video loops tried for the title, grove intros and boss entrances (`video_to_atlas.py`), kept only where they earn their memory. |
 | 10 | **Modes** | Classic data file, Endless generator and modifiers, Daily, top-10 tables. |
 | 11 | **Achievements and stats** | Achievement data and screen, toasts, lifetime stats. |
