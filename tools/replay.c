@@ -16,7 +16,8 @@
  *
  * ./build/neon_replay --density   prints the FIELD DENSITY instead: the bot
  * plays long Normal games (with infinite lives, so it keeps going) and the
- * crystal count is printed every 15 seconds, above the root zone and in it.
+ * crystal count is printed every 15 seconds, above the root zone and in it
+ * (during a Harvest Run, the real field that is set aside, marked 'h').
  * It answers "does the thicket fill up over a game?" (REVIEW NT-03).
  * ============================================================================= */
 
@@ -94,13 +95,17 @@ static void density(Uint64 seed, int seconds, int every)
     for (int t = 0; t <= seconds * GAME_TICK_RATE; t++) {
         if (t % (every * GAME_TICK_RATE) == 0) {
             int r0 = grid_root_row();
-            fl += (size_t)snprintf(field + fl, sizeof field - fl, "%5d", grid_count_crystals(&w.grid, 0, r0 - 1));
-            rl += (size_t)snprintf(root + rl, sizeof root - rl, "%5d", grid_count_crystals(&w.grid, r0, GRID_ROWS - 1));
+            /* During a Harvest Run the grid holds the run's own lumens (the real
+             * field is set aside in run_saved): count the real one, marked 'h'. */
+            const Grid *gr = w.phase == PHASE_HARVEST_RUN ? &w.run_saved : &w.grid;
+            fl += (size_t)snprintf(field + fl, sizeof field - fl, "%4d%c", grid_count_crystals(gr, 0, r0 - 1),
+                                   w.phase == PHASE_HARVEST_RUN ? 'h' : ' ');
+            rl += (size_t)snprintf(root + rl, sizeof root - rl, "%5d", grid_count_crystals(gr, r0, GRID_ROWS - 1));
         }
         demo_bot_input(&w, &in, (Uint64)t);
         world_update(&w, &in, GAME_TICK_DT);
     }
-    printf("  field (above root zone): %s\n  root zone:               %s\n  (wave %d at the end)\n", field, root, w.wave);
+    printf("  field (above root zone): %s\n  root zone:               %s\n  (wave %d at the end; 'h' = during a Harvest Run, the real field counted)\n", field, root, w.wave);
 }
 
 int main(int argc, char **argv)

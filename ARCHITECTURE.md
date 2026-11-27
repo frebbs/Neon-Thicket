@@ -88,7 +88,9 @@ colours in code) recolours plain crystals (the grey sprite `crystal_mono.png`, t
 cyan sprite), the lattice and the root zone; lumen and bloom keep their colours. The field fades up during every
 wave's intro. (Same day, two other versions were tried and dropped: a whole new field every wave, then a layout
 "top-up" each wave; the author chose the classic way.) Density with the bot (`neon_replay --density`, 2026-11-27):
-steady at about 50-90 crystals above the root zone over five minutes (about 150 during a Harvest Run).
+steady at about 50-90 crystals above the root zone over five minutes; through and after a guardian wave the real field
+stays the same (the probe counts the field set aside during a Harvest Run, marked 'h'; the earlier 'spikes' were the
+run's own lumens).
 
 ## The guardian and the Harvest Run (`game/world_guardian.c`)
 Every `wyrm_every`-th wave (5) is a **guardian wave** (`guardian_wave`): `plan_wave` schedules one spawn flagged
