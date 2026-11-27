@@ -217,7 +217,9 @@ and a generated sprite with vector fallback:
 
 ### Modes and difficulty
 - **Classic:** five groves of four waves and a guardian (25 waves), hand-made in
-  `data/groves/classic.txt`.
+  `data/groves/classic.txt` (**planned for M10, not there yet**; REVIEW NT-06). Until then waves come from code:
+  `plan_wave` / `world_wave_coils` / `world_wave_coil_length` in `world.c` (tuned in `tuning.cfg`), the guardian
+  every `wyrm_every` waves, and the palettes in `layout.c`.
 - **Endless:** generated groves, a new seed every game, with **modifiers** (DARK GROVE: you only
   see near light; OVERGROWTH: regrowth twice as fast; SWARM: twice the Coils at half length;
   BRITTLE: crystals take one hit; FRENZY: every Coil starts frenzied).
@@ -269,7 +271,7 @@ src/
     wave.c / wavegen.c   runs a WaveDef / builds one from a seed
     world*.c        one play session, split by job from the start
     tuning*.c, difficulty.c, pickup.c, upgrade.c, hud.c, particle.c, demo_bot.c
-data/  tuning.cfg  groves/classic.txt  achievements.txt
+data/  tuning.cfg  achievements.txt  (planned, M10: groves/classic.txt)
 tools/ bake_tuning.py check_sizes.py replay.c process_sprite.py upscale.py gen_music.py
        make_loop.py video_to_atlas.py (new)
 ```
