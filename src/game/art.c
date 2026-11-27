@@ -4,6 +4,16 @@
 
 #include "game/art.h"
 
+/* Where each image comes from (relative to the executable). NULL = made in
+ * code, or not drawn yet. */
+static const char *const ART_PATHS[ART_COUNT] = {
+    [ART_PRUNER]       = "assets/sprites/pruner.png",
+    [ART_COIL_HEAD]    = "assets/sprites/coil_head.png",
+    [ART_COIL_SEGMENT] = "assets/sprites/coil_segment.png",
+    [ART_CRYSTAL]      = "assets/sprites/crystal.png",
+    [ART_BG_GLASSWOOD] = "assets/backgrounds/glasswood.png",
+};
+
 /* The soft dot: a 64x64 white disc whose alpha falls off smoothly from the
  * centre (a Gaussian-like curve), premultiplied. Drawn small it's a round
  * mote at any resolution; stretched it's a streak. (From Neon Bulwark M12.) */
@@ -34,6 +44,11 @@ void art_load(Art *art, SDL_GPUDevice *gpu)
     SDL_memset(art, 0, sizeof *art);
     art->sprites_enabled    = true;
     art->background_enabled = true;
+    for (int i = 0; i < ART_COUNT; i++) {
+        /* texture_load logs a missing file and leaves the slot empty: the
+         * game then draws that thing as a vector shape. */
+        if (ART_PATHS[i] != NULL) texture_load(&art->textures[i], gpu, ART_PATHS[i]);
+    }
     make_dot(&art->textures[ART_DOT], gpu);
 }
 
@@ -46,7 +61,10 @@ void art_release(Art *art, SDL_GPUDevice *gpu)
 
 const Texture *art_get(const Art *art, ArtId id)
 {
-    if (art == NULL || id < 0 || id >= ART_COUNT || !art->sprites_enabled) return NULL;
+    if (art == NULL || id < 0 || id >= ART_COUNT) return NULL;
+    /* GRAPHICS = VECTORS switches the sprites off, not the backdrop (that
+     * has its own setting). */
+    if (!art->sprites_enabled && id != ART_BG_GLASSWOOD) return NULL;
     const Texture *t = &art->textures[id];
     return t->gpu_texture != NULL ? t : NULL;
 }

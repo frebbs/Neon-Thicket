@@ -10,7 +10,7 @@
  * with row 0 at the top (+y is down, like the rest of the game).
  *
  * The Grid struct is plain data embedded in the World: no pointers, nothing
- * to free. M1 adds crystals to it; M0 only has empty cells.
+ * to free. A cell is empty or holds a CRYSTAL with some hit points left.
  * ============================================================================= */
 #pragma once
 
@@ -25,9 +25,10 @@
 enum { GRID_COLS = 48, GRID_ROWS = 27 };
 #define GRID_CELL 40.0f
 
-/* What a cell holds. Only EMPTY in M0; crystals come in M1. */
+/* What a cell holds. M6 adds the other crystal types (lumen, bloom...). */
 typedef enum CellKind {
     CELL_EMPTY,
+    CELL_CRYSTAL,    /* blocks shots, Coils and the Pruner; takes tune.crystal_hp hits */
     CELL_KIND_COUNT
 } CellKind;
 
@@ -36,6 +37,8 @@ typedef struct Grid {
      * in one block. cells[row][col]: the row comes FIRST, because that's
      * how C lays the rows out in memory (row-major order). */
     Uint8 cells[GRID_ROWS][GRID_COLS];   /* a CellKind per cell (a byte is plenty) */
+    Uint8 hp[GRID_ROWS][GRID_COLS];      /* hits a crystal can still take (0 for an empty cell) */
+    Uint8 flash[GRID_ROWS][GRID_COLS];   /* ticks left of the "just hit" flash (drawing only) */
 } Grid;
 
 /* Every cell empty. */
@@ -58,6 +61,23 @@ int  grid_root_row(void);
 /* True if 'row' is inside the root zone. */
 bool grid_in_root_zone(int row);
 
-/* Draws the faint lattice and the root zone's glow. 'time' (seconds) makes
+/* Puts a fresh crystal in the cell (does nothing outside the field). */
+void grid_set_crystal(Grid *g, int col, int row);
+
+/* True if nothing can move into (col, row): a crystal, or outside the field. */
+bool grid_blocked(const Grid *g, int col, int row);
+
+/* One hit on the crystal in (col, row). Returns true if that destroyed it
+ * (the cell is then empty). An empty cell: false, nothing happens. */
+bool grid_damage(Grid *g, int col, int row);
+
+/* How many crystals stand in rows row_from..row_to (inclusive). */
+int  grid_count_crystals(const Grid *g, int row_from, int row_to);
+
+/* Once per tick: runs down the hit flashes. */
+void grid_update(Grid *g);
+
+/* Draws the faint lattice and the root zone's glow (not the crystals:
+ * world_draw.c draws those, as sprites or vectors). 'time' (seconds) makes
  * the root line breathe; 'dim' (0..1) fades the whole thing (the wave intro). */
 void grid_draw(const Grid *g, Renderer *r, float time, float dim);

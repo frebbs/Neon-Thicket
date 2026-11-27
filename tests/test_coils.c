@@ -1,0 +1,289 @@
+/* =============================================================================
+ * tests/test_coils.c: Coil movement, following, splitting, and the rules
+ * around them (shots, crystals left behind, the Pruner, waves, game over)
+ * ============================================================================= */
+
+#include "test_common.h"
+#include "game/coil.h"
+#include "game/tuning.h"
+
+static CoilField f;
+static Grid g;
+static World w;
+static Input in;
+
+/* Steps the Coils exactly 'steps' cells (one step per call at this speed). */
+static void step(int steps)
+{
+    for (int i = 0; i < steps; i++) coil_update(&f, &g, 1.0f / f.steps_per_second);
+}
+
+static void test_enters_and_follows(void)
+{
+    grid_clear(&g);
+    coil_field_clear(&f, 10.0f);
+    CHECK(coil_spawn(&f, 5, 1, +1));
+    CHECK(coil_segments_alive(&f) == 5);
+    step(6);
+    /* The head has walked in from the left; the body follows one cell apart. */
+    CHECK(f.segs[0].col == 5 && f.segs[0].row == 1);
+    for (int i = 1; i < 5; i++) CHECK(f.segs[i].col == 5 - i && f.segs[i].row == 1);
+    CHECK(coil_is_head(&f, 0) && !coil_is_head(&f, 1));
+}
+
+static void test_turns_at_crystal_and_edge(void)
+{
+    grid_clear(&g);
+    coil_field_clear(&f, 10.0f);
+    grid_set_crystal(&g, 4, 1);
+    coil_spawn(&f, 3, 1, +1);
+    step(4);                       /* cols -1 -> 3 */
+    CHECK(f.segs[0].col == 3 && f.segs[0].row == 1);
+    step(1);                       /* blocked by the crystal at 4: down a row, turned round */
+    CHECK(f.segs[0].col == 3 && f.segs[0].row == 2 && f.segs[0].dir_x == -1);
+    step(3);                       /* back to the left edge */
+    CHECK(f.segs[0].col == 0 && f.segs[0].row == 2);
+    step(1);                       /* the edge blocks too */
+    CHECK(f.segs[0].col == 0 && f.segs[0].row == 3 && f.segs[0].dir_x == 1);
+    /* The body took the same path: the segment behind is where the head was. */
+    CHECK(f.segs[1].col == 0 && f.segs[1].row == 2);
+}
+
+static void test_stays_in_root_zone(void)
+{
+    grid_clear(&g);
+    coil_field_clear(&f, 10.0f);
+    coil_spawn(&f, 2, GRID_ROWS - 1, +1);    /* start on the bottom row */
+    int bounces = 0, min_row = GRID_ROWS, max_row = 0;
+    for (int i = 0; i < 2000; i++) {
+        bounces += coil_update(&f, &g, 1.0f / f.steps_per_second);
+        min_row = SDL_min(min_row, f.segs[0].row);
+        max_row = SDL_max(max_row, f.segs[0].row);
+    }
+    CHECK(bounces > 0);                        /* it turned back up at the bottom */
+    CHECK(max_row == GRID_ROWS - 1);
+    CHECK(min_row == grid_root_row());         /* and never climbed out of the root zone */
+    CHECK(coil_in_root_zone(&f));
+}
+
+static void test_split(void)
+{
+    grid_clear(&g);
+    coil_field_clear(&f, 10.0f);
+    coil_spawn(&f, 7, 1, +1);
+    step(10);
+    /* Shoot the middle (segment 3): two Coils of 3, the piece behind led by segment 4. */
+    CoilHit hit = coil_shoot(&f, 3);
+    CHECK(hit.hit && !hit.head && hit.split);
+    CHECK(hit.col == f.segs[3].col && hit.row == 1);
+    CHECK(coil_segments_alive(&f) == 6);
+    CHECK(coil_is_head(&f, 0) && coil_is_head(&f, 4));
+    /* Shoot a head: the next segment leads, no "split". */
+    hit = coil_shoot(&f, 0);
+    CHECK(hit.hit && hit.head && !hit.split);
+    CHECK(coil_is_head(&f, 1) && coil_segments_alive(&f) == 5);
+    /* Shoot a tail end: nothing behind it. */
+    hit = coil_shoot(&f, 6);
+    CHECK(hit.hit && !hit.split && coil_segments_alive(&f) == 4);
+    /* A dead segment can't be shot twice. */
+    CHECK(!coil_shoot(&f, 3).hit);
+    /* Both pieces keep moving on their own. */
+    int head_a = f.segs[1].col, head_b = f.segs[4].col;
+    step(2);
+    CHECK(f.segs[1].col == head_a + 2 && f.segs[4].col == head_b + 2);
+    /* Every last one shot: the field is clear. */
+    coil_shoot(&f, 1); coil_shoot(&f, 2); coil_shoot(&f, 4); coil_shoot(&f, 5);
+    CHECK(coil_segments_alive(&f) == 0);
+}
+
+static void test_pool_limits(void)
+{
+    coil_field_clear(&f, 10.0f);
+    CHECK(!coil_spawn(&f, COIL_SEG_MAX + 1, 1, +1));
+    CHECK(!coil_spawn(&f, 0, 1, +1));
+    CHECK(coil_spawn(&f, COIL_SEG_MAX, 1, -1));
+    CHECK(!coil_spawn(&f, 1, 1, +1));            /* the segment array is full */
+    CHECK(f.segs[0].col == GRID_COLS && f.segs[0].dir_x == -1);   /* enters from the right */
+}
+
+/* Runs the World until it is PLAYING and the first Coil is on the field. */
+static void to_playing(Uint64 seed)
+{
+    start_game(&w, seed, DIFFICULTY_NORMAL);
+    SDL_memset(&in, 0, sizeof in);
+    for (int t = 0; t < 600 && !(w.phase == PHASE_PLAYING && coil_segments_alive(&w.coils) > 0 && w.coils.segs[0].col > 3); t++) {
+        fake_input(&in, false, 0.0f);
+        world_update(&w, &in, GAME_TICK_DT);
+    }
+}
+
+static void test_shot_cuts_coil(void)
+{
+    to_playing(11);
+    CHECK(w.phase == PHASE_PLAYING);
+    int before = coil_segments_alive(&w.coils);
+    CHECK(before == world_wave_coil_length(1));
+    /* Put a shot right under the third segment and let the rules run. */
+    Vec2 target = coil_segment_pos(&w.coils, 2, w.coils.progress);
+    w.pruner.shots[0] = (Shot){ .pos = vec2(target.x, target.y + 30.0f), .prev_pos = vec2(target.x, target.y + 30.0f), .active = true };
+    int score = w.score;
+    bool shot = false, split = false;
+    for (int t = 0; t < 5 && !shot; t++) {
+        fake_input(&in, false, 0.0f);
+        world_update(&w, &in, GAME_TICK_DT);
+        shot = saw_event(&w, EVT_SEGMENT_SHOT, 0);
+        split = saw_event(&w, EVT_COIL_SPLIT, -1);
+    }
+    CHECK(shot && split);
+    CHECK(coil_segments_alive(&w.coils) == before - 1);
+    CHECK(w.score == score + tune.score_segment);
+    CHECK(!w.pruner.shots[0].active);
+    CHECK(grid_count_crystals(&w.grid, 0, tune.coil_entry_row) == 1);   /* it left a crystal on the entry row */
+}
+
+static void test_shot_chips_crystal(void)
+{
+    start_game(&w, 3, DIFFICULTY_NORMAL);
+    int col, row;
+    grid_cell_at(w.pruner.pos, &col, &row);
+    for (int r = 0; r < row; r++) w.grid.cells[r][col] = CELL_EMPTY;   /* a clear lane... */
+    grid_set_crystal(&w.grid, col, row - 4);                            /* ...with one crystal in it */
+    int hits = 0, broken = 0, fired = 0;
+    for (int t = 0; t < 100 && broken == 0; t++) {
+        fake_input(&in, true, 0.0f);
+        world_update(&w, &in, GAME_TICK_DT);
+        hits += saw_event(&w, EVT_CRYSTAL_HIT, -1);
+        broken += saw_event(&w, EVT_CRYSTAL_BROKEN, -1);
+        fired += saw_event(&w, EVT_SHOT_FIRED, -1);
+        CHECK(pruner_shots_active(&w.pruner) <= tune.pruner_shots);   /* one in flight at a time */
+    }
+    CHECK(hits == tune.crystal_hp - 1 && broken == 1 && fired == tune.crystal_hp);
+    CHECK(w.grid.cells[row - 4][col] == CELL_EMPTY);
+    CHECK(w.score == tune.score_crystal);
+}
+
+static void test_pruner_stays_in_root_zone(void)
+{
+    start_game(&w, 4, DIFFICULTY_NORMAL);
+    grid_clear(&w.grid);
+    for (int t = 0; t < 300; t++) {            /* push up and left for 5 s */
+        fake_input(&in, false, -1.0f);
+        in.move_y = -1.0f;
+        world_update(&w, &in, GAME_TICK_DT);
+    }
+    float half = tune.pruner_size * 0.5f;
+    CHECK(SDL_fabsf(w.pruner.pos.x - half) < 0.01f);
+    CHECK(SDL_fabsf(w.pruner.pos.y - ((float)grid_root_row() * GRID_CELL + half)) < 0.01f);
+    /* A crystal stops it: it can't be pushed through. */
+    grid_set_crystal(&w.grid, 6, grid_root_row());
+    for (int t = 0; t < 300; t++) {
+        fake_input(&in, false, 1.0f);
+        in.move_y = -1.0f;
+        world_update(&w, &in, GAME_TICK_DT);
+    }
+    CHECK(w.pruner.pos.x < 6.0f * GRID_CELL - half + 0.01f);
+    in.move_y = 0.0f;
+}
+
+/* Puts the first Coil's head on the Pruner's cell (the Pruner itself can't
+ * be moved up to a Coil: the rules keep it in the root zone). */
+static void head_onto_pruner(void)
+{
+    int col, row;
+    grid_cell_at(w.pruner.pos, &col, &row);
+    CoilSegment *h = &w.coils.segs[w.coils.coils[0].first];
+    h->col = h->prev_col = col;
+    h->row = h->prev_row = row;
+}
+
+static void test_coil_kills_and_game_over(void)
+{
+    to_playing(21);
+    int lives = w.lives;
+    /* Stand on the head: a life goes, then a new Pruner, invulnerable. */
+    head_onto_pruner();
+    fake_input(&in, false, 0.0f);
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(!w.pruner.alive && w.lives == lives - 1 && saw_event(&w, EVT_PLAYER_HIT, -1));
+    run_ticks(&w, &in, (int)(tune.pruner_dead_time * (float)GAME_TICK_RATE) + 3);
+    CHECK(w.pruner.alive && w.pruner.invuln > 0.0f && w.phase == PHASE_PLAYING);
+    /* Invulnerable: touching a segment costs nothing. */
+    head_onto_pruner();
+    fake_input(&in, false, 0.0f);
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(w.pruner.alive);
+    /* The last life: game over, and FIRE plays again after the delay. */
+    w.lives = 1;
+    w.pruner.invuln = 0.0f;
+    head_onto_pruner();
+    bool over = false;
+    for (int t = 0; t < 300 && w.phase != PHASE_GAME_OVER; t++) {
+        fake_input(&in, false, 0.0f);
+        world_update(&w, &in, GAME_TICK_DT);
+        over = over || saw_event(&w, EVT_GAME_OVER, -1);
+    }
+    CHECK(w.phase == PHASE_GAME_OVER && over && w.lives == 0);
+    fake_input(&in, true, 0.0f);
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(w.phase == PHASE_GAME_OVER);          /* too soon: FIRE is ignored */
+    fake_input(&in, false, 0.0f);
+    run_ticks(&w, &in, (int)(tune.game_over_input_delay * (float)GAME_TICK_RATE) + 2);
+    fake_input(&in, true, 0.0f);
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(w.phase == PHASE_WAVE_INTRO && w.wave == 1 && w.score == 0 && w.lives == NORMAL_LIVES);
+}
+
+static void test_wave_clear_and_next(void)
+{
+    to_playing(31);
+    /* Shoot every segment (as the rules would), then the wave is cleared. */
+    for (int i = 0; i < COIL_SEG_MAX; i++) coil_shoot(&w.coils, i);
+    fake_input(&in, false, 0.0f);
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(w.phase == PHASE_WAVE_CLEAR && saw_event(&w, EVT_WAVE_CLEARED, -1));
+    CHECK(w.score == tune.wave_clear_bonus);
+    run_ticks(&w, &in, (int)(tune.wave_clear_time * (float)GAME_TICK_RATE) + 2);
+    CHECK(w.wave == 2 && w.phase == PHASE_WAVE_INTRO);
+    /* Later waves bring more and longer Coils, up to the limits. */
+    CHECK(world_wave_coils(1) == 1 && world_wave_coils(1 + tune.coil_waves_per_extra) == 2);
+    CHECK(world_wave_coils(999) == tune.coil_count_max);
+    CHECK(world_wave_coil_length(2) == tune.coil_length_base + tune.coil_length_per_wave);
+    CHECK(world_wave_coil_length(999) == tune.coil_length_max);
+}
+
+/* The same seed and inputs always play the same game. */
+static void test_determinism(void)
+{
+    static World a, b;
+    Input ia, ib;
+    SDL_memset(&ia, 0, sizeof ia);
+    SDL_memset(&ib, 0, sizeof ib);
+    start_game(&a, 777, DIFFICULTY_HARD);
+    start_game(&b, 777, DIFFICULTY_HARD);
+    for (int t = 0; t < 60 * 60; t++) {
+        fake_input(&ia, (t % 9) < 4, ((t / 70) % 2) ? 1.0f : -1.0f);
+        fake_input(&ib, (t % 9) < 4, ((t / 70) % 2) ? 1.0f : -1.0f);
+        world_update(&a, &ia, GAME_TICK_DT);
+        world_update(&b, &ib, GAME_TICK_DT);
+    }
+    CHECK(a.score == b.score && a.wave == b.wave && a.lives == b.lives);
+    CHECK(SDL_memcmp(a.grid.cells, b.grid.cells, sizeof a.grid.cells) == 0);
+    CHECK(coil_segments_alive(&a.coils) == coil_segments_alive(&b.coils));
+    CHECK(a.score > 0);   /* the scripted player did hit things */
+}
+
+int main(void)
+{
+    test_enters_and_follows();
+    test_turns_at_crystal_and_edge();
+    test_stays_in_root_zone();
+    test_split();
+    test_pool_limits();
+    test_shot_cuts_coil();
+    test_shot_chips_crystal();
+    test_pruner_stays_in_root_zone();
+    test_coil_kills_and_game_over();
+    test_wave_clear_and_next();
+    test_determinism();
+    return test_finish();
+}

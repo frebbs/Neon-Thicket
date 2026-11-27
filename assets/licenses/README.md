@@ -1,0 +1,13 @@
+# Licences of the tools that made the assets
+
+The licence texts below are the copies pinned for Neon Bulwark (retrieved **2026-11-26** from the sources named at
+the top of each file; the same model files made this game's assets). What each model made, with prompts and seeds,
+is in [../SOURCES.md](../SOURCES.md).
+
+| Assets | Model / tool | Licence | File |
+|---|---|---|---|
+| Sprites, backgrounds (`sprites/`, `backgrounds/`) | Z-Image-Turbo (Tongyi-MAI), weights from the ComfyUI repackage `Comfy-Org/Z-Image-Turbo` (tagged apache-2.0), downloaded 2026-11-17 | Apache 2.0 | [z-image-turbo_LICENSE.txt](z-image-turbo_LICENSE.txt) |
+| Music loops (`music/*.ogg`) | ACE-Step 1.5 turbo, weights from `Comfy-Org/ACE-Step-1.5` (tagged apache-2.0), downloaded 2026-11-22 | MIT (upstream `ace-step/ACE-Step-1.5`, since 2026-01-16) | [ace-step-1.5_LICENSE.txt](ace-step-1.5_LICENSE.txt) |
+
+Sound effects are synthesised in code (`src/audio/sfx.c`); no third-party audio ships. No video, cut-out or
+upscaling model has made a shipped asset yet (Wan 2.2, BiRefNet, the upscaler: their texts are pinned when they do).

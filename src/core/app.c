@@ -253,7 +253,8 @@ bool app_init(App *app, const char *title)
      * the field by eye or by screenshot without driving the menus. (Neon
      * Bulwark's NEON_CAPTURE scenes come back later and grow from this.) */
     const char *scene = SDL_getenv("NEON_SCENE");   /* borrowed: owned by the environment */
-    if (scene != NULL && SDL_strcmp(scene, "play") == 0) {
+    if (scene != NULL && (SDL_strcmp(scene, "play") == 0 || SDL_strcmp(scene, "bot") == 0)) {
+        app->dev_bot = SDL_strcmp(scene, "bot") == 0;   /* "bot": the scripted player plays */
         app_start_game(app);
         state_reset(app, STATE_PLAY);
     }
@@ -504,6 +505,7 @@ void app_start_game(App *app)
         /* With the F9 dev cheat on, the World is created already cheated, so
          * the "game started" events dispatched below are marked cheated too. */
         .infinite_lives = app->dev_infinite_lives,
+        .demo           = app->dev_bot,   /* a bot game counts for nothing */
         .speed_percent  = save_speed_percent(app->save.settings.game_speed),
     };
     if (mode == MODE_DAILY) scores_set_today(&app->scores, app_today());   /* a new day: a fresh Daily table */

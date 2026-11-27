@@ -85,10 +85,12 @@ static void test_autofire(void)
     start_game(&w, 8, DIFFICULTY_NORMAL);
     Input copy = {0};
     world_apply_autofire(&w, &copy);
-    CHECK(!copy.down[ACTION_FIRE]);     /* not during the intro */
-    run_ticks(&w, &in, (int)(tune.wave_intro_time * (float)GAME_TICK_RATE) + 2);
-    world_apply_autofire(&w, &copy);
-    CHECK(copy.down[ACTION_FIRE]);
+    CHECK(copy.down[ACTION_FIRE] && copy.pressed[ACTION_FIRE]);
+    /* Not on the game-over screen: there FIRE means "play again". */
+    w.phase = PHASE_GAME_OVER;
+    Input other = {0};
+    world_apply_autofire(&w, &other);
+    CHECK(!other.down[ACTION_FIRE]);
 }
 
 static void test_difficulty_curve(void)

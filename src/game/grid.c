@@ -22,9 +22,53 @@ static const Color ROOT_COLOR    = { 1.0f, 0.3f, 0.85f, 1.0f };
 
 void grid_clear(Grid *g)
 {
-    /* sizeof g->cells is the whole 2D array (48 * 27 bytes), not a pointer:
-     * an array inside a struct keeps its full size. */
-    SDL_memset(g->cells, CELL_EMPTY, sizeof g->cells);
+    /* sizeof *g is the whole struct (three 48 x 27 byte arrays), not a
+     * pointer: CELL_EMPTY is 0, so zeroing everything empties every cell. */
+    SDL_memset(g, 0, sizeof *g);
+}
+
+void grid_set_crystal(Grid *g, int col, int row)
+{
+    if (!grid_in_bounds(col, row)) return;
+    g->cells[row][col] = CELL_CRYSTAL;
+    g->hp[row][col]    = (Uint8)SDL_clamp(tune.crystal_hp, 1, 255);
+    g->flash[row][col] = 0;
+}
+
+bool grid_blocked(const Grid *g, int col, int row)
+{
+    return !grid_in_bounds(col, row) || g->cells[row][col] != CELL_EMPTY;
+}
+
+bool grid_damage(Grid *g, int col, int row)
+{
+    if (!grid_in_bounds(col, row) || g->cells[row][col] != CELL_CRYSTAL) return false;
+    g->flash[row][col] = (Uint8)SDL_clamp(tune.crystal_flash_ticks, 0, 255);
+    if (g->hp[row][col] > 1) {
+        g->hp[row][col]--;
+        return false;
+    }
+    g->cells[row][col] = CELL_EMPTY;
+    g->hp[row][col]    = 0;
+    return true;
+}
+
+int grid_count_crystals(const Grid *g, int row_from, int row_to)
+{
+    int n = 0;
+    for (int row = SDL_max(row_from, 0); row <= SDL_min(row_to, GRID_ROWS - 1); row++) {
+        for (int col = 0; col < GRID_COLS; col++) n += g->cells[row][col] == CELL_CRYSTAL;
+    }
+    return n;
+}
+
+void grid_update(Grid *g)
+{
+    for (int row = 0; row < GRID_ROWS; row++) {
+        for (int col = 0; col < GRID_COLS; col++) {
+            if (g->flash[row][col] > 0) g->flash[row][col]--;
+        }
+    }
 }
 
 bool grid_in_bounds(int col, int row)
@@ -61,7 +105,7 @@ bool grid_in_root_zone(int row)
 
 void grid_draw(const Grid *g, Renderer *r, float time, float dim)
 {
-    (void)g;   /* M0: nothing in the cells yet; M1 draws the crystals here */
+    (void)g;   /* the crystals are drawn by world_draw.c (sprites or vectors) */
     const float w = (float)GAME_WIDTH, h = (float)GAME_HEIGHT;
 
     /* The lattice: one faint line per cell edge. Plain lines (not neon):

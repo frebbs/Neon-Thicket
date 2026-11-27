@@ -1,18 +1,22 @@
 /* =============================================================================
  * game/world.c: the rules of a play session (see world.h)
  *
- * M0 rules: a wave intro, then the (empty) field is live. Each milestone adds
- * its systems to world_update in a fixed order, so a seed and the inputs
- * always replay the same game (tools/replay.c checks that).
+ * Every tick runs the same systems in the same order, so a seed and the
+ * inputs always replay the same game (tools/replay.c checks that):
+ *   the Pruner moves and fires -> shots fly and hit crystals or segments ->
+ *   the wave's Coils enter and step -> a Coil touching the Pruner costs a
+ *   life -> the wave is cleared when no segment is left.
  * ============================================================================= */
 
 #include "game/world.h"
 
 #include <SDL3/SDL.h>
 #include "core/config.h"
-#include "game/hud.h"
-#include "game/backdrop.h"
 #include "game/tuning.h"
+
+/* Effect colours (art direction: colours stay in code). */
+static const Color COIL_SPARK    = { 1.0f, 0.3f, 0.85f, 1.0f };
+static const Color CRYSTAL_SPARK = { 0.3f, 0.9f, 1.0f, 1.0f };
 
 /* Adds an event to this tick's queue, with the snapshot every event carries
  * (wave, lives, score...), so a listener never has to look back into the World. */
@@ -22,6 +26,7 @@ static void emit(World *w, EventType type, int value, float x)
         .type = type, .value = value, .x = x,
         .wave = w->wave, .lives = w->lives, .score = w->score,
         .difficulty = (int)w->difficulty, .mode = (int)w->mode,
+        .flawless = !w->wave_life_lost, .perfect = w->wave_misses == 0,
         .cheated = w->cheated || w->demo,
     };
     events_push(&w->events, &e);
@@ -33,48 +38,295 @@ static void set_phase(World *w, WorldPhase phase)
     w->phase_time = 0.0f;
 }
 
+static void add_trauma(World *w, float amount)
+{
+    w->trauma = SDL_min(1.0f, w->trauma + amount);
+}
+
+/* Points, times the difficulty's multiplier; may earn an extra life. */
+static void add_score(World *w, int points, float x)
+{
+    int gained = (int)((float)points * difficulty_profile(w->difficulty)->score_multiplier + 0.5f);
+    if (gained <= 0) return;
+    w->score += gained;
+    emit(w, EVT_SCORE_CHANGED, gained, x);
+    while (tune.extra_life_every > 0 && w->score >= w->next_extra_life) {
+        w->next_extra_life += tune.extra_life_every;
+        if (w->lives < tune.lives_max) {
+            w->lives++;
+            emit(w, EVT_EXTRA_LIFE, 0, x);
+        }
+    }
+}
+
+int world_wave_coils(int wave)
+{
+    int extra = (SDL_max(wave, 1) - 1) / SDL_max(tune.coil_waves_per_extra, 1);
+    return SDL_clamp(1 + extra, 1, SDL_min(tune.coil_count_max, WAVE_SPAWN_MAX));
+}
+
+int world_wave_coil_length(int wave)
+{
+    return SDL_min(tune.coil_length_base + (SDL_max(wave, 1) - 1) * tune.coil_length_per_wave, tune.coil_length_max);
+}
+
+/* The wave's schedule: one long Coil at once, then shorter ones at
+ * intervals, from alternating sides. */
+static void plan_wave(World *w)
+{
+    float pressure = wave_pressure(w->wave, w->difficulty);
+    float speed = tune.coil_speed * (1.0f + pressure * tune.coil_speed_gain) * tune.difficulty_coil_speed[w->difficulty];
+    coil_field_clear(&w->coils, speed);
+    int length = world_wave_coil_length(w->wave);
+    int side = rng_range(&w->rng, 0, 2) == 0 ? 1 : -1;
+    w->spawn_count = world_wave_coils(w->wave);
+    w->spawn_next  = 0;
+    for (int i = 0; i < w->spawn_count; i++) {
+        w->spawns[i] = (WaveSpawn){
+            .delay  = (float)i * tune.coil_spawn_gap,
+            .length = i == 0 ? length : SDL_max(length / 2, 3),
+            .side   = (i % 2 == 0) ? side : -side,
+        };
+    }
+    w->wave_time = 0.0f;
+}
+
 static void start_wave(World *w, int wave)
 {
     w->wave = wave;
-    grid_clear(&w->grid);
+    w->wave_life_lost = false;
+    w->wave_misses = 0;
+    plan_wave(w);
     set_phase(w, PHASE_WAVE_INTRO);
     emit(w, EVT_WAVE_STARTED, 0, (float)GAME_WIDTH * 0.5f);
 }
 
+/* Empties the cells around the Pruner's starting place, so it never
+ * appears inside (or boxed in by) crystals. */
+static void clear_spawn_area(World *w)
+{
+    int col, row;
+    if (!grid_cell_at(w->pruner.pos, &col, &row)) return;
+    for (int r = row - 1; r <= row + 1; r++) {
+        for (int c = col - 1; c <= col + 1; c++) {
+            if (grid_in_bounds(c, r)) w->grid.cells[r][c] = CELL_EMPTY, w->grid.hp[r][c] = 0;
+        }
+    }
+}
+
+/* The field a game starts with: crystals scattered at random, thinner in
+ * the root zone, none on the HUD rows, the Coils' entry row or the bottom row. */
+static void grow_field(World *w)
+{
+    grid_clear(&w->grid);
+    for (int row = tune.coil_entry_row + 1; row < GRID_ROWS - 1; row++) {
+        float density = grid_in_root_zone(row) ? tune.field_density_root : tune.field_density;
+        for (int col = 0; col < GRID_COLS; col++) {
+            if (rng_float01(&w->rng) < density) grid_set_crystal(&w->grid, col, row);
+        }
+    }
+}
+
 void world_start(World *w, const GameSetup *setup)
 {
-    /* Zero everything first: every field not set below starts as 0 / false.
-     * 'sizeof *w' is the size of the World itself, not of the pointer. */
+    /* Copy the setup FIRST: 'setup' may point at w->setup itself ("play
+     * again"), which the memset below would wipe. */
+    GameSetup s = *setup;
     SDL_memset(w, 0, sizeof *w);
-    w->mode       = setup->mode;
-    w->difficulty = setup->difficulty;
-    w->seed       = setup->seed;
-    w->demo       = setup->demo;
-    w->speed_percent = setup->speed_percent > 0 ? setup->speed_percent : 100;
-    w->cheat_infinite_lives = setup->infinite_lives;
-    w->cheated    = setup->infinite_lives;
+    w->setup      = s;
+    w->mode       = s.mode;
+    w->difficulty = s.difficulty;
+    w->seed       = s.seed;
+    w->demo       = s.demo;
+    w->speed_percent = s.speed_percent > 0 ? s.speed_percent : 100;
+    w->cheat_infinite_lives = s.infinite_lives;
+    w->cheated    = s.infinite_lives;
     w->lives      = difficulty_profile(w->difficulty)->lives;
+    w->next_extra_life = tune.extra_life_every;
     w->shake_strength = 1.0f;
-    rng_seed(&w->rng, setup->seed, 1u);
+    rng_seed(&w->rng, s.seed, 1u);
+    particles_init(&w->particles, s.seed ^ 0x5EEDull);
+    grow_field(w);
+    pruner_spawn(&w->pruner, 0.0f);
+    clear_spawn_area(w);
     emit(w, EVT_GAME_STARTED, 0, (float)GAME_WIDTH * 0.5f);
     start_wave(w, 1);
 }
 
+/* A shot segment leaves a crystal where it was (unless something is there,
+ * it is off the field, or the Pruner is standing on that cell). */
+static void grow_crystal_at(World *w, int col, int row)
+{
+    if (!grid_in_bounds(col, row) || w->grid.cells[row][col] != CELL_EMPTY) return;
+    int pc, pr;
+    if (w->pruner.alive && grid_cell_at(w->pruner.pos, &pc, &pr) && pc == col && pr == row) return;
+    grid_set_crystal(&w->grid, col, row);
+}
+
+/* What a shot at point 'p' hits, if anything: a Coil segment first, then a
+ * crystal. Returns true if the shot is used up. */
+static bool shot_hits(World *w, Vec2 p)
+{
+    int seg = coil_segment_at(&w->coils, p, tune.coil_hit_radius);
+    if (seg >= 0) {
+        CoilHit hit = coil_shoot(&w->coils, seg);
+        grow_crystal_at(w, hit.col, hit.row);
+        particles_explosion(&w->particles, hit.pos, COIL_SPARK);
+        add_trauma(w, hit.head ? tune.trauma_head : tune.trauma_segment);
+        emit(w, EVT_SEGMENT_SHOT, hit.head ? 1 : 0, hit.pos.x);
+        if (hit.split) emit(w, EVT_COIL_SPLIT, 0, hit.pos.x);
+        add_score(w, hit.head ? tune.score_head : tune.score_segment, hit.pos.x);
+        return true;
+    }
+    int col, row;
+    if (grid_cell_at(p, &col, &row) && w->grid.cells[row][col] == CELL_CRYSTAL) {
+        Vec2 at = grid_cell_center(col, row);
+        if (grid_damage(&w->grid, col, row)) {
+            particles_debris(&w->particles, at, CRYSTAL_SPARK, 6);
+            emit(w, EVT_CRYSTAL_BROKEN, 0, at.x);
+            add_score(w, tune.score_crystal, at.x);
+        } else {
+            particles_sparks(&w->particles, vec2(p.x, at.y + GRID_CELL * 0.4f), CRYSTAL_SPARK, 4, 1.0f);
+            emit(w, EVT_CRYSTAL_HIT, 0, at.x);
+        }
+        return true;
+    }
+    return false;
+}
+
+static void update_shots(World *w, float dt)
+{
+    int left = pruner_update_shots(&w->pruner, dt);
+    for (int i = 0; i < left; i++) {
+        w->wave_misses++;
+        emit(w, EVT_SHOT_MISSED, 0, w->pruner.pos.x);
+    }
+    for (int i = 0; i < PRUNER_SHOT_MAX; i++) {
+        Shot *s = &w->pruner.shots[i];
+        if (!s->active) continue;
+        /* Two looks per tick (half way and at the end): the shot moves
+         * almost a cell a tick, and must not skip over a thin target. */
+        Vec2 mid = vec2_lerp(s->prev_pos, s->pos, 0.5f);
+        if (shot_hits(w, mid) || shot_hits(w, s->pos)) s->active = false;
+    }
+}
+
+/* The Rootline: a Coil that turns back at the bottom row makes the thicket
+ * grow into the root zone, one crystal per turn, away from the Pruner. */
+static void rootline_sprout(World *w)
+{
+    int root = grid_root_row();
+    if (grid_count_crystals(&w->grid, root, GRID_ROWS - 1) >= tune.rootline_max) return;
+    int pc = -99, pr = -99;
+    grid_cell_at(w->pruner.pos, &pc, &pr);
+    for (int tries = 0; tries < 12; tries++) {
+        int col = rng_range(&w->rng, 0, GRID_COLS);
+        int row = rng_range(&w->rng, root, GRID_ROWS - 1);   /* never the bottom row */
+        if (w->grid.cells[row][col] != CELL_EMPTY) continue;
+        if (SDL_abs(col - pc) <= 2 && SDL_abs(row - pr) <= 2) continue;
+        if (coil_segment_at(&w->coils, grid_cell_center(col, row), GRID_CELL) >= 0) continue;
+        grid_set_crystal(&w->grid, col, row);
+        emit(w, EVT_CRYSTAL_SPROUTED, 0, grid_cell_center(col, row).x);
+        return;
+    }
+}
+
+static void kill_pruner(World *w)
+{
+    Pruner *p = &w->pruner;
+    p->alive = false;
+    p->dead_time = 0.0f;
+    for (int i = 0; i < PRUNER_SHOT_MAX; i++) p->shots[i].active = false;
+    w->wave_life_lost = true;
+    if (!w->cheat_infinite_lives) w->lives--;
+    particles_player_explosion(&w->particles, p->pos);
+    add_trauma(w, tune.trauma_death);
+    emit(w, EVT_PLAYER_HIT, 0, p->pos.x);
+}
+
+/* After the explosion: the next Pruner, or game over on the last life. */
+static void update_dead_pruner(World *w)
+{
+    if (w->pruner.alive || w->pruner.dead_time < tune.pruner_dead_time) return;
+    if (w->lives <= 0) {
+        set_phase(w, PHASE_GAME_OVER);
+        emit(w, EVT_GAME_OVER, 0, (float)GAME_WIDTH * 0.5f);
+        return;
+    }
+    pruner_spawn(&w->pruner, difficulty_profile(w->difficulty)->respawn_invuln);
+    clear_spawn_area(w);
+}
+
+static void update_player(World *w, const Input *in, float dt)
+{
+    if (pruner_update(&w->pruner, in, &w->grid, dt)) {
+        particles_muzzle_flash(&w->particles, vec2(w->pruner.pos.x, w->pruner.pos.y - tune.pruner_size * 0.5f), CRYSTAL_SPARK);
+        emit(w, EVT_SHOT_FIRED, 0, w->pruner.pos.x);
+    }
+    update_shots(w, dt);
+}
+
+static void update_playing(World *w, const Input *in, float dt)
+{
+    w->wave_time += dt;
+    while (w->spawn_next < w->spawn_count && w->wave_time >= w->spawns[w->spawn_next].delay) {
+        const WaveSpawn *s = &w->spawns[w->spawn_next++];
+        if (coil_spawn(&w->coils, s->length, tune.coil_entry_row, s->side)) {
+            emit(w, EVT_COIL_ENTERED, s->length, s->side > 0 ? 0.0f : (float)GAME_WIDTH);
+        }
+    }
+    update_player(w, in, dt);
+
+    int bounces = coil_update(&w->coils, &w->grid, dt);
+    for (int i = 0; i < bounces; i++) rootline_sprout(w);
+
+    Pruner *p = &w->pruner;
+    if (p->alive && p->invuln <= 0.0f && coil_segment_at(&w->coils, p->pos, tune.pruner_hit_radius) >= 0) {
+        kill_pruner(w);
+    }
+    update_dead_pruner(w);
+    if (w->phase != PHASE_PLAYING) return;   /* game over */
+
+    if (p->alive && w->spawn_next >= w->spawn_count && coil_segments_alive(&w->coils) == 0) {
+        emit(w, EVT_WAVE_CLEARED, 0, (float)GAME_WIDTH * 0.5f);
+        add_score(w, tune.wave_clear_bonus * w->wave, (float)GAME_WIDTH * 0.5f);
+        set_phase(w, PHASE_WAVE_CLEAR);
+    }
+}
+
 void world_update(World *w, const Input *in, float dt)
 {
-    (void)in;   /* M1: the Pruner reads it */
     events_clear(&w->events);
     w->time       += dt;
     w->phase_time += dt;
+    w->trauma = SDL_max(0.0f, w->trauma - tune.trauma_decay * dt);
+    grid_update(&w->grid);
+    particles_update(&w->particles, dt);
 
     switch (w->phase) {
     case PHASE_WAVE_INTRO:
+        update_player(w, in, dt);   /* move and prune while waiting */
         if (w->phase_time >= tune.wave_intro_time) set_phase(w, PHASE_PLAYING);
         break;
     case PHASE_PLAYING:
-        /* M1: the Pruner moves and shoots. M2: the Coils. */
+        update_playing(w, in, dt);
+        break;
+    case PHASE_WAVE_CLEAR:
+        update_player(w, in, dt);
+        if (w->phase_time >= tune.wave_clear_time) start_wave(w, w->wave + 1);
         break;
     case PHASE_GAME_OVER:
+        /* FIRE plays again (after a moment, so a held FIRE can't skip the
+         * screen): the same setup with the next seed. */
+        if (w->phase_time >= tune.game_over_input_delay && input_pressed(in, ACTION_FIRE)) {
+            GameSetup again = w->setup;
+            int hi = w->hi_score;
+            float shake = w->shake_strength;
+            again.seed = w->seed * 6364136223846793005ull + 1442695040888963407ull;
+            world_start(w, &again);
+            w->hi_score = hi;
+            w->shake_strength = shake;
+        }
         break;
     }
 }
@@ -91,14 +343,16 @@ void world_set_speed(World *w, int percent)
 
 float world_music_intensity(const World *w)
 {
-    /* M12 builds the real mix (a Coil near the root zone, the last life...).
-     * Until then: calm in the intro, full while playing. */
-    return w->phase == PHASE_PLAYING ? 1.0f : 0.4f;
+    /* Calm between waves; full when a Coil is in the root zone or it's the
+     * last life; in between, rising with the wave. (M12 refines the mix.) */
+    if (w->phase != PHASE_PLAYING) return 0.3f;
+    if (w->lives <= 1 || coil_in_root_zone(&w->coils)) return 1.0f;
+    return SDL_min(1.0f, 0.5f + 0.5f * wave_pressure(w->wave, w->difficulty));
 }
 
 void world_apply_autofire(const World *w, Input *in)
 {
-    if (w->phase != PHASE_PLAYING) return;
+    if (w->phase == PHASE_GAME_OVER) return;   /* there FIRE means "play again": never pressed for you */
     in->down[ACTION_FIRE] = true;
     in->pressed[ACTION_FIRE] = !in->was_down[ACTION_FIRE];
 }
@@ -113,13 +367,4 @@ void world_cheat_skip_wave(World *w)
 {
     w->cheated = true;
     start_wave(w, w->wave + 1);
-}
-
-void world_draw(const World *w, Renderer *r, const Art *art, Uint64 ui_tick, float alpha)
-{
-    /* The field fades up during the wave intro. */
-    float dim = w->phase == PHASE_WAVE_INTRO ? SDL_min(1.0f, 0.35f + w->phase_time / SDL_max(tune.wave_intro_time, 0.01f)) : 1.0f;
-    backdrop_draw(r, art, ui_tick, alpha, tune.backdrop_field_strength);
-    grid_draw(&w->grid, r, w->time, dim);
-    hud_draw(w, r);
 }

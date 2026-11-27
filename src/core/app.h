@@ -19,6 +19,7 @@
 #include "game/world.h"
 #include "game/art.h"
 #include "game/backdrop.h"   /* the menus' moving backdrop */
+#include "game/demo_bot.h"
 #include "systems/save.h"
 #include "states/state.h"
 #include "ui/menu.h"
@@ -56,6 +57,8 @@ typedef struct App {
     bool           fullscreen_applied;   /* the fullscreen state the window is in */
     SDL_DisplayID  display;              /* monitor chosen with NEON_DISPLAY, 0 = the desktop's choice */
     bool           dev_infinite_lives;   /* F9 dev cheat (Debug builds only); survives new games */
+    bool           dev_bot;              /* Debug, NEON_SCENE=bot: the scripted player plays (nothing counts) */
+    Input          bot_input;            /* its "controller" (zeroed: owns no gamepads, never shut down) */
 
     /* The event bus: after every tick the World's events go to these
      * listeners (sounds, achievements). It holds BORROWED pointers to

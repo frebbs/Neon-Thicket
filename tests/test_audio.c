@@ -97,9 +97,25 @@ int main(void)
     CHECK(missing.frames == NULL && missing.frame_count == 0);
     music_free(&missing);   /* must be safe on an empty Music */
 
-    /* The shipped loops (decode length, not silent, calm layers the same
-     * length as their tracks) are checked here again once the game has
-     * music (M5: ACE-Step tracks; TECH_DEBT TD-006). */
+    /* Music: the real loops (copied next to the test by the build). */
+    static const char *const LOOPS[] = { "assets/music/menu.ogg", "assets/music/glasswood.ogg" };
+    for (size_t i = 0; i < sizeof LOOPS / sizeof LOOPS[0]; i++) {
+        Music m;
+        bool ok = music_load(&m, LOOPS[i]);
+        CHECK(ok);
+        if (!ok) continue;
+        CHECK(m.frame_count > rate * 10);   /* longer than 10 s */
+        CHECK(m.frame_count < rate * 120);  /* shorter than 2 min */
+        int peak = 0;
+        for (int s = 0; s < m.frame_count * 2; s++) {
+            peak = SDL_max(peak, SDL_abs(m.frames[s]));
+        }
+        CHECK(peak > 3000);                 /* not silent */
+        printf("  %s: %d frames, peak %d\n", LOOPS[i], m.frame_count, peak);
+        music_free(&m);
+    }
+    /* (The calm layers for the adaptive music come in M12, made without
+     * Demucs: TECH_DEBT TD-003. Their length check returns with them.) */
 
     /* The layer blend, on a hand-built Audio (no device): full track = a
      * constant 300, calm layer = a constant 60 (quiet, so the soft clip stays linear-ish). At intensity 0 the mix is

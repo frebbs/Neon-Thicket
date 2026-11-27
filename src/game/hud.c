@@ -52,7 +52,13 @@ void hud_draw(const World *w, Renderer *r)
         font_draw_text(r, text, vec2(cx, cy - tune.hud_message_size), tune.hud_message_size, FONT_ALIGN_CENTER, TITLE_COLOR);
         font_draw_text(r, "GET READY", vec2(cx, cy + tune.hud_message_size * 0.4f), tune.hud_message_size * 0.5f,
                        FONT_ALIGN_CENTER, HUD_COLOR);
+    } else if (w->phase == PHASE_WAVE_CLEAR) {
+        font_draw_text(r, "WAVE CLEARED", vec2(cx, cy - tune.hud_message_size * 0.5f), tune.hud_message_size * 0.7f, FONT_ALIGN_CENTER, HUD_COLOR);
     } else if (w->phase == PHASE_GAME_OVER) {
         font_draw_text(r, "GAME OVER", vec2(cx, cy - tune.hud_message_size * 0.5f), tune.hud_message_size, FONT_ALIGN_CENTER, TITLE_COLOR);
+        if (w->phase_time >= tune.game_over_input_delay) {
+            font_draw_text(r, "FIRE: PLAY AGAIN   ESC: TITLE", vec2(cx, cy + tune.hud_message_size * 0.9f), tune.hud_message_size * 0.35f,
+                           FONT_ALIGN_CENTER, HUD_DIM);
+        }
     }
 }

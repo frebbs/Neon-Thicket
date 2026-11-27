@@ -5,10 +5,10 @@
  * missing stays empty, and the drawing code falls back to the hand-made
  * vector shapes, so the game always runs, even with no asset files at all.
  *
- * M0 has no generated art yet: only the soft DOT, made in code at start-up
- * (motes, sparks, glows). The sprites, the per-grove atlases and the
- * streamed 1080p / 4K backgrounds (Neon Bulwark's worker-thread streamer)
- * arrive in M5 (TECH_DEBT TD-006).
+ * The sprites and Glasswood's backdrop are loaded at start-up; the soft DOT
+ * is made in code (motes, sparks, glows). Per-grove atlases and the streamed
+ * 1080p / 4K backgrounds (Neon Bulwark's worker-thread streamer) arrive
+ * with the groves (TECH_DEBT TD-006).
  *
  * Ownership: the App owns the Art struct (embedded) and therefore every GPU
  * texture in it. art_release() must run before the GPU device is destroyed.
@@ -22,6 +22,11 @@
 #include "render/texture.h"
 
 typedef enum ArtId {
+    ART_PRUNER,          /* the player's craft, pointing up */
+    ART_COIL_HEAD,
+    ART_COIL_SEGMENT,
+    ART_CRYSTAL,
+    ART_BG_GLASSWOOD,    /* the first grove's backdrop (opaque, full screen) */
     /* Achievement icons (M11 art round), one per AchIcon, IN AchIcon ORDER:
      * the achievements screen finds one as ART_ICON_KILL + icon. No files
      * yet, so they stay empty and the screen draws no icon. */

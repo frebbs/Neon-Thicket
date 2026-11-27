@@ -75,6 +75,10 @@ add_library(neon_core STATIC
         src/game/mode.c
         src/game/grid.c
         src/game/world.c
+        src/game/world_draw.c
+        src/game/coil.c
+        src/game/pruner.c
+        src/game/demo_bot.c
         src/game/hud.c
         src/game/art.c
         src/game/backdrop.c
@@ -131,7 +135,7 @@ enable_testing()
 # world (sessions, phases, events), grid (cells, the root zone), and later
 # coils, thicket, creatures...
 set(NEON_TEST_COMMON tests/test_common.c src/core/sanitizer_suppressions.c)
-foreach(t world grid audio systems achievements)
+foreach(t world grid coils audio systems achievements)
     add_executable(test_${t} tests/test_${t}.c ${NEON_TEST_COMMON})
     target_link_libraries(test_${t} PRIVATE neon_core)
     add_test(NAME ${t} COMMAND test_${t})
@@ -171,7 +175,7 @@ if(CLANG_TIDY)
 endif()
 
 # The warning and sanitizer settings below apply to every target in this list.
-set(NEON_TARGETS neon_core neon_thicket neon_replay test_world test_grid test_audio test_systems test_achievements)
+set(NEON_TARGETS neon_core neon_thicket neon_replay test_world test_grid test_coils test_audio test_systems test_achievements)
 
 # --- Shaders -----------------------------------------------------------------
 # GPU shaders are written in GLSL (assets/shaders/*.vert, *.frag) and compiled
@@ -236,6 +240,7 @@ add_custom_target(neon_assets ${NEON_ASSET_COPY_COMMANDS}
         COMMENT "Copying assets next to the executable")
 add_dependencies(neon_thicket neon_assets)
 add_dependencies(test_achievements neon_assets)   # checks the real data/achievements.txt
+add_dependencies(test_audio neon_assets)          # loads the real music loops
 
 # --- Warnings: treat the compiler as a teacher -------------------------------
 # These flags make the compiler point out suspicious code: unused variables,

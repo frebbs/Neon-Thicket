@@ -32,8 +32,10 @@ typedef enum StatId {
     STAT_DEATHS,
     STAT_BEST_COMBO,
     STAT_EXTRA_LIVES,
-    /* Neon Thicket's own stats (segments, heads, crystals, harvests...)
-     * are added with the rules that produce them (M2 onwards). */
+    STAT_SEGMENTS,         /* Coil segments shot (heads included) */
+    STAT_HEADS,            /* Coil heads shot */
+    STAT_SPLITS,           /* Coils cut in two */
+    STAT_CRYSTALS,         /* crystals destroyed */
     STAT_COUNT
 } StatId;
 

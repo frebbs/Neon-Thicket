@@ -62,6 +62,12 @@ static const char *const EVENT_NAMES[EVT_COUNT] = {
     [EVT_EXTRA_LIFE]    = "extra_life",
     [EVT_SCORE_CHANGED] = "score_changed",
     [EVT_GAME_OVER]     = "game_over",
+    [EVT_COIL_ENTERED]  = "coil_entered",
+    [EVT_SEGMENT_SHOT]  = "segment_shot",
+    [EVT_COIL_SPLIT]    = "coil_split",
+    [EVT_CRYSTAL_HIT]   = "crystal_hit",
+    [EVT_CRYSTAL_BROKEN] = "crystal_broken",
+    [EVT_CRYSTAL_SPROUTED] = "crystal_sprouted",
 };
 
 const char *event_type_name(EventType type)

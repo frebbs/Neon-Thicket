@@ -5,13 +5,14 @@
  * during an update and never touches the window, so the tests can run whole
  * games headless, fast and repeatably (same seed + same inputs = same game).
  *
- * M0: the World is the empty 48 x 27 field with the root zone, a wave intro,
- * score, lives and the event queue. The Pruner (M1), the crystals (M1) and
- * the Coils (M2) are added to it milestone by milestone.
+ * It holds the field of crystals (Grid), the player (Pruner and its shots),
+ * the Coils, the wave's schedule of Coils still to come, the score and
+ * lives, and this tick's events. world.c has the rules, world_draw.c the
+ * drawing.
  *
- * Ownership: the World holds no pointers it owns. Everything is embedded
- * (the Grid, the RNG, the event queue), so a World can be copied, reset with
- * world_start, or thrown away without any clean-up.
+ * Ownership: the World holds no pointers it owns. Everything is embedded,
+ * so a World can be copied, reset with world_start, or thrown away without
+ * any clean-up.
  * ============================================================================= */
 #pragma once
 
@@ -22,13 +23,17 @@
 #include "input/input.h"
 #include "render/renderer.h"
 #include "game/art.h"
+#include "game/coil.h"
 #include "game/difficulty.h"
 #include "game/grid.h"
 #include "game/mode.h"
+#include "game/particle.h"
+#include "game/pruner.h"
 
 typedef enum WorldPhase {
-    PHASE_WAVE_INTRO,   /* "WAVE n / GET READY": nothing moves yet */
+    PHASE_WAVE_INTRO,   /* "WAVE n / GET READY": the Pruner can move, no Coils yet */
     PHASE_PLAYING,
+    PHASE_WAVE_CLEAR,   /* every segment gone: a short breath before the next wave */
     PHASE_GAME_OVER,
 } WorldPhase;
 
@@ -42,7 +47,17 @@ typedef struct GameSetup {
     int        speed_percent;   /* the game speed setting (100 / 85 / 70); 0 = 100 */
 } GameSetup;
 
+/* A Coil that enters later in the wave. */
+typedef struct WaveSpawn {
+    float delay;     /* seconds into the wave */
+    int   length;    /* segments */
+    int   side;      /* +1 enters from the left, -1 from the right */
+} WaveSpawn;
+
+enum { WAVE_SPAWN_MAX = 8 };
+
 typedef struct World {
+    GameSetup  setup;           /* how this game was started ("play again" reuses it) */
     GameMode   mode;
     Difficulty difficulty;
     Uint64     seed;
@@ -56,26 +71,38 @@ typedef struct World {
     int        score;
     int        lives;
     int        hi_score;        /* the table's best, shown in the HUD (set by the App) */
+    int        next_extra_life; /* the score that earns the next life */
+    bool       wave_life_lost;  /* a life was lost this wave (the "flawless" flag) */
+    int        wave_misses;     /* shots that hit nothing this wave (the "perfect" flag) */
 
     bool       cheated;              /* a dev cheat was used: nothing counts */
     bool       cheat_infinite_lives;
     bool       demo;
     int        speed_percent;        /* < 100: a slowed game, no hi-score (accessibility) */
     float      shake_strength;       /* 0..1 from the settings (accessibility) */
+    float      trauma;               /* 0..1 screen shake, decaying */
 
     Grid       grid;
-    EventQueue events;          /* this tick's events; the App dispatches them */
+    Pruner     pruner;
+    CoilField  coils;
+    WaveSpawn  spawns[WAVE_SPAWN_MAX];   /* this wave's Coils, in order of arrival */
+    int        spawn_count, spawn_next;
+    float      wave_time;                /* seconds of PLAYING this wave */
+
+    ParticleSystem particles;   /* effects only: never read by the rules */
+    EventQueue     events;      /* this tick's events; the App dispatches them */
 } World;
 
-/* Starts a fresh game: wave 1's intro. Emits EVT_GAME_STARTED and EVT_WAVE_STARTED. */
+/* Starts a fresh game: a new field, wave 1's intro. Emits EVT_GAME_STARTED
+ * and EVT_WAVE_STARTED. */
 void world_start(World *w, const GameSetup *setup);
 
 /* One fixed tick (dt is always GAME_TICK_DT). The events queue is cleared
  * at the start of every update, so it holds only this tick's events. */
 void world_update(World *w, const Input *in, float dt);
 
-/* Draws the field and the HUD. 'alpha' (0..1) interpolates between the last
- * two ticks. 'art' may be NULL (vector shapes only). */
+/* Draws the field and the HUD (world_draw.c). 'alpha' (0..1) interpolates
+ * between the last two ticks. 'art' may be NULL (vector shapes only). */
 void world_draw(const World *w, Renderer *r, const Art *art, Uint64 ui_tick, float alpha);
 
 /* True if this run may enter the high-score tables: no cheat, full speed,
@@ -94,3 +121,8 @@ void world_apply_autofire(const World *w, Input *in);
 /* Dev cheats (Debug builds bind keys to them; the tests call them directly). */
 void world_cheat_set_infinite_lives(World *w, bool on);
 void world_cheat_skip_wave(World *w);
+
+/* How many Coils wave 'wave' brings and how long the first one is (the
+ * others are half as long). Used by the wave set-up and the tests. */
+int world_wave_coils(int wave);
+int world_wave_coil_length(int wave);

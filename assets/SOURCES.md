@@ -1,0 +1,79 @@
+# Asset sources
+
+Every generated asset, with what's needed to regenerate it. Images are made with `artkit` (a small personal ComfyUI
+command-line wrapper, not part of this repo) on a local ComfyUI. The seed is derived from `<project seed>:<key>`, so
+re-running the same `artkit gen <project> <key> --prompt ...` reproduces the image. Full prompt + ComfyUI graph:
+`~/projects/<project>/out/<key>_<seed>.json`.
+
+**All picks below were viewed in the game and approved by the author**: made on 2026-11-27, by eye from contact sheets. Every
+candidate (a / b / c) is in the git-ignored `review/m1-art/` for the author to confirm or change.
+
+## Sprites (`assets/sprites/`)
+
+artkit project `neon_thicket` (model **Z-Image-Turbo** `z_image_turbo_bf16`, project seed 81, 1024x1024). The
+project's style prefix is part of every prompt:
+
+> glowing bioluminescent neon line art, living crystal and light, 1980s arcade vector graphics aesthetic, thin luminous outlines with soft glow, pure black background, crisp clean shapes,
+
+and every sprite prompt ends with:
+
+> , seen from directly above, perfectly symmetrical, centred, single object filling the middle of the frame, plain pure black background, nothing else in the image, no text
+
+| File | Key (picked from _a/_b/_c) | Seed | Subject prompt |
+|---|---|---|---|
+| `pruner.png` | `pruner_c` | 2569639570404798939 | a small sleek hover craft pointing straight up, a long pointed blade-like prow, two short curved leaf-shaped wings swept back, a glowing round core in the centre, cyan neon outlines with small magenta lights on the wing tips |
+| `coil_head.png` | `coil_head_c` (cropped) | 2704144012767624608 | the head of a serpent made of light pointing straight down, a rounded crystalline arrowhead shape with two glowing eyes and two short curved horns, hot magenta neon outlines with orange highlights |
+| `coil_segment.png` | `coil_segment_c` | 7741575987675481478 | a single round bead of glowing crystal, a faceted orb with a bright outer ring and a small glowing core in the centre, hot magenta pink neon outlines |
+| `crystal.png` | `crystal_b` | 6710911578074023203 | a small cluster of faceted crystal shards arranged like a compact star, a larger central gem with smaller shards around it, cyan neon outlines with pale violet highlights |
+
+**Processing:** `~/ai/ComfyUI/.venv/bin/python -I tools/process_sprite.py <generated.png> assets/sprites/<name>.png --size N`
+(alpha from brightness, trimmed, longest side N: pruner 256, coil_head 192, coil_segment 160, crystal 192).
+
+**The head:** all three `coil_head` candidates came out as a whole serpent (head, ribbed body, crystal tail), not a
+head. The head was cropped off candidate c and padded so the trim has room:
+`magick coil_head_c_<seed>.png -depth 8 -crop 400x280+312+70 +repage -bordercolor black -border 60 crop.png`, then
+`process_sprite.py crop.png assets/sprites/coil_head.png --size 192`. The neck is cut straight at the bottom edge
+(hidden by the first body segment in game). A head-only prompt is worth another round.
+
+## Backgrounds (`assets/backgrounds/`)
+
+artkit project `neon_thicket_bg` (Z-Image-Turbo, project seed 82, 1280x720), style prefix
+"dark atmospheric digital painting, bioluminescent glow in deep darkness,".
+
+| File | Key | Seed | Prompt |
+|---|---|---|---|
+| `glasswood.png` | `glasswood_b` | 2922397724316491758 | a vast dark alien forest of giant glass crystal trees and hanging tendrils fading into black mist, faint cyan and magenta bioluminescent glow deep in the distance, very dark, low contrast, mostly black, empty dark centre, no creatures, no text |
+
+**Processing (reviewed):** `magick glasswood_b_<seed>.png -depth 8 -filter Lanczos -resize 1920x1080 assets/backgrounds/glasswood.png`.
+A plain resize from 720p, drawn at `background_brightness` (0.22) in game. Not yet done: the 4x upscale
+(`tools/upscale.py`), the 4K variant, and brightness matching between groves (`tools/process_background.py`): they
+come with the other groves (TECH_DEBT TD-007).
+
+## Music (`assets/music/`)
+
+**ACE-Step 1.5** turbo (`acestep_v1.5_turbo`, text encoders `qwen_0.6b_ace15` + `qwen_4b_ace15`, VAE `ace_1.5_vae`;
+8 steps, euler/simple, cfg 1), via `/usr/bin/python3 tools/gen_music.py NAME --bpm BPM --bars 32 --seed SEED --key KEY --tags TAGS`.
+Instrumental, 4/4, 32 bars. **heard and approved by the author** (generated and looped while they were away): the source
+FLACs are in the git-ignored `review/m1-music/`.
+
+| File | Name | BPM | Key | Seed | Generated length |
+|---|---|---|---|---|---|
+| `glasswood.ogg` | thicket_glasswood | 126 | E minor | 42 | 61.0 s |
+| `menu.ogg` | thicket_menu | 104 | D minor | 41 | 73.8 s |
+
+Tags, game track:
+
+> dark hypnotic retro video game music with a modern twist: chiptune 8-bit square wave lead melody and winding minor-key arpeggios that coil and repeat over modern dark synthwave production, mysterious glowing alien forest, tense and pulsing, driving punchy electronic drums, deep pulsing sidechained bass, shimmering glassy analog synth pads, arcade shooter soundtrack, instrumental, seamless loop
+
+Tags, menu track:
+
+> dark mysterious retro video game menu music with a modern twist: slow chiptune 8-bit square wave melody and gentle winding minor-key arpeggios over modern dark synthwave production, glowing crystal forest at night, calm but ominous, soft electronic drums, deep warm bass, shimmering glassy analog synth pads, instrumental, seamless loop
+
+**Processing:** `~/ai/ComfyUI/.venv/bin/python -I tools/make_loop.py <flac> assets/music/<name>.ogg --bpm <bpm> --start-bar 8 --bars 16`
+(bars 8-24, 1-beat equal-power crossfade of the following beat into the loop start, peak normalised to -3 dBFS,
+Vorbis q5): glasswood 30.5 s, menu 36.9 s. Source FLACs: `~/ai/ComfyUI/output/audio/neon_thicket_<name>_00001.flac`.
+
+## Sound effects
+
+Synthesised in code (`src/audio/sfx.c`), the synth ported from Neon Bulwark. The event -> sound table
+(`src/audio/sound_events.c`) uses Bulwark's sounds as reviewed stand-ins; the game's own set is still to design.
