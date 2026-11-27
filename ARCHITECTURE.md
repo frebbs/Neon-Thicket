@@ -76,16 +76,24 @@ it gets a hit point back, up to full, and a new hit starts the count again.
 - **One array, slices, no copies.** Every segment of a wave is in `CoilField.segs` (256). A `Coil` is `first` +
   `count` into it; `segs[first]` is its head. `coil_shoot(index)` shortens the Coil to the slice before the hole and
   makes a new Coil of the slice after it: its first segment becomes a head. Nothing moves in memory.
-- **Stepping.** All Coils share one clock (`progress` 0..1 at `steps_per_second`). On a step, from the tail forwards,
+- **Stepping.** Each Coil has its own clock (`Coil.progress` 0..1, advancing at the field's `steps_per_second` times
+  the Coil's `speed`, 1 normally; both pieces of a split keep the clock and speed). On a step, from the tail forwards,
   each segment takes over the cell and directions of the one in front; then the head moves by the rule: sideways
   (`dir_x`) if that cell isn't blocked, otherwise one row on (`dir_y`) and `dir_x` flips. At the bottom row `dir_y`
   turns to up; at the top of the root zone back to down, so a Coil that reached the root zone never leaves it. A head
-  still outside the field (entering) just keeps coming. **Turning early** (above the root zone): if the cell it would
+  still outside the field (entering) just keeps coming; if the cell it would enter holds a crystal it moves one row
+  down, still outside and still facing in, and tries again (turning round out there would send it away for ever).
+  Coils don't see each other: two may pass through the same cell (DESIGN.md 8). **Turning early** (above the root zone): if the cell it would
   drop into holds a crystal, the head drops diagonally into the cell one column back (`turn_early`), if that is free;
   otherwise it pushes past the crystal. Above the root zone a head only ever goes down, so it can never circle in
   one place (`test_never_circles`; an earlier "bounce one row up" rule did circle, 2026-11-27).
 - **Because each segment carries its own `dir_x` / `dir_y`** (copied down the chain as it follows), any segment can
   become a head after a cut and carry on the way it was going.
+- **Field density** (`./build/neon_replay --density`: the bot plays 5 minutes of Normal with infinite lives, crystals
+  counted every 15 s). Measured 2026-11-27 over 3 seeds: above the root zone the field holds roughly steady (seed 1:
+  77 at the start, 61 to 85 through the game; seeds 2027 and 31337 alike), so the crystals shot segments leave about
+  balance what the player clears; with planting switched off the same game drains from 77 to 27. The root zone
+  creeps up (4 to 16 over five minutes, from the Rootline). Re-run it after any rule that adds or removes crystals.
 - **Drawing** interpolates each segment between `prev` cell and current cell by `progress` (plus the part of a tick
   since the last update), so cell-based rules look smooth.
 

@@ -69,6 +69,7 @@ generated sprites and pure vector shapes.
 ctest --test-dir build --output-on-failure   # headless rule tests + the size check
 cmake --build build --target tidy            # clang-tidy with the project's .clang-tidy (must print no warnings)
 cmake --build build --target neon_replay && ./build/neon_replay   # a fingerprint of the rules, for refactoring
+./build/neon_replay --density                # how full the crystal field gets over a long game
 ```
 
 - **Tuning:** every number (speeds, timers, sizes, layout, effects) is in [data/tuning.cfg](data/tuning.cfg) with

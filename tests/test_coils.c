@@ -49,6 +49,26 @@ static void test_turns_at_crystal_and_edge(void)
     CHECK(f.segs[1].col == 0 && f.segs[1].row == 2);
 }
 
+/* A crystal in the entry cell: the head moves one row down OUTSIDE the
+ * field, still facing in, and enters on the row below. */
+static void test_entry_cell_blocked(void)
+{
+    grid_clear(&g);
+    coil_field_clear(&f, 10.0f);
+    const int row = tune.coil_entry_row;
+    grid_set_crystal(&g, 0, row);
+    grid_set_crystal(&g, GRID_COLS - 1, row);
+    coil_spawn(&f, 3, row, +1);
+    coil_spawn(&f, 3, row, -1);
+    step(1);
+    CHECK(f.segs[0].col == -1 && f.segs[0].row == row + 1 && f.segs[0].dir_x == 1);
+    CHECK(f.segs[3].col == GRID_COLS && f.segs[3].row == row + 1 && f.segs[3].dir_x == -1);
+    step(1);
+    CHECK(f.segs[0].col == 0 && f.segs[0].row == row + 1);
+    CHECK(f.segs[3].col == GRID_COLS - 1 && f.segs[3].row == row + 1);
+    CHECK(grid_has_crystal(&g, 0, row));   /* walked round it, not through it */
+}
+
 static void test_turns_early(void)
 {
     grid_clear(&g);
@@ -112,6 +132,24 @@ static void test_stays_in_root_zone(void)
     CHECK(coil_in_root_zone(&f));
 }
 
+/* Each Coil has its own clock: one at double speed covers twice the cells. */
+static void test_own_speed(void)
+{
+    grid_clear(&g);
+    coil_field_clear(&f, 10.0f);
+    coil_spawn(&f, 3, tune.coil_entry_row, +1);
+    coil_spawn(&f, 3, tune.coil_entry_row + 4, +1);
+    f.coils[1].speed = 2.0f;
+    for (int t = 0; t < 60; t++) coil_update(&f, &g, GAME_TICK_DT);   /* one second: 10 steps, and 20 */
+    CHECK(f.segs[f.coils[0].first].col == 9 && f.segs[f.coils[1].first].col == 19);
+    /* A cut keeps the pace: the piece behind is just as fast. */
+    CoilHit hit = coil_shoot(&f, f.coils[1].first + 1);
+    CHECK(hit.split);
+    for (int k = 0; k < COIL_MAX; k++) {
+        if (f.coils[k].active && f.coils[k].first == f.coils[1].first + 2) CHECK(f.coils[k].speed == 2.0f);
+    }
+}
+
 static void test_split(void)
 {
     grid_clear(&g);
@@ -170,7 +208,7 @@ static void test_shot_cuts_coil(void)
     int before = coil_segments_alive(&w.coils);
     CHECK(before == world_wave_coil_length(1));
     /* Put a shot right under the third segment and let the rules run. */
-    Vec2 target = coil_segment_pos(&w.coils, 2, w.coils.progress);
+    Vec2 target = coil_segment_pos(&w.coils, 2, w.coils.coils[0].progress);
     w.pruner.shots[0] = (Shot){ .pos = vec2(target.x, target.y + 30.0f), .prev_pos = vec2(target.x, target.y + 30.0f), .active = true };
     int score = w.score;
     bool shot = false, split = false;
@@ -184,7 +222,7 @@ static void test_shot_cuts_coil(void)
     CHECK(coil_segments_alive(&w.coils) == before - 1);
     CHECK(w.score == score + tune.score_segment && w.combo == 1);
     /* A second segment straight after: the combo goes to x2 and doubles its points. */
-    target = coil_segment_pos(&w.coils, 0, w.coils.progress);
+    target = coil_segment_pos(&w.coils, 0, w.coils.coils[0].progress);
     w.pruner.shots[0] = (Shot){ .pos = vec2(target.x, target.y + 30.0f), .prev_pos = vec2(target.x, target.y + 30.0f), .active = true };
     score = w.score;
     bool combo_up = false;
@@ -515,9 +553,11 @@ int main(void)
 {
     test_enters_and_follows();
     test_turns_at_crystal_and_edge();
+    test_entry_cell_blocked();
     test_turns_early();
     test_never_circles();
     test_stays_in_root_zone();
+    test_own_speed();
     test_split();
     test_pool_limits();
     test_shot_cuts_coil();

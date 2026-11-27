@@ -311,7 +311,7 @@ static void fire_lance(World *w)
         const Coil *c = &w->coils.coils[k];
         if (!c->active) continue;
         for (int s = c->first; s < c->first + c->count && count < COIL_SEG_MAX; s++) {
-            Vec2 at = coil_segment_pos(&w->coils, s, w->coils.progress);
+            Vec2 at = coil_segment_pos(&w->coils, s, c->progress);
             if (SDL_fabsf(at.x - x) <= half + tune.coil_hit_radius && at.y < p->pos.y) hit[count++] = s;
         }
     }
@@ -388,7 +388,7 @@ static void regroup_coils(World *w)
         const Coil *c = &w->coils.coils[k];
         if (!c->active) continue;
         for (int s = c->first; s < c->first + c->count; s++) {
-            particles_sparks(&w->particles, coil_segment_pos(&w->coils, s, w->coils.progress), COIL_SPARK, 3, -1.0f);
+            particles_sparks(&w->particles, coil_segment_pos(&w->coils, s, c->progress), COIL_SPARK, 3, -1.0f);
         }
     }
     /* 'plan' is a local copy: we read the old schedule's tail while writing

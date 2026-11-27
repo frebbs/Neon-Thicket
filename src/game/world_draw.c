@@ -153,13 +153,13 @@ static void draw_coils(const World *w, Renderer *r, const Art *art, float alpha)
 {
     const CoilField *f = &w->coils;
     const Texture *seg_tex = art_get(art, ART_COIL_SEGMENT), *head_tex = art_get(art, ART_COIL_HEAD);
-    /* Where between two steps this frame is: the rules' progress, moved on
-     * by the part of a tick that has passed since the last update. */
-    float progress = f->progress + alpha * GAME_TICK_DT * f->steps_per_second;
     const float size = GRID_CELL * tune.coil_draw_scale;
     for (int k = 0; k < COIL_MAX; k++) {
         const Coil *c = &f->coils[k];
         if (!c->active) continue;
+        /* Where between two steps this frame is: the Coil's own progress,
+         * moved on by the part of a tick that has passed since the last update. */
+        float progress = c->progress + alpha * GAME_TICK_DT * f->steps_per_second * c->speed;
         /* Tail first, so the head is drawn on top of its neck. */
         for (int i = c->first + c->count - 1; i >= c->first; i--) {
             Vec2 p = coil_segment_pos(f, i, progress);

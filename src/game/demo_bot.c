@@ -24,7 +24,7 @@ void demo_bot_input(const World *w, Input *in, Uint64 tick)
         for (int i = c->first; i < c->first + c->count; i++) {
             if (w->coils.segs[i].row > lowest) {
                 lowest = w->coils.segs[i].row;
-                target = coil_segment_pos(&w->coils, i, w->coils.progress).x;
+                target = coil_segment_pos(&w->coils, i, c->progress).x;
             }
         }
     }

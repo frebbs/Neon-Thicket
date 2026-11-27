@@ -304,6 +304,12 @@ every file starts with a comment block; files at most 800 lines, functions at mo
   (Shift / X, pad X or LB), a cooldown, and is untouchable while it lasts.
 - **A Coil touching a lumen dims it** for the rest of the wave: dimmed lumens aren't harvested.
 - Up / down movement is **rebindable** (2026-11-27).
+- **Coils may overlap** (2026-11-27, REVIEW NT-04): they don't see each other, so two Coils or two
+  pieces of one may pass through the same cell. Only crystals and the edges block a Coil. Making
+  them avoid each other would cost a segment query per step; revisit only if it reads badly.
+- **A crystal in a Coil's entry cell** (2026-11-27, NT-05): the entering head moves one row down,
+  still outside the field and facing in, and enters below it (never through the crystal).
+- **Each Coil has its own clock and speed** (2026-11-27, NT-01), ready for frenzy and grove pacing.
 - Order of work (2026-11-27): **feel first** (M4), then **a vertical slice**: Glasswood complete
   with its guardian boss before the other groves. **Normal should be generous**: most players
   should see the second grove.
