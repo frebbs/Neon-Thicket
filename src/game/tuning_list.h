@@ -527,8 +527,12 @@ TF(head_eye_size, 0.0f, 40.0f,
    "size of the bright spark on the leading edge of a Coil's head, in px")
 TF(lumen_dimmed_bright, 0.0f, 1.0f,
    "brightness of a lumen a Coil touched this wave (it won't be harvested)")
-TF(combo_ring_radius, 0.0f, 100.0f,
-   "radius of the ring around the combo multiplier that drains with its time, in px")
+TF(lance_meter_height, 1.0f, 20.0f,
+   "thickness of the lance's charge bar under the Pruner, in px")
+TF(lance_meter_track_alpha, 0.0f, 1.0f,
+   "how visible the empty part of the lance's charge bar is")
+TF(combo_ring_pad, 0.0f, 100.0f,
+   "space between the combo multiplier's text and the ring round it that drains with its time, in px")
 TF(backdrop_mote_speed, 0.0f, 200.0f,
    "how fast the backdrop motes rise, units per second (x 0.4..1.4)")
 TF(backdrop_mote_sway, 0.0f, 200.0f,

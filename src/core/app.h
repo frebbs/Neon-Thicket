@@ -25,6 +25,7 @@
 #include "ui/menu.h"
 #include "audio/audio.h"
 #include "core/events.h"
+#include "core/snap.h"
 #include "systems/achievements.h"
 #include "systems/stats.h"
 #include "ui/toast.h"
@@ -57,6 +58,7 @@ typedef struct App {
     bool           fullscreen_applied;   /* the fullscreen state the window is in */
     SDL_DisplayID  display;              /* monitor chosen with NEON_DISPLAY, 0 = the desktop's choice */
     bool           dev_infinite_lives;   /* F9 dev cheat (Debug builds only); survives new games */
+    Snap           snap;                 /* NEON_SNAP still frames (Debug builds; core/snap.h) */
 
     /* The event bus: after every tick the World's events go to these
      * listeners (sounds, achievements). It holds BORROWED pointers to

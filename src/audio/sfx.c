@@ -340,6 +340,41 @@ static const SfxDef SFX_DEFS[SFX_COUNT] = {
         { .wave = WAVE_TRIANGLE, .freq_start = 392, .freq_end = 392, .duration = 0.24f,
           .attack = 0.004f, .decay_power = 0.8f, .volume = 0.18f,
           .filter_start = 1.0f, .filter_end = 0.8f, .steps = 3, .step_ratio = 1.26f } } },
+    /* The dash: filtered noise that swells in fast and opens up (air
+     * rushing past), with a sine gliding up an octave (the glint). Short:
+     * it must not hide the sounds around it. */
+    [SFX_DASH] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 2500, .freq_end = 6000, .duration = 0.18f,
+          .attack = 0.02f, .decay_power = 1.2f, .volume = 0.14f,
+          .filter_start = 0.2f, .filter_end = 0.6f },
+        { .wave = WAVE_SINE, .freq_start = 660, .freq_end = 1320, .duration = 0.12f,
+          .attack = 0.004f, .decay_power = 1.0f, .volume = 0.10f,
+          .filter_start = 1.0f, .filter_end = 1.0f } } },
+    /* Lance ready: three triangle notes, each a fourth up (x1.335), with a
+     * quiet sine two octaves higher for sparkle. Crystal, not metal. */
+    [SFX_LANCE_READY] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 988, .freq_end = 988, .duration = 0.42f,
+          .attack = 0.003f, .decay_power = 0.7f, .volume = 0.18f,
+          .filter_start = 1.0f, .filter_end = 0.8f, .steps = 3, .step_ratio = 1.335f },
+        { .wave = WAVE_SINE, .freq_start = 3952, .freq_end = 3952, .duration = 0.42f,
+          .attack = 0.003f, .decay_power = 1.2f, .volume = 0.05f,
+          .filter_start = 1.0f, .filter_end = 1.0f, .steps = 3, .step_ratio = 1.335f } } },
+    /* The lance: a saw sliding UP a fifth with its filter closing (the beam
+     * punching through), under a high sine falling an octave (the
+     * crystals shattering along it). */
+    [SFX_LANCE_FIRE] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_SAW, .freq_start = 220, .freq_end = 330, .duration = 0.5f,
+          .attack = 0.003f, .decay_power = 0.9f, .volume = 0.26f,
+          .filter_start = 0.9f, .filter_end = 0.2f },
+        { .wave = WAVE_SINE, .freq_start = 1760, .freq_end = 880, .duration = 0.38f,
+          .attack = 0.002f, .decay_power = 1.1f, .volume = 0.16f,
+          .filter_start = 1.0f, .filter_end = 1.0f } } },
+    /* A lumen dimmed: two soft triangle notes falling a fourth (x0.75): a
+     * small "oh no", quiet because it can happen often. */
+    [SFX_LUMEN_DIM] = { .layer_count = 1, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 1046, .freq_end = 1046, .duration = 0.28f,
+          .attack = 0.003f, .decay_power = 0.9f, .volume = 0.12f,
+          .filter_start = 0.6f, .filter_end = 0.3f, .steps = 2, .step_ratio = 0.75f } } },
 };
 
 /* A tiny "xorshift" random number generator for the noise waveform. A fixed
@@ -492,6 +527,10 @@ const char *sfx_name(SfxId id)
         [SFX_CRYSTAL_CHIP]   = "crystal_chip",
         [SFX_CRYSTAL_SHATTER] = "crystal_shatter",
         [SFX_CRYSTAL_SPROUT] = "crystal_sprout",
+        [SFX_DASH]           = "dash",
+        [SFX_LANCE_READY]    = "lance_ready",
+        [SFX_LANCE_FIRE]     = "lance_fire",
+        [SFX_LUMEN_DIM]      = "lumen_dim",
     };
     return (id >= 0 && id < SFX_COUNT) ? NAMES[id] : "unknown";
 }

@@ -128,8 +128,8 @@ static void draw_lance(const World *w, Renderer *r)
     if (w->lance_flash <= 0.0f) return;
     float k = w->lance_flash / SDL_max(tune.lance_flash_time, 0.01f);
     float width = tune.lance_half_width * 2.0f * k;
-    neon_line(r, vec2(w->lance_x, w->lance_y), vec2(w->lance_x, 0.0f), width, color_scale(SHOT_COLOR, 1.5f * k));
-    neon_line(r, vec2(w->lance_x, w->lance_y), vec2(w->lance_x, 0.0f), width * 0.3f, color_scale(WHITE, 2.0f * k));
+    neon_line(r, vec2(w->lance_x, w->lance_y), vec2(w->lance_x, 0.0f), width, color_scale(SHOT_COLOR, 1.0f * k));
+    neon_line(r, vec2(w->lance_x, w->lance_y), vec2(w->lance_x, 0.0f), width * 0.25f, color_scale(WHITE, 1.3f * k));
 }
 
 /* Under the Pruner: the lance's charge as a thin bar; full, it glows on the
@@ -138,14 +138,16 @@ static void draw_lance_meter(const World *w, Renderer *r, Vec2 pos, float lit)
 {
     const float h = tune.pruner_size * tune.pruner_draw_scale;
     float k = (float)w->lance_charge / (float)SDL_max(tune.lance_crystals, 1);
-    Vec2 c = vec2(pos.x, pos.y + h * 0.62f);
-    renderer_rect(r, c, h, 3.0f, color_with_alpha(PRUNER_COLOR, 0.2f * lit));
+    const float bar = tune.lance_meter_height;
+    /* Under the craft, but never off the bottom of the screen. */
+    Vec2 c = vec2(pos.x, SDL_min(pos.y + h * 0.62f, (float)GAME_HEIGHT - bar * 2.0f));
+    renderer_rect(r, c, h, bar, color_with_alpha(PRUNER_COLOR, tune.lance_meter_track_alpha * lit));
     if (k < 1.0f) {
-        renderer_rect(r, vec2(c.x - h * 0.5f + h * k * 0.5f, c.y), h * k, 3.0f, color_scale(PRUNER_COLOR, 0.8f * lit));
+        renderer_rect(r, vec2(c.x - h * 0.5f + h * k * 0.5f, c.y), h * k, bar, color_scale(PRUNER_COLOR, 1.2f * lit));
         return;
     }
     float pulse = r->style.reduce_flashing ? 0.7f : 0.5f + 0.5f * SDL_sinf(w->time * 10.0f);
-    renderer_rect(r, c, h, 3.0f, color_scale(WHITE, (1.0f + pulse) * lit));
+    renderer_rect(r, c, h, bar, color_scale(WHITE, (1.0f + pulse) * lit));
     renderer_glow(r, vec2(pos.x, pos.y - h * 0.5f), h * 0.35f, color_with_alpha(SHOT_COLOR, (0.3f + 0.4f * pulse) * lit));
 }
 

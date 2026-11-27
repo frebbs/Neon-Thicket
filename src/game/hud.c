@@ -55,10 +55,12 @@ static void draw_top_strip(const World *w, Renderer *r)
 
     if (w->combo > 1) {   /* the combo, beside the score, in a ring that drains with its time */
         snprintf(text, sizeof text, "X%d", w->combo);
-        float x = m + font_text_width("0000000", size) + size * 2.0f;
+        float x = m + font_text_width("0000000", size) + size * 1.5f + tune.combo_ring_pad;
         Vec2 c = vec2(x + font_text_width(text, size) * 0.5f, y + size * 0.5f);
         font_draw_text(r, text, vec2(c.x, y), size, FONT_ALIGN_CENTER, TITLE_COLOR);
-        draw_ring(r, c, tune.combo_ring_radius, SDL_max(0.0f, w->combo_time / SDL_max(tune.combo_window, 0.01f)), TITLE_COLOR);
+        /* Big enough to go round the text, whatever the HUD size. */
+        float radius = SDL_max(font_text_width(text, size) * 0.5f, size * 0.5f) + tune.combo_ring_pad;
+        draw_ring(r, c, radius, SDL_max(0.0f, w->combo_time / SDL_max(tune.combo_window, 0.01f)), TITLE_COLOR);
     }
     if (w->cheated && !w->demo) {   /* Neon Bulwark's rule: a cheated run says so */
         font_draw_text(r, "DEV", vec2(m, y + size * 1.6f), size * 0.7f, FONT_ALIGN_LEFT, (Color){ 1.0f, 0.55f, 0.1f, 1.0f });

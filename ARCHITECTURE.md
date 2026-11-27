@@ -23,6 +23,8 @@ src/
                             EventBus (up to 8 listeners); M0's event list is the session events only
     paths.h/.c              asset_path: "<executable folder>/<relative>" for every loader
     sanitizer_suppressions.c  LeakSanitizer rules (GPU driver noise), ASan builds only
+    snap.h/.c               Debug: NEON_SNAP / NEON_SNAP_AT save the game's own frames (GPU read-back) at given
+                            seconds, with an unfocusable window, then quit
   audio/                    mixer (24 voices, music + calm layer), retro synth, Ogg (stb_vorbis), WAV, event -> sound table
   input/input.h/.c          keyboard + gamepad -> Actions, rebindable (two per action)
   render/                   SDL_GPU batcher, RGBA16F HDR scene, bloom, ACES, CRT; neon lines; vector stroke font; textures

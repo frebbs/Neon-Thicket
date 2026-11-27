@@ -60,6 +60,7 @@ add_custom_command(
 add_library(neon_core STATIC
         src/core/app.c
         src/core/rng.c
+        src/core/snap.c
         src/core/events.c
         src/core/paths.c
         src/input/input.c

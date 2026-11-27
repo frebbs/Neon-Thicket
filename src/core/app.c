@@ -98,6 +98,9 @@ static bool open_window_and_gpu(App *app, const char *title)
     SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, GAME_HEIGHT / 2);
     SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, true);
     SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN, true);
+    /* A snapshot run plays by itself: its window must not take the keyboard
+     * from whatever the person at the computer is doing. */
+    SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_FOCUSABLE_BOOLEAN, !snap_requested());
     if (app->display != 0) {
         SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_X_NUMBER, SDL_WINDOWPOS_CENTERED_DISPLAY(app->display));
         SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_Y_NUMBER, SDL_WINDOWPOS_CENTERED_DISPLAY(app->display));
@@ -260,6 +263,7 @@ bool app_init(App *app, const char *title)
         app_start_demo(app);            /* straight into the attract-mode demo */
         state_reset(app, STATE_DEMO);
     }
+    snap_start(&app->snap, &app->renderer);   /* NEON_SNAP: still frames for checking (core/snap.h) */
 #endif
     return true;
 }
@@ -398,6 +402,7 @@ static void app_render(App *app, float alpha)
     state_draw(app, alpha);
     toast_draw(&app->toast, &app->renderer, app->ui_time);   /* above every screen */
     renderer_end_frame(&app->renderer);
+    if (!snap_frame(&app->snap, &app->renderer)) app->running = false;   /* every frame saved */
 }
 
 /* ---------------------------------------------------------------------------

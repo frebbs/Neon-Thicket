@@ -78,6 +78,9 @@ cmake --build build --target neon_replay && ./build/neon_replay   # a fingerprin
 - **`NEON_SCENE=play ./build/neon_thicket`** (Debug): opens straight into a game; **`NEON_SCENE=bot`** opens the
   attract-mode demo (a simple scripted player; nothing it does counts). Leaving the title alone for 25 seconds
   starts the same demo.
+- **`NEON_SNAP=/tmp/shot NEON_SNAP_AT=5,10`** (Debug): saves the game's own frame at 5 s and 10 s as raw
+  1920x1080 BGRA files and quits (`magick -size 1920x1080 -depth 8 bgra:/tmp/shot_5.raw shot.png`); the window doesn't
+  take the keyboard. Works with `NEON_SCENE=bot`.
 - **`NEON_DISPLAY=2`** (or part of a monitor's name) picks the monitor; the game logs the list at start-up.
 - Settings, scores, achievements and stats are text files in `~/.local/share/neonthicket/neon-thicket/`.
 
