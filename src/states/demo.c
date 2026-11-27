@@ -50,6 +50,7 @@ static void demo_update(App *app, float dt)
     demo_bot_input(w, &d->input, app->ui_ticks);
     if (w->phase == PHASE_GAME_OVER) d->input.pressed[ACTION_FIRE] = false;   /* the demo doesn't play again */
     world_update(w, &d->input, dt);
+    app_play_music(app, app_music_for_world(w));   /* (cheap when that track already plays) */
     app_dispatch_events(app);
     audio_set_music_intensity(&app->audio, world_music_intensity(w));
 }

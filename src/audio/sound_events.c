@@ -39,15 +39,15 @@ static const EventSound EVENT_SOUNDS[EVT_COUNT] = {
     [EVT_LANCE_READY]   = { true, SFX_LANCE_READY,    0.9f },
     [EVT_LANCE_FIRED]   = { true, SFX_LANCE_FIRE,     1.0f },
     [EVT_LUMEN_DIMMED]  = { true, SFX_LUMEN_DIM,      0.7f },
-    /* The guardian: Bulwark's boss sounds as stand-ins (TECH_DEBT TD-006). */
-    [EVT_WYRM_ARRIVED]  = { true, SFX_BOSS_ALARM,     1.0f },
-    [EVT_WYRM_GLANCE]   = { true, SFX_SHIELD_HIT,     0.7f },
-    [EVT_WYRM_CORE_BROKEN] = { true, SFX_HEAD_BURST,  1.0f },
-    [EVT_WYRM_PHASE]    = { true, SFX_BOSS_ALARM,     0.8f },
+    /* The guardian and the Harvest Run. */
+    [EVT_WYRM_ARRIVED]  = { true, SFX_WYRM_ARRIVE,    1.0f },
+    [EVT_WYRM_GLANCE]   = { true, SFX_WYRM_GLANCE,    0.7f },
+    [EVT_WYRM_CORE_BROKEN] = { true, SFX_WYRM_CORE,   1.0f },
+    [EVT_WYRM_PHASE]    = { true, SFX_WYRM_PHASE,     0.9f },
     [EVT_WYRM_CRUMBLED] = { true, SFX_CRYSTAL_SHATTER, 1.0f },
-    [EVT_WYRM_DEFEATED] = { true, SFX_SMART_BOMB,     1.0f },
-    [EVT_HARVEST_RUN_STARTED] = { true, SFX_WAVE_START, 1.0f },
-    [EVT_HARVEST_RUN_ENDED]   = { true, SFX_WAVE_CLEAR, 1.0f },
+    [EVT_WYRM_DEFEATED] = { true, SFX_WYRM_DEFEAT,    1.0f },
+    [EVT_HARVEST_RUN_STARTED] = { true, SFX_HARVEST_RUN, 1.0f },
+    [EVT_HARVEST_RUN_ENDED]   = { true, SFX_HARVEST_END, 1.0f },
 };
 
 bool sound_for_event(const GameEvent *e, SfxId *id, float *volume, float *pan)

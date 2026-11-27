@@ -105,6 +105,7 @@ void app_shutdown(App *app);
 typedef enum MusicId {
     MUSIC_MENU,   /* title and menus */
     MUSIC_GAME,   /* gameplay (one track per grove from M9) */
+    MUSIC_GUARDIAN, /* a guardian wave (the Lattice Wyrm) */
     MUSIC_COUNT
 } MusicId;
 

@@ -371,6 +371,65 @@ static const SfxDef SFX_DEFS[SFX_COUNT] = {
           .filter_start = 1.0f, .filter_end = 1.0f } } },
     /* A lumen dimmed: two soft triangle notes falling a fourth (x0.75): a
      * small "oh no", quiet because it can happen often. */
+    /* The Wyrm arrives: a low saw growl sliding up a fifth with its filter
+     * opening (something big waking), over filtered noise like rubble. */
+    [SFX_WYRM_ARRIVE] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_SAW, .freq_start = 55, .freq_end = 82, .duration = 1.4f,
+          .attack = 0.25f, .decay_power = 1.0f, .volume = 0.34f,
+          .filter_start = 0.08f, .filter_end = 0.45f },
+        { .wave = WAVE_NOISE, .freq_start = 600, .freq_end = 150, .duration = 1.2f,
+          .attack = 0.1f, .decay_power = 1.2f, .volume = 0.16f,
+          .filter_start = 0.2f, .filter_end = 0.05f } } },
+    /* A glance off its armour: a crystal clink lower and heavier than a chip
+     * (a triangle bending UP, so it rings off), with a click of noise. */
+    [SFX_WYRM_GLANCE] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 1175, .freq_end = 1400, .duration = 0.16f,
+          .attack = 0.001f, .decay_power = 2.0f, .volume = 0.22f,
+          .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_NOISE, .freq_start = 7000, .freq_end = 4000, .duration = 0.03f,
+          .attack = 0.001f, .decay_power = 2.0f, .volume = 0.08f,
+          .filter_start = 0.8f, .filter_end = 0.6f } } },
+    /* A core breaks: a deep sine thump under four falling chime notes
+     * (a fourth down each): the weak point shattering. */
+    [SFX_WYRM_CORE] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 170, .freq_end = 45, .duration = 0.5f,
+          .attack = 0.002f, .decay_power = 1.2f, .volume = 0.5f,
+          .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 2093, .freq_end = 2093, .duration = 0.4f,
+          .attack = 0.001f, .decay_power = 0.9f, .volume = 0.2f,
+          .filter_start = 1.0f, .filter_end = 0.7f, .steps = 4, .step_ratio = 0.75f } } },
+    /* A phase: two notes a fifth apart, twice, square over a saw sweep:
+     * a call, telling you it changed. */
+    [SFX_WYRM_PHASE] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_SQUARE, .freq_start = 330, .freq_end = 330, .duration = 0.6f,
+          .attack = 0.004f, .decay_power = 0.6f, .volume = 0.16f, .duty = 0.5f,
+          .filter_start = 0.4f, .filter_end = 0.4f, .steps = 4, .step_ratio = 1.5f },
+        { .wave = WAVE_SAW, .freq_start = 110, .freq_end = 220, .duration = 0.6f,
+          .attack = 0.05f, .decay_power = 1.0f, .volume = 0.16f,
+          .filter_start = 0.1f, .filter_end = 0.4f } } },
+    /* Beaten: a long falling sine boom under a rising five-note arpeggio
+     * (major thirds): a big end that turns bright. */
+    [SFX_WYRM_DEFEAT] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 130, .freq_end = 30, .duration = 1.6f,
+          .attack = 0.002f, .decay_power = 1.0f, .volume = 0.55f,
+          .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 523, .freq_end = 523, .duration = 1.0f,
+          .attack = 0.003f, .decay_power = 0.6f, .volume = 0.22f,
+          .filter_start = 1.0f, .filter_end = 0.8f, .steps = 5, .step_ratio = 1.26f } } },
+    /* The Harvest Run: a quick bright run up (whole tones) with a sparkle
+     * an octave higher. */
+    [SFX_HARVEST_RUN] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 659, .freq_end = 659, .duration = 0.5f,
+          .attack = 0.003f, .decay_power = 0.6f, .volume = 0.22f,
+          .filter_start = 1.0f, .filter_end = 0.9f, .steps = 6, .step_ratio = 1.122f },
+        { .wave = WAVE_SINE, .freq_start = 2637, .freq_end = 2637, .duration = 0.5f,
+          .attack = 0.003f, .decay_power = 1.0f, .volume = 0.06f,
+          .filter_start = 1.0f, .filter_end = 1.0f, .steps = 6, .step_ratio = 1.122f } } },
+    /* It ends: the same run falling, softer. */
+    [SFX_HARVEST_END] = { .layer_count = 1, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 1318, .freq_end = 1318, .duration = 0.6f,
+          .attack = 0.003f, .decay_power = 0.7f, .volume = 0.18f,
+          .filter_start = 0.9f, .filter_end = 0.6f, .steps = 6, .step_ratio = 0.891f } } },
     [SFX_LUMEN_DIM] = { .layer_count = 1, .layers = {
         { .wave = WAVE_TRIANGLE, .freq_start = 1046, .freq_end = 1046, .duration = 0.28f,
           .attack = 0.003f, .decay_power = 0.9f, .volume = 0.12f,
@@ -531,6 +590,13 @@ const char *sfx_name(SfxId id)
         [SFX_LANCE_READY]    = "lance_ready",
         [SFX_LANCE_FIRE]     = "lance_fire",
         [SFX_LUMEN_DIM]      = "lumen_dim",
+        [SFX_WYRM_ARRIVE]    = "wyrm_arrive",
+        [SFX_WYRM_GLANCE]    = "wyrm_glance",
+        [SFX_WYRM_CORE]      = "wyrm_core",
+        [SFX_WYRM_PHASE]     = "wyrm_phase",
+        [SFX_WYRM_DEFEAT]    = "wyrm_defeat",
+        [SFX_HARVEST_RUN]    = "harvest_run",
+        [SFX_HARVEST_END]    = "harvest_end",
     };
     return (id >= 0 && id < SFX_COUNT) ? NAMES[id] : "unknown";
 }
@@ -539,6 +605,7 @@ bool sfx_important(SfxId id)
 {
     switch (id) {
     case SFX_SMART_BOMB: case SFX_PLAYER_EXPLODE: case SFX_EXTRA_LIFE: case SFX_ACHIEVEMENT:
+    case SFX_WYRM_ARRIVE: case SFX_WYRM_DEFEAT:
         return true;
     default:
         return false;

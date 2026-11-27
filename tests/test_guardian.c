@@ -7,6 +7,7 @@
 #include "game/coil.h"
 #include "game/tuning.h"
 #include "game/world_internal.h"
+#include "core/app.h"   /* app_music_for_world */
 
 static World w;
 static Input in;
@@ -36,6 +37,7 @@ static int wyrm_first(void)
 static void test_arrives(void)
 {
     to_guardian(71);
+    CHECK(app_music_for_world(&w) == MUSIC_GUARDIAN);   /* its own track */
     CHECK(w.guardian && w.wave == tune.wyrm_every && w.phase == PHASE_PLAYING);
     CHECK(coil_segments_alive(&w.coils) == tune.wyrm_length);
     int head = wyrm_first();
@@ -112,6 +114,7 @@ static void test_harvest_run(void)
     fake_input(&in, false, 0.0f);
     world_update(&w, &in, GAME_TICK_DT);
     CHECK(w.phase == PHASE_HARVEST_RUN && saw_event(&w, EVT_WYRM_DEFEATED, -1) && saw_event(&w, EVT_HARVEST_RUN_STARTED, -1));
+    CHECK(app_music_for_world(&w) == MUSIC_GAME);       /* back to the grove's track */
     lumens_before = grid_count_kind(&w.grid, CELL_LUMEN);
     CHECK(lumens_before > 20);
     int score = w.score, lives = w.lives;
