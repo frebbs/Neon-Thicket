@@ -48,6 +48,9 @@ static const EventSound EVENT_SOUNDS[EVT_COUNT] = {
     [EVT_WYRM_DEFEATED] = { true, SFX_WYRM_DEFEAT,    1.0f },
     [EVT_HARVEST_RUN_STARTED] = { true, SFX_HARVEST_RUN, 1.0f },
     [EVT_HARVEST_RUN_ENDED]   = { true, SFX_HARVEST_END, 1.0f },
+    [EVT_MOTH_ARRIVED]  = { true, SFX_MOTH_ARRIVE,    0.8f },
+    [EVT_MOTH_ATE]      = { true, SFX_MOTH_EAT,       0.6f },
+    [EVT_MOTH_SHOT]     = { true, SFX_MOTH_SHOT,      0.9f },
 };
 
 bool sound_for_event(const GameEvent *e, SfxId *id, float *volume, float *pan)

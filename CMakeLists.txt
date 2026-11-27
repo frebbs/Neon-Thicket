@@ -78,6 +78,8 @@ add_library(neon_core STATIC
         src/game/layout.c
         src/game/world.c
         src/game/world_guardian.c
+        src/game/world_creatures.c
+        src/game/moth.c
         src/game/world_draw.c
         src/game/coil.c
         src/game/pruner.c
@@ -139,7 +141,7 @@ enable_testing()
 # world (sessions, phases, events), grid (cells, the root zone), and later
 # coils, thicket, creatures...
 set(NEON_TEST_COMMON tests/test_common.c src/core/sanitizer_suppressions.c)
-foreach(t world grid coils guardian audio systems achievements)
+foreach(t world grid coils guardian creatures audio systems achievements)
     add_executable(test_${t} tests/test_${t}.c ${NEON_TEST_COMMON})
     target_link_libraries(test_${t} PRIVATE neon_core)
     add_test(NAME ${t} COMMAND test_${t})
@@ -182,7 +184,7 @@ if(CLANG_TIDY)
 endif()
 
 # The warning and sanitizer settings below apply to every target in this list.
-set(NEON_TARGETS neon_core neon_thicket neon_replay neon_sfx_dump test_world test_grid test_coils test_guardian test_audio test_systems test_achievements)
+set(NEON_TARGETS neon_core neon_thicket neon_replay neon_sfx_dump test_world test_grid test_coils test_guardian test_creatures test_audio test_systems test_achievements)
 
 # --- Shaders -----------------------------------------------------------------
 # GPU shaders are written in GLSL (assets/shaders/*.vert, *.frag) and compiled

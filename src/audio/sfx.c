@@ -430,6 +430,32 @@ static const SfxDef SFX_DEFS[SFX_COUNT] = {
         { .wave = WAVE_TRIANGLE, .freq_start = 1318, .freq_end = 1318, .duration = 0.6f,
           .attack = 0.003f, .decay_power = 0.7f, .volume = 0.18f,
           .filter_start = 0.9f, .filter_end = 0.6f, .steps = 6, .step_ratio = 0.891f } } },
+    /* A moth arrives: a soft sine fluttering up and down (eight quick steps
+     * alternating up and back), over a whisper of high noise: wings. */
+    [SFX_MOTH_ARRIVE] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 880, .freq_end = 1100, .duration = 0.45f,
+          .attack = 0.05f, .decay_power = 1.0f, .volume = 0.10f,
+          .filter_start = 1.0f, .filter_end = 1.0f, .steps = 8, .step_ratio = 1.06f },
+        { .wave = WAVE_NOISE, .freq_start = 9000, .freq_end = 6000, .duration = 0.4f,
+          .attack = 0.08f, .decay_power = 1.2f, .volume = 0.05f,
+          .filter_start = 0.3f, .filter_end = 0.2f } } },
+    /* It eats: a tiny crunch: a short noise burst and a low triangle tick.
+     * Quiet: it happens a lot. */
+    [SFX_MOTH_EAT] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 3000, .freq_end = 1500, .duration = 0.05f,
+          .attack = 0.001f, .decay_power = 1.8f, .volume = 0.07f,
+          .filter_start = 0.4f, .filter_end = 0.3f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 600, .freq_end = 420, .duration = 0.06f,
+          .attack = 0.001f, .decay_power = 1.5f, .volume = 0.08f,
+          .filter_start = 1.0f, .filter_end = 1.0f } } },
+    /* Shot: a bright rising pop and three falling sparkle notes. */
+    [SFX_MOTH_SHOT] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 500, .freq_end = 1400, .duration = 0.12f,
+          .attack = 0.001f, .decay_power = 1.4f, .volume = 0.26f,
+          .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 2637, .freq_end = 2637, .duration = 0.3f,
+          .attack = 0.002f, .decay_power = 1.0f, .volume = 0.12f,
+          .filter_start = 1.0f, .filter_end = 0.8f, .steps = 3, .step_ratio = 0.8f } } },
     [SFX_LUMEN_DIM] = { .layer_count = 1, .layers = {
         { .wave = WAVE_TRIANGLE, .freq_start = 1046, .freq_end = 1046, .duration = 0.28f,
           .attack = 0.003f, .decay_power = 0.9f, .volume = 0.12f,
@@ -597,6 +623,9 @@ const char *sfx_name(SfxId id)
         [SFX_WYRM_DEFEAT]    = "wyrm_defeat",
         [SFX_HARVEST_RUN]    = "harvest_run",
         [SFX_HARVEST_END]    = "harvest_end",
+        [SFX_MOTH_ARRIVE]    = "moth_arrive",
+        [SFX_MOTH_EAT]       = "moth_eat",
+        [SFX_MOTH_SHOT]      = "moth_shot",
     };
     return (id >= 0 && id < SFX_COUNT) ? NAMES[id] : "unknown";
 }

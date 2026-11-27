@@ -165,6 +165,7 @@ void guardian_defeated(World *w)
     }
     w->run_lumens = 0;
     world_set_phase(w, PHASE_HARVEST_RUN);
+    creatures_harvest_run(w);          /* harmless moths among the lumens, for points */
     world_emit(w, EVT_HARVEST_RUN_STARTED, grid_count_kind(&w->grid, CELL_LUMEN), (float)GAME_WIDTH * 0.5f);
 }
 

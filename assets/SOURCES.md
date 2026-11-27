@@ -58,6 +58,12 @@ instruction is in the JSON next to the image in `~/projects/neon_thicket/out/`).
 
 Processed with `process_sprite.py <edit.png> assets/sprites/<file> --size <size>`.
 
+**The Lantern Moth** (`moth.png`, APPROVED, candidate b; a and c in `review/5-lantern-moth/`): text-to-image,
+key `moth_b`, seed 1650528595547999142, subject prompt "a moth made of glowing light with its wings spread wide,
+two large rounded forewings and two smaller hindwings with delicate vein patterns, a round glowing lantern-like core
+in the middle of its slender body, two feathery antennae pointing up, pale violet and white neon outlines with a warm
+amber glow in the core" (plus the usual style prefix and sprite ending). `process_sprite.py ... --size 192`.
+
 ## Backgrounds (`assets/backgrounds/`)
 
 artkit project `neon_thicket_bg` (Z-Image-Turbo, project seed 82, 1280x720), style prefix

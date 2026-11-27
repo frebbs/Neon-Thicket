@@ -27,6 +27,7 @@
 #include "game/difficulty.h"
 #include "game/grid.h"
 #include "game/mode.h"
+#include "game/moth.h"
 #include "game/particle.h"
 #include "game/pruner.h"
 
@@ -88,6 +89,8 @@ typedef struct World {
     int        wyrm_phase;      /* 0 walks, 1 moults, 2 frenzied (by the cores left) */
     int        run_lumens;      /* lumens shot in this Harvest Run */
     Grid       run_saved;       /* the field as it was before the Harvest Run (it comes back after) */
+    MothSwarm  moths;           /* the Lantern Moths (world_creatures.c) */
+    float      moth_timer;      /* seconds until the next moth may come */
     int        palette;         /* this wave's palette (palette_get) */
 
     bool       cheated;              /* a dev cheat was used: nothing counts */

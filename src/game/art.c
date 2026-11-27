@@ -15,6 +15,7 @@ static const char *const ART_PATHS[ART_COUNT] = {
     [ART_WYRM_HEAD]    = "assets/sprites/wyrm_head.png",
     [ART_WYRM_PLATE]   = "assets/sprites/wyrm_plate.png",
     [ART_WYRM_CORE]    = "assets/sprites/wyrm_core.png",
+    [ART_MOTH]         = "assets/sprites/moth.png",
     [ART_CRYSTAL_LUMEN] = "assets/sprites/crystal_lumen.png",
     [ART_CRYSTAL_BLOOM] = "assets/sprites/crystal_bloom.png",
     [ART_BG_GLASSWOOD] = "assets/backgrounds/glasswood.png",

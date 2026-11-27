@@ -76,6 +76,9 @@ typedef enum SfxId {
     SFX_WYRM_DEFEAT,      /* it is beaten: a long deep boom under a rising arpeggio */
     SFX_HARVEST_RUN,      /* the Harvest Run starts: a quick bright run of notes */
     SFX_HARVEST_END,      /* it ends: the same run, falling, softer */
+    SFX_MOTH_ARRIVE,      /* a Lantern Moth comes: a soft fluttering shimmer */
+    SFX_MOTH_EAT,         /* it eats a crystal: a tiny glassy crunch */
+    SFX_MOTH_SHOT,        /* it is shot: a bright pop with a falling sparkle */
     SFX_COUNT
 } SfxId;
 

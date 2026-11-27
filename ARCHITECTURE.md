@@ -42,6 +42,8 @@ src/
     coil.h/.c               the Coils: one segment array, Coils as slices of it, stepping, following, splitting
     world_internal.h        helpers the world*.c files share (emit, scoring, destroy_segment...), for them only
     world_guardian.c        the Lattice Wyrm (Glasswood's guardian) and the Harvest Run
+    world_creatures.c       the creatures in a session: when moths come, eating, shooting, touching
+    moth.h/.c               the Lantern Moth's flight (a pool of MOTH_MAX looping around a moving centre)
     layout.h/.c             the starting field, and the palette each wave takes (the field itself stays)
     pruner.h/.c             the player's craft (movement in the root zone, sliding along crystals) and its shot pool
     world.h/.c              one play session: the rules (phases, waves, shots, hits, the Rootline, lives, score, events)
@@ -108,6 +110,19 @@ skips it). The wave's field is Glasswood's own (scatter, palette 0). When every 
 field from before the run comes back (`World.run_saved`) and the next wave starts. The HUD shows the Wyrm's health in the top strip (in place of HI) and the
 run's count and clock. Music: `app_music_for_world` picks `MUSIC_GUARDIAN` (`assets/music/wyrm.ogg`) while
 `World.guardian` is set, the grove's track otherwise (the play and demo screens ask every tick).
+
+## The Lantern Moth (`game/moth.c`, `game/world_creatures.c`)
+The first creature. From `moth_first_wave` (2), one comes every `moth_gap_min..max` seconds of PLAYING (never in a
+guardian wave), up to `moth_max_alive`. `moth_update`: each moth circles a CENTRE (a squashed circle of
+`moth_loop_radius`); the centre sinks at `moth_descent` to the middle of the root zone (`settle_y`), drifts after
+the Pruner (`moth_drift`, slower on the way down), and after `moth_hunt_time` settled it leaves off the nearer side;
+off-screen it is freed. `creatures_update` (every tick but game over, from `world_update`): spawning, flight, EATING
+(the crystal in the cell under a moth is removed; a lumen adds to `lumens`), and touching a vulnerable Pruner costs a
+life (PLAYING only). Shots test moths first (`creatures_shot`, `moth_hit_radius`): `score_moth` +
+`score_moth_lumen` per lumen eaten, and the combo goes on; the lance catches moths in its column. At a wave's end
+the moths fly off (`creatures_scatter`); a new wave clears the pool. The Harvest Run brings `harvest_run_moths`
+HARMLESS moths that settle among the lumens: no eating, no harm, just points. Drawn with beating wings (the sprite
+squeezed sideways in time) and an amber glow that grows with `lumens`; a vector fallback.
 
 ## Coils (`game/coil.c`)
 - **One array, slices, no copies.** Every segment of a wave is in `CoilField.segs` (256). A `Coil` is `first` +

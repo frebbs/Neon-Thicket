@@ -607,6 +607,40 @@ TI(coil_waves_per_extra, 1, 50,
    "one more (half-length) Coil every this many waves")
 TI(coil_count_max, 1, 8,
    "most Coils a wave brings")
+TI(moth_first_wave, 1, 99,
+   "the first wave Lantern Moths come in")
+TF(moth_gap_min, 0.5f, 120.0f,
+   "least seconds of play between two moths")
+TF(moth_gap_max, 0.5f, 120.0f,
+   "most seconds of play between two moths")
+TI(moth_max_alive, 0, 8,
+   "moths on the field at once, at most")
+TF(moth_descent, 1.0f, 1000.0f,
+   "how fast a moth sinks towards the root zone, px per second")
+TF(moth_loop_radius, 0.0f, 300.0f,
+   "size of the loops a moth flies, px")
+TF(moth_loop_speed, 0.0f, 30.0f,
+   "how fast a moth goes round its loop, radians per second")
+TF(moth_drift, 0.0f, 2000.0f,
+   "how fast a moth drifts after the Pruner once low, px per second")
+TF(moth_hunt_time, 0.0f, 120.0f,
+   "seconds a moth hunts in the root zone before it leaves")
+TF(moth_leave_speed, 1.0f, 3000.0f,
+   "how fast a moth flies off at the end, px per second")
+TF(moth_hit_radius, 1.0f, 200.0f,
+   "how close a shot must pass a moth to hit it, px")
+TF(moth_touch_radius, 1.0f, 200.0f,
+   "how close a moth must come to the Pruner to cost a life, px")
+TI(score_moth, 0, 100000,
+   "points for shooting a moth")
+TI(score_moth_lumen, 0, 100000,
+   "extra points for every lumen the moth had eaten")
+TI(harvest_run_moths, 0, 8,
+   "harmless moths among the lumens in a Harvest Run")
+TF(moth_draw_scale, 0.1f, 6.0f,
+   "a moth's drawn size (its longer side), in cells")
+TF(moth_flap_speed, 0.0f, 60.0f,
+   "how fast a moth's wings beat (drawing only), radians per second")
 TI(wyrm_every, 1, 50,
    "every this many waves is a guardian wave: the Lattice Wyrm (5 = after four waves)")
 TI(wyrm_length, 4, 64,
