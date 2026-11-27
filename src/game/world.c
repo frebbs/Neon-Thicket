@@ -606,6 +606,7 @@ float world_music_intensity(const World *w)
 {
     /* Calm between waves; full when a Coil is in the root zone or it's the
      * last life; in between, rising with the wave. (M12 refines the mix.) */
+    if (w->phase == PHASE_HARVEST_RUN) return 0.8f;   /* a reward: bright, not muffled */
     if (w->phase != PHASE_PLAYING) return 0.3f;
     if (w->lives <= 1 || w->guardian || coil_in_root_zone(&w->coils)) return 1.0f;
     return SDL_min(1.0f, 0.5f + 0.5f * wave_pressure(w->wave, w->difficulty));

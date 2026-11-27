@@ -79,6 +79,17 @@ typedef enum SfxId {
     SFX_MOTH_ARRIVE,      /* a Lantern Moth comes: a soft fluttering shimmer */
     SFX_MOTH_EAT,         /* it eats a crystal: a tiny glassy crunch */
     SFX_MOTH_SHOT,        /* it is shot: a bright pop with a falling sparkle */
+    /* The next creatures' sounds, designed and approved ahead of the
+     * creatures themselves (DESIGN.md 4): wired to events as each is built. */
+    SFX_SOWER_ARRIVE,     /* a Sower drifts in: a soft airy puff with a high glint */
+    SFX_SEED_DROP,        /* it drops a seed: a small falling "pip" */
+    SFX_SEED_SHOT,        /* a seed shot before it sprouts: a bright snap */
+    SFX_WISP_ARRIVE,      /* a Blight Wisp: an eerie wavering whistle over a low hum */
+    SFX_BLIGHT_SPREAD,    /* a crystal is infected: a sour, detuned pair of notes */
+    SFX_BLIGHT_CLEANSED,  /* a blighted crystal is shot clean: a rising clear chime */
+    SFX_WEAVER_ARRIVE,    /* a Weaver lands: a spinning, rising shimmer */
+    SFX_THREAD_SPIN,      /* it spins a thread: a fast rising zip */
+    SFX_THREAD_CUT,       /* a thread is cut: a high twang that falls away */
     SFX_COUNT
 } SfxId;
 

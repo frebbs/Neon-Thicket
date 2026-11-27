@@ -456,6 +456,74 @@ static const SfxDef SFX_DEFS[SFX_COUNT] = {
         { .wave = WAVE_TRIANGLE, .freq_start = 2637, .freq_end = 2637, .duration = 0.3f,
           .attack = 0.002f, .decay_power = 1.0f, .volume = 0.12f,
           .filter_start = 1.0f, .filter_end = 0.8f, .steps = 3, .step_ratio = 0.8f } } },
+    /* A Sower: filtered noise swelling in and out like a breath of air, a
+     * high sine glinting down over it. */
+    [SFX_SOWER_ARRIVE] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 2000, .freq_end = 4000, .duration = 0.6f,
+          .attack = 0.2f, .decay_power = 1.0f, .volume = 0.08f,
+          .filter_start = 0.15f, .filter_end = 0.3f },
+        { .wave = WAVE_SINE, .freq_start = 1760, .freq_end = 1320, .duration = 0.4f,
+          .attack = 0.05f, .decay_power = 1.0f, .volume = 0.07f,
+          .filter_start = 1.0f, .filter_end = 1.0f } } },
+    /* A seed falls: one short triangle "pip" bending down. Quiet. */
+    [SFX_SEED_DROP] = { .layer_count = 1, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 1400, .freq_end = 900, .duration = 0.08f,
+          .attack = 0.001f, .decay_power = 1.5f, .volume = 0.10f,
+          .filter_start = 1.0f, .filter_end = 1.0f } } },
+    /* A seed shot: a bright snap, square up a fifth, and a click. */
+    [SFX_SEED_SHOT] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_SQUARE, .freq_start = 988, .freq_end = 988, .duration = 0.12f,
+          .attack = 0.001f, .decay_power = 1.2f, .volume = 0.12f, .duty = 0.25f,
+          .filter_start = 0.6f, .filter_end = 0.5f, .steps = 2, .step_ratio = 1.5f },
+        { .wave = WAVE_NOISE, .freq_start = 8000, .freq_end = 5000, .duration = 0.03f,
+          .attack = 0.001f, .decay_power = 2.0f, .volume = 0.06f,
+          .filter_start = 0.8f, .filter_end = 0.6f } } },
+    /* A Wisp: a sine wavering up and down by small steps (an eerie whistle)
+     * over a low detuned saw hum. */
+    [SFX_WISP_ARRIVE] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 740, .freq_end = 700, .duration = 0.9f,
+          .attack = 0.15f, .decay_power = 1.0f, .volume = 0.12f,
+          .filter_start = 1.0f, .filter_end = 1.0f, .steps = 6, .step_ratio = 0.97f },
+        { .wave = WAVE_SAW, .freq_start = 98, .freq_end = 92, .duration = 0.9f,
+          .attack = 0.2f, .decay_power = 1.0f, .volume = 0.10f,
+          .filter_start = 0.12f, .filter_end = 0.08f } } },
+    /* Infection: two notes a semitone apart, the second sliding flat: sour. */
+    [SFX_BLIGHT_SPREAD] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 466, .freq_end = 440, .duration = 0.3f,
+          .attack = 0.01f, .decay_power = 1.0f, .volume = 0.12f,
+          .filter_start = 0.7f, .filter_end = 0.4f },
+        { .wave = WAVE_SQUARE, .freq_start = 494, .freq_end = 430, .duration = 0.3f,
+          .attack = 0.01f, .decay_power = 1.2f, .volume = 0.06f, .duty = 0.3f,
+          .filter_start = 0.3f, .filter_end = 0.2f } } },
+    /* Cleansed: three clear rising notes (fourths) with a sparkle. */
+    [SFX_BLIGHT_CLEANSED] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 784, .freq_end = 784, .duration = 0.3f,
+          .attack = 0.002f, .decay_power = 0.8f, .volume = 0.16f,
+          .filter_start = 1.0f, .filter_end = 0.9f, .steps = 3, .step_ratio = 1.335f },
+        { .wave = WAVE_SINE, .freq_start = 3136, .freq_end = 3136, .duration = 0.3f,
+          .attack = 0.002f, .decay_power = 1.2f, .volume = 0.05f,
+          .filter_start = 1.0f, .filter_end = 1.0f, .steps = 3, .step_ratio = 1.335f } } },
+    /* A Weaver lands: a quick run of sine steps spinning upwards, over a soft saw. */
+    [SFX_WEAVER_ARRIVE] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 660, .freq_end = 660, .duration = 0.45f,
+          .attack = 0.01f, .decay_power = 0.9f, .volume = 0.12f,
+          .filter_start = 1.0f, .filter_end = 1.0f, .steps = 8, .step_ratio = 1.09f },
+        { .wave = WAVE_SAW, .freq_start = 220, .freq_end = 330, .duration = 0.45f,
+          .attack = 0.05f, .decay_power = 1.0f, .volume = 0.07f,
+          .filter_start = 0.15f, .filter_end = 0.35f } } },
+    /* A thread spun: a fast rising zip. */
+    [SFX_THREAD_SPIN] = { .layer_count = 1, .layers = {
+        { .wave = WAVE_SAW, .freq_start = 400, .freq_end = 1800, .duration = 0.25f,
+          .attack = 0.005f, .decay_power = 1.0f, .volume = 0.10f,
+          .filter_start = 0.3f, .filter_end = 0.7f } } },
+    /* A thread cut: a high triangle twang falling away, and a snap. */
+    [SFX_THREAD_CUT] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 1760, .freq_end = 880, .duration = 0.35f,
+          .attack = 0.001f, .decay_power = 1.3f, .volume = 0.16f,
+          .filter_start = 1.0f, .filter_end = 0.8f },
+        { .wave = WAVE_NOISE, .freq_start = 9000, .freq_end = 6000, .duration = 0.025f,
+          .attack = 0.001f, .decay_power = 2.0f, .volume = 0.08f,
+          .filter_start = 0.9f, .filter_end = 0.7f } } },
     [SFX_LUMEN_DIM] = { .layer_count = 1, .layers = {
         { .wave = WAVE_TRIANGLE, .freq_start = 1046, .freq_end = 1046, .duration = 0.28f,
           .attack = 0.003f, .decay_power = 0.9f, .volume = 0.12f,
@@ -626,6 +694,15 @@ const char *sfx_name(SfxId id)
         [SFX_MOTH_ARRIVE]    = "moth_arrive",
         [SFX_MOTH_EAT]       = "moth_eat",
         [SFX_MOTH_SHOT]      = "moth_shot",
+        [SFX_SOWER_ARRIVE]   = "sower_arrive",
+        [SFX_SEED_DROP]      = "seed_drop",
+        [SFX_SEED_SHOT]      = "seed_shot",
+        [SFX_WISP_ARRIVE]    = "wisp_arrive",
+        [SFX_BLIGHT_SPREAD]  = "blight_spread",
+        [SFX_BLIGHT_CLEANSED] = "blight_cleansed",
+        [SFX_WEAVER_ARRIVE]  = "weaver_arrive",
+        [SFX_THREAD_SPIN]    = "thread_spin",
+        [SFX_THREAD_CUT]     = "thread_cut",
     };
     return (id >= 0 && id < SFX_COUNT) ? NAMES[id] : "unknown";
 }

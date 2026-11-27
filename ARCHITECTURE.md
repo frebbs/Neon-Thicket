@@ -108,7 +108,8 @@ skips it). The wave's field is Glasswood's own (scatter, palette 0). When every 
 `score_wyrm_defeat`, then **PHASE_HARVEST_RUN**: a field of one-hit lumens above the root zone
 (`harvest_run_density`), `harvest_run_score` each, no Coils, for `harvest_run_time` or until none is left; then the
 field from before the run comes back (`World.run_saved`) and the next wave starts. The HUD shows the Wyrm's health in the top strip (in place of HI) and the
-run's count and clock. Music: `app_music_for_world` picks `MUSIC_GUARDIAN` (`assets/music/wyrm.ogg`) while
+run's count and clock. Adaptive music (as in Neon Bulwark): every track has a calm layer (a low-pass copy, `tools/make_calm.py`), blended by
+`world_music_intensity` (the Harvest Run 0.8). Music: `app_music_for_world` picks `MUSIC_GUARDIAN` (`assets/music/wyrm.ogg`) while
 `World.guardian` is set, the grove's track otherwise (the play and demo screens ask every tick).
 
 ## The Lantern Moth (`game/moth.c`, `game/world_creatures.c`)

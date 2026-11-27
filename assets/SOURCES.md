@@ -97,6 +97,11 @@ FLACs are in the git-ignored `review/decided/m1-music/`.
 | `menu.ogg` | thicket_menu | 104 | D minor | 41 | 73.8 s |
 | `wyrm.ogg` | thicket_wyrm_52 (candidate b of seeds 51/52/53, approved by the author 2026-11-27) | 140 | C minor | 52 | 54.9 s |
 
+**Calm layers** (`menu_calm.ogg`, `glasswood_calm.ogg`, `wyrm_calm.ogg`, 2026-11-27): the loop itself through a
+4th-order zero-phase Butterworth low-pass at 650 Hz, gain 0.85
+(`~/ai/ComfyUI/.venv/bin/python -I tools/make_calm.py assets/music/<name>.ogg assets/music/<name>_calm.ogg`). Plain
+DSP, no separation model (TECH_DEBT TD-003).
+
 Tags, game track:
 
 > dark hypnotic retro video game music with a modern twist: chiptune 8-bit square wave lead melody and winding minor-key arpeggios that coil and repeat over modern dark synthwave production, mysterious glowing alien forest, tense and pulsing, driving punchy electronic drums, deep pulsing sidechained bass, shimmering glassy analog synth pads, arcade shooter soundtrack, instrumental, seamless loop
@@ -119,3 +124,18 @@ Synthesised in code (`src/audio/sfx.c`), the synth ported from Neon Bulwark. The
 pop, head burst, split, Coil arriving, crystal chip / shatter / sprout, dash, lance ready, lance, lumen dimmed) were
 approved by the author on 2026-11-27 (`tools/sfx_dump.c` writes them as WAV files to listen to). The Lattice Wyrm
 and the Harvest Run have seven of their own and the Lantern Moth three, all approved by the author on 2026-11-27.
+
+## Candidates for the next creatures (2026-11-27, in `review/7-next-creatures/`, not in the game yet)
+
+Text-to-image in the `neon_thicket` project with the usual style prefix and sprite ending; seeds from the key.
+
+| Keys | Subject prompt |
+|---|---|
+| `sower_a/b/c` | a floating seed pod creature made of light, a round puffy body like a dandelion clock with a ring of soft glowing filaments, a cluster of small bright seeds nestled in its centre, gentle green and pale gold neon outlines |
+| `seed_a/b/c` | a single small glowing seed of light shaped like a teardrop with a tiny sprouting tip, bright lime green neon outline with a white glowing core |
+| `wisp_a/b/c` | a ghostly wisp spirit made of flickering light, a teardrop flame-like body with trailing ragged tendrils below and two small hollow eyes, sickly toxic green and dark violet neon outlines |
+| `weaver_a/b/c` | a spinning crystal spindle creature made of light, a slender double-pointed diamond body with four thin curved arms spiralling out and fine threads of light trailing from their tips, silver white and soft teal neon outlines |
+| `crystal_blight_c/d/e` | a small cluster of faceted crystal shards arranged like a compact star, rotten with blight: the shards blackened deep violet and cracked, toxic acid green light oozing from the cracks and the centre, a few drips of green rot |
+
+(`crystal_blight_a/b`, edits of `crystal_b` with Qwen-Image-Edit, kept the crystal's colours and were not used.)
+Their synth sounds are in `src/audio/sfx.c` (`SFX_SOWER_ARRIVE` .. `SFX_THREAD_CUT`), wired up as each creature is built.
