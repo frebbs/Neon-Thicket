@@ -5,7 +5,8 @@ command-line wrapper, not part of this repo) on a local ComfyUI. The seed is der
 re-running the same `artkit gen <project> <key> --prompt ...` reproduces the image. Full prompt + ComfyUI graph:
 `~/projects/<project>/out/<key>_<seed>.json`.
 
-**All picks below were viewed in the game and approved by the author**: made on 2026-11-27, by eye from contact sheets. Every
+**The picks below were made on 2026-11-27**, by eye from contact sheets, and approved by
+the author when they played them (M1-M3, merged 2026-11-27). Every
 candidate (a / b / c) is in the git-ignored `review/decided/m1-art/` for the author to confirm or change.
 
 ## Sprites (`assets/sprites/`)
@@ -43,7 +44,7 @@ bead with a faceted crystal head shaped like a downward-pointing shield or arrow
 eyes and small swept-back crystal horns; keep the same magenta neon line style, glow, framing and pure black
 background; a single object only, nothing attached behind it"`, then `process_sprite.py ... --size 192` (141 x 192).
 Candidates a, b, c are in `review/decided/coil-head/` (a: rounded with white eyes and curved horns; c: a scaled dragon head).
-APPROVED, picked while the author was at work on something else.
+Picked while the author was at work on something else; approved by the author in play (2026-11-27).
 
 **The Lattice Wyrm** (Glasswood's guardian; picked by the author 2026-11-27 from three heads, two plates and two
 cores): EDITS of `coil_segment_c` with Qwen-Image-Edit-2509, like the Coil head
@@ -58,7 +59,7 @@ instruction is in the JSON next to the image in `~/projects/neon_thicket/out/`).
 
 Processed with `process_sprite.py <edit.png> assets/sprites/<file> --size <size>`.
 
-**The Lantern Moth** (`moth.png`, APPROVED, candidate b; a and c in `review/5-lantern-moth/`): text-to-image,
+**The Lantern Moth** (`moth.png`, candidate b of a/b/c, approved by the author 2026-11-27): text-to-image,
 key `moth_b`, seed 1650528595547999142, subject prompt "a moth made of glowing light with its wings spread wide,
 two large rounded forewings and two smaller hindwings with delicate vein patterns, a round glowing lantern-like core
 in the middle of its slender body, two feathery antennae pointing up, pale violet and white neon outlines with a warm
@@ -94,7 +95,7 @@ FLACs are in the git-ignored `review/decided/m1-music/`.
 |---|---|---|---|---|---|
 | `glasswood.ogg` | thicket_glasswood | 126 | E minor | 42 | 61.0 s |
 | `menu.ogg` | thicket_menu | 104 | D minor | 41 | 73.8 s |
-| `wyrm.ogg` | thicket_wyrm_52 (candidate b of seeds 51/52/53) | 140 | C minor | 52 | 54.9 s |
+| `wyrm.ogg` | thicket_wyrm_52 (candidate b of seeds 51/52/53, approved by the author 2026-11-27) | 140 | C minor | 52 | 54.9 s |
 
 Tags, game track:
 
@@ -117,4 +118,4 @@ Vorbis q5): glasswood 30.5 s, menu 36.9 s, wyrm 27.4 s (`--bpm 140`). Source FLA
 Synthesised in code (`src/audio/sfx.c`), the synth ported from Neon Bulwark. The game's own twelve (shot, segment
 pop, head burst, split, Coil arriving, crystal chip / shatter / sprout, dash, lance ready, lance, lumen dimmed) were
 approved by the author on 2026-11-27 (`tools/sfx_dump.c` writes them as WAV files to listen to). The Lattice Wyrm
-and the Harvest Run have seven of their own (2026-11-27, heard and approved by the author: `review/4-wyrm-sounds/`).
+and the Harvest Run have seven of their own and the Lantern Moth three, all approved by the author on 2026-11-27.
