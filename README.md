@@ -9,8 +9,9 @@ The sister game to [Neon Bulwark](https://github.com/frebbs/Neon-Bulwark), built
 an AI coding agent working together.
 
 > **Status: the core loop plays.** Coils wind down through the crystals, split where you shoot them and leave
-> crystals behind; waves get longer and faster; lives, score, high-score tables and a first set of achievements
-> work, with first-pass sprites and music. The rest of "Planned features" is still to come;
+> crystals behind; crystals regrow, gold lumen crystals are harvested at the end of a wave and orange blooms burst
+> in chains; waves get longer and faster; lives, a combo, high-score tables, an attract mode and a first set of
+> achievements work, with first-pass sprites, sounds and music in 1080p and 4K. The rest of "Planned features" is still to come;
 > [DESIGN.md](DESIGN.md) has the details and milestones.
 
 ## Planned features

@@ -19,28 +19,48 @@
 #include "game/tuning.h"
 #include "render/neon.h"
 
-static const Color CRYSTAL_COLOR = { 0.3f, 0.9f, 1.0f, 1.0f };
-static const Color CRYSTAL_CORE  = { 0.7f, 0.6f, 1.0f, 1.0f };
 static const Color COIL_COLOR    = { 1.0f, 0.3f, 0.85f, 1.0f };
 static const Color HEAD_COLOR    = { 1.0f, 0.55f, 0.25f, 1.0f };
 static const Color PRUNER_COLOR  = { 0.3f, 0.95f, 1.0f, 1.0f };
 static const Color SHOT_COLOR    = { 0.8f, 1.0f, 1.0f, 1.0f };
 static const Color WHITE         = { 1.0f, 1.0f, 1.0f, 1.0f };
 
-/* A crystal dims as it loses hit points and flashes white when hit. */
+/* How each kind of crystal looks: its sprite, and its vector colours. */
+typedef struct CrystalLook {
+    ArtId art;
+    Color outer, inner;   /* the vector diamond and its core */
+    Color halo;           /* a soft glow under it (alpha 0 = none) */
+} CrystalLook;
+
+static const CrystalLook CRYSTAL_LOOKS[CELL_KIND_COUNT] = {
+    [CELL_CRYSTAL] = { ART_CRYSTAL,       { 0.3f, 0.9f, 1.0f, 1.0f },   { 0.7f, 0.6f, 1.0f, 1.0f },  { 0, 0, 0, 0 } },
+    [CELL_LUMEN]   = { ART_CRYSTAL_LUMEN, { 1.0f, 0.85f, 0.3f, 1.0f },  { 1.0f, 1.0f, 0.8f, 1.0f },  { 1.0f, 0.8f, 0.25f, 0.30f } },
+    [CELL_BLOOM]   = { ART_CRYSTAL_BLOOM, { 1.0f, 0.45f, 0.15f, 1.0f }, { 1.0f, 0.2f, 0.3f, 1.0f },  { 1.0f, 0.35f, 0.1f, 0.18f } },
+};
+
+/* A crystal dims and shrinks as it loses hit points and flashes white when
+ * hit. Lumen crystals glow with a slow pulse; blooms throb faster. */
 static void draw_crystals(const World *w, Renderer *r, const Art *art, float dim)
 {
-    const Texture *tex = art_get(art, ART_CRYSTAL);
     const float size = GRID_CELL * tune.crystal_draw_scale;
     const float full = (float)SDL_max(tune.crystal_hp, 1);
     for (int row = 0; row < GRID_ROWS; row++) {
         for (int col = 0; col < GRID_COLS; col++) {
-            if (w->grid.cells[row][col] != CELL_CRYSTAL) continue;
+            int kind = w->grid.cells[row][col];
+            if (kind == CELL_EMPTY) continue;
+            const CrystalLook *look = &CRYSTAL_LOOKS[kind];
+            const Texture *tex = art_get(art, look->art);
             Vec2 c = grid_cell_center(col, row);
             float health = (float)w->grid.hp[row][col] / full;                  /* 1 = fresh */
             float lit = (tune.crystal_dim_min + (1.0f - tune.crystal_dim_min) * health) * dim;
             float s = size * (tune.crystal_small_min + (1.0f - tune.crystal_small_min) * health);
             bool flash = w->grid.flash[row][col] > 0;
+            /* Each crystal pulses a little out of step with its neighbours
+             * (the cell's position sets its phase), so the field shimmers. */
+            float pulse = 0.5f + 0.5f * SDL_sinf(w->time * (kind == CELL_BLOOM ? tune.bloom_pulse_speed : tune.lumen_pulse_speed) + (float)(col * 7 + row * 13));
+            if (look->halo.a > 0.0f) {
+                renderer_glow(r, c, s * tune.crystal_halo_scale, color_with_alpha(look->halo, look->halo.a * (0.5f + 0.5f * pulse) * lit));
+            }
             if (tex != NULL) {
                 Color tint = flash ? color_scale(WHITE, tune.crystal_flash_bright) : color_scale(WHITE, lit);
                 renderer_sprite(r, tex, c, s, s * (float)tex->height / (float)tex->width, 0.0f, tint);
@@ -49,9 +69,8 @@ static void draw_crystals(const World *w, Renderer *r, const Art *art, float dim
                 float h = s * 0.5f, k = h * 0.45f;
                 const Vec2 outer[4] = { { 0, -h }, { h, 0 }, { 0, h }, { -h, 0 } };
                 const Vec2 inner[4] = { { 0, -k }, { k, 0 }, { 0, k }, { -k, 0 } };
-                Color col_o = flash ? WHITE : CRYSTAL_COLOR;
-                neon_poly(r, outer, 4, c, tune.vector_line_width, color_scale(col_o, lit));
-                neon_poly(r, inner, 4, c, tune.vector_line_width * 0.7f, color_scale(CRYSTAL_CORE, lit * 0.8f));
+                neon_poly(r, outer, 4, c, tune.vector_line_width, color_scale(flash ? WHITE : look->outer, lit));
+                neon_poly(r, inner, 4, c, tune.vector_line_width * 0.7f, color_scale(look->inner, lit * 0.8f));
             }
         }
     }

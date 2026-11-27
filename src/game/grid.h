@@ -28,7 +28,11 @@ enum { GRID_COLS = 48, GRID_ROWS = 27 };
 /* What a cell holds. M6 adds the other crystal types (lumen, bloom...). */
 typedef enum CellKind {
     CELL_EMPTY,
-    CELL_CRYSTAL,    /* blocks shots, Coils and the Pruner; takes tune.crystal_hp hits */
+    /* Everything below is a crystal: it blocks shots, Coils and the Pruner
+     * and takes tune.crystal_hp hits. The kinds differ in what ELSE they do. */
+    CELL_CRYSTAL,    /* plain */
+    CELL_LUMEN,      /* glows; each one still standing when a wave is cleared is HARVESTED for points */
+    CELL_BLOOM,      /* bursts when destroyed: damages the crystals around it and destroys nearby Coil segments */
     CELL_KIND_COUNT
 } CellKind;
 
@@ -62,8 +66,17 @@ int  grid_root_row(void);
 /* True if 'row' is inside the root zone. */
 bool grid_in_root_zone(int row);
 
-/* Puts a fresh crystal in the cell (does nothing outside the field). */
+/* Puts a fresh plain crystal in the cell (does nothing outside the field). */
 void grid_set_crystal(Grid *g, int col, int row);
+
+/* The same for any kind of crystal (CELL_CRYSTAL, CELL_LUMEN, CELL_BLOOM). */
+void grid_set(Grid *g, int col, int row, CellKind kind);
+
+/* True if (col, row) is on the field and holds a crystal of any kind. */
+bool grid_has_crystal(const Grid *g, int col, int row);
+
+/* How many cells of exactly 'kind' the field holds. */
+int  grid_count_kind(const Grid *g, CellKind kind);
 
 /* True if nothing can move into (col, row): a crystal, or outside the field. */
 bool grid_blocked(const Grid *g, int col, int row);
@@ -72,7 +85,7 @@ bool grid_blocked(const Grid *g, int col, int row);
  * (the cell is then empty). An empty cell: false, nothing happens. */
 bool grid_damage(Grid *g, int col, int row);
 
-/* How many crystals stand in rows row_from..row_to (inclusive). */
+/* How many crystals (of any kind) stand in rows row_from..row_to (inclusive). */
 int  grid_count_crystals(const Grid *g, int row_from, int row_to);
 
 /* Once per tick: runs down the hit flashes, and lets damaged crystals

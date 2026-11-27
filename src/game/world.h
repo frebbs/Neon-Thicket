@@ -74,6 +74,7 @@ typedef struct World {
     int        next_extra_life; /* the score that earns the next life */
     bool       wave_life_lost;  /* a life was lost this wave (the "flawless" flag) */
     int        wave_misses;     /* shots that hit nothing this wave (the "perfect" flag) */
+    int        harvest;         /* lumen crystals harvested when the last wave was cleared (for the HUD) */
     int        combo;           /* the multiplier for segment points: 1, or more after quick cuts */
     float      combo_time;      /* seconds left to shoot another segment before it drops back to 1 */
 

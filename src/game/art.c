@@ -11,6 +11,8 @@ static const char *const ART_PATHS[ART_COUNT] = {
     [ART_COIL_HEAD]    = "assets/sprites/coil_head.png",
     [ART_COIL_SEGMENT] = "assets/sprites/coil_segment.png",
     [ART_CRYSTAL]      = "assets/sprites/crystal.png",
+    [ART_CRYSTAL_LUMEN] = "assets/sprites/crystal_lumen.png",
+    [ART_CRYSTAL_BLOOM] = "assets/sprites/crystal_bloom.png",
     [ART_BG_GLASSWOOD] = "assets/backgrounds/glasswood.png",
 };
 

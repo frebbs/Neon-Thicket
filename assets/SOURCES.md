@@ -25,9 +25,11 @@ and every sprite prompt ends with:
 | `coil_head.png` | `coil_head_c` (cropped) | 2704144012767624608 | the head of a serpent made of light pointing straight down, a rounded crystalline arrowhead shape with two glowing eyes and two short curved horns, hot magenta neon outlines with orange highlights |
 | `coil_segment.png` | `coil_segment_c` | 7741575987675481478 | a single round bead of glowing crystal, a faceted orb with a bright outer ring and a small glowing core in the centre, hot magenta pink neon outlines |
 | `crystal.png` | `crystal_b` | 6710911578074023203 | a small cluster of faceted crystal shards arranged like a compact star, a larger central gem with smaller shards around it, cyan neon outlines with pale violet highlights |
+| `crystal_lumen.png` | `crystal_lumen_b` | 6739032693514059549 | a small cluster of faceted crystal shards arranged like a compact star with a large brightly glowing round core in the centre, warm golden yellow neon outlines with white highlights |
+| `crystal_bloom.png` | `crystal_bloom_a` | 4941230013155548919 | a small crystal flower bud, layered pointed crystal petals closed tightly around a glowing core like a spiky seed pod, hot orange and red neon outlines |
 
 **Processing:** `~/ai/ComfyUI/.venv/bin/python -I tools/process_sprite.py <generated.png> assets/sprites/<name>.png --size N`
-(alpha from brightness, trimmed, longest side N: pruner 256, coil_head 192, coil_segment 160, crystal 192).
+(alpha from brightness, trimmed, longest side N: pruner 256, coil_head 192, coil_segment 160, the three crystals 192).
 
 **The head:** all three `coil_head` candidates came out as a whole serpent (head, ribbed body, crystal tail), not a
 head. The head was cropped off candidate c and padded so the trim has room:

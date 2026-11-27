@@ -60,7 +60,12 @@ in M0). The root zone is the bottom `tune.root_zone_rows` rows (6). `grid_cell_a
 left of or above the field is outside, not cell 0.
 
 ## Crystals (`game/grid.c`)
-A cell is empty or a crystal with `tune.crystal_hp` (3) hit points. `grid_damage` takes one off and empties the cell
+A cell is empty or a crystal with `tune.crystal_hp` (3) hit points, of one of three kinds (`CellKind`): **plain**;
+**lumen** (glows; `world.c` counts the ones still standing when a wave is cleared and pays `score_lumen` each: the
+harvest; they stay for the next wave); **bloom** (when destroyed, `bloom_burst` in `world.c` gives every crystal
+around it one hit and destroys the Coil segments within `bloom_radius`, leaving no crystals; a bloom destroyed by
+that bursts too. The chain runs from a fixed work list, not recursion). The starting field is mostly plain
+(`field_lumen_chance`, `field_bloom_chance`); crystals left by shot segments and the Rootline's sprouts are plain. `grid_damage` takes one off and empties the cell
 at zero; `grid_blocked` is true for a crystal or anything outside the field (so the field's edges need no special
 case in the Coil rules). `flash` counts down a few ticks after a hit, for drawing only. **Regrowth** (the living
 thicket): `regrow` counts the ticks a damaged crystal has been left alone; every `tune.crystal_regrow_seconds` (9)

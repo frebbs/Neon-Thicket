@@ -36,6 +36,9 @@ typedef enum StatId {
     STAT_HEADS,            /* Coil heads shot */
     STAT_SPLITS,           /* Coils cut in two */
     STAT_CRYSTALS,         /* crystals destroyed */
+    STAT_BLOOMS,           /* bloom crystals burst */
+    STAT_HARVESTED,        /* lumen crystals harvested */
+    STAT_BEST_HARVEST,     /* the most harvested after one wave */
     STAT_COUNT
 } StatId;
 

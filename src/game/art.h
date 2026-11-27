@@ -26,6 +26,8 @@ typedef enum ArtId {
     ART_COIL_HEAD,
     ART_COIL_SEGMENT,
     ART_CRYSTAL,
+    ART_CRYSTAL_LUMEN,   /* the glowing kind that is harvested */
+    ART_CRYSTAL_BLOOM,   /* the kind that bursts */
     ART_BG_GLASSWOOD,    /* the first grove's backdrop (opaque, full screen) */
     /* Achievement icons (M11 art round), one per AchIcon, IN AchIcon ORDER:
      * the achievements screen finds one as ART_ICON_KILL + icon. No files

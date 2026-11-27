@@ -256,6 +256,7 @@ static void test_coil_kills_and_game_over(void)
 static void test_wave_clear_and_next(void)
 {
     to_playing(31);
+    grid_clear(&w.grid);   /* no lumen to harvest: this test is about the wave bonus alone */
     /* Shoot every segment (as the rules would), then the wave is cleared. */
     for (int i = 0; i < COIL_SEG_MAX; i++) coil_shoot(&w.coils, i);
     fake_input(&in, false, 0.0f);
@@ -269,6 +270,58 @@ static void test_wave_clear_and_next(void)
     CHECK(world_wave_coils(999) == tune.coil_count_max);
     CHECK(world_wave_coil_length(2) == tune.coil_length_base + tune.coil_length_per_wave);
     CHECK(world_wave_coil_length(999) == tune.coil_length_max);
+}
+
+/* A bloom bursts when destroyed: the crystals around it take a hit, a
+ * bloom beside it bursts too (a chain), and Coil segments close by go. */
+static void test_bloom_chain(void)
+{
+    to_playing(41);
+    grid_clear(&w.grid);
+    int col, row;
+    grid_cell_at(w.pruner.pos, &col, &row);
+    int br = row - 6;
+    grid_set(&w.grid, col, br, CELL_BLOOM);
+    grid_set(&w.grid, col + 1, br, CELL_BLOOM);      /* a neighbour bloom: it will chain */
+    grid_set(&w.grid, col + 2, br, CELL_CRYSTAL);    /* next to the SECOND bloom only */
+    grid_set(&w.grid, col + 4, br, CELL_CRYSTAL);    /* out of reach */
+    w.grid.hp[br][col] = 1;                          /* one shot destroys the first bloom */
+    w.grid.hp[br][col + 1] = 1;                      /* ...and its burst destroys the second */
+    /* Park the Coil's head right above the first bloom. */
+    int before = coil_segments_alive(&w.coils);
+    CoilSegment *h = &w.coils.segs[w.coils.coils[0].first];
+    h->col = h->prev_col = col;
+    h->row = h->prev_row = br - 1;
+    w.coils.steps_per_second = 0.0f;
+    int bursts = 0;
+    for (int t = 0; t < 40 && bursts == 0; t++) {
+        fake_input(&in, true, 0.0f);
+        world_update(&w, &in, GAME_TICK_DT);
+        for (int i = 0; i < w.events.count; i++) bursts += w.events.items[i].type == EVT_BLOOM_BURST;
+    }
+    CHECK(bursts == 2);                                             /* both blooms went, in one tick */
+    CHECK(w.grid.cells[br][col] == CELL_EMPTY && w.grid.cells[br][col + 1] == CELL_EMPTY);
+    CHECK(w.grid.hp[br][col + 2] == tune.crystal_hp - 1);           /* chipped by the second burst */
+    CHECK(w.grid.hp[br][col + 4] == tune.crystal_hp);               /* untouched */
+    CHECK(coil_segments_alive(&w.coils) == before - 1);             /* the head was caught in it */
+    CHECK(!grid_has_crystal(&w.grid, col, br - 1));                 /* and a burst segment leaves no crystal */
+}
+
+/* Lumen crystals still standing when a wave is cleared are harvested. */
+static void test_harvest(void)
+{
+    to_playing(51);
+    grid_clear(&w.grid);
+    grid_set(&w.grid, 3, 5, CELL_LUMEN);
+    grid_set(&w.grid, 9, 8, CELL_LUMEN);
+    grid_set(&w.grid, 12, 8, CELL_CRYSTAL);          /* plain ones aren't harvested */
+    for (int i = 0; i < COIL_SEG_MAX; i++) coil_shoot(&w.coils, i);
+    int score = w.score;
+    fake_input(&in, false, 0.0f);
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(w.phase == PHASE_WAVE_CLEAR && saw_event(&w, EVT_HARVEST, 2) && w.harvest == 2);
+    CHECK(w.score == score + tune.wave_clear_bonus + 2 * tune.score_lumen);
+    CHECK(grid_count_kind(&w.grid, CELL_LUMEN) == 2);                /* they stay for the next wave */
 }
 
 /* The same seed and inputs always play the same game. */
@@ -304,6 +357,8 @@ int main(void)
     test_pruner_stays_in_root_zone();
     test_coil_kills_and_game_over();
     test_wave_clear_and_next();
+    test_bloom_chain();
+    test_harvest();
     test_determinism();
     return test_finish();
 }

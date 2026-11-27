@@ -68,6 +68,8 @@ static const char *const EVENT_NAMES[EVT_COUNT] = {
     [EVT_CRYSTAL_HIT]   = "crystal_hit",
     [EVT_CRYSTAL_BROKEN] = "crystal_broken",
     [EVT_CRYSTAL_SPROUTED] = "crystal_sprouted",
+    [EVT_BLOOM_BURST]   = "bloom_burst",
+    [EVT_HARVEST]       = "harvest",
 };
 
 const char *event_type_name(EventType type)

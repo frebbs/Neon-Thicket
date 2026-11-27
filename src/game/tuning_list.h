@@ -608,6 +608,12 @@ TF(field_density, 0.0f, 0.6f,
    "chance that a cell above the root zone starts with a crystal")
 TF(field_density_root, 0.0f, 0.6f,
    "the same inside the root zone")
+TF(field_lumen_chance, 0.0f, 1.0f,
+   "share of the starting crystals that are lumen (harvested for points when a wave is cleared)")
+TF(field_bloom_chance, 0.0f, 1.0f,
+   "share of the starting crystals that are blooms (they burst when destroyed)")
+TF(bloom_radius, 0.0f, 400.0f,
+   "a bloom's burst destroys Coil segments this close to its centre, units (62 = the eight cells around it)")
 TI(crystal_flash_ticks, 0, 60,
    "ticks a crystal flashes after a hit")
 TF(crystal_flash_bright, 0.0f, 8.0f,
@@ -618,6 +624,12 @@ TF(crystal_dim_min, 0.0f, 1.0f,
    "brightness of a crystal on its last hit point (x a fresh one)")
 TF(crystal_small_min, 0.1f, 1.0f,
    "size of a crystal on its last hit point (x a fresh one)")
+TF(crystal_halo_scale, 0.0f, 4.0f,
+   "size of the glow under lumen and bloom crystals, x the crystal")
+TF(lumen_pulse_speed, 0.0f, 30.0f,
+   "how fast lumen crystals pulse, radians per second")
+TF(bloom_pulse_speed, 0.0f, 30.0f,
+   "how fast bloom crystals throb, radians per second")
 TF(vector_line_width, 0.5f, 20.0f,
    "line width of the vector shapes (GRAPHICS = VECTORS), units")
 TF(background_brightness, 0.0f, 2.0f,
@@ -629,6 +641,8 @@ TI(score_segment, 0, 100000,
    "points for a body segment")
 TI(score_crystal, 0, 100000,
    "points for destroying a crystal")
+TI(score_lumen, 0, 100000,
+   "points for each lumen crystal harvested when a wave is cleared")
 TF(combo_window, 0.0f, 10.0f,
    "seconds after shooting a segment in which the next one raises the combo")
 TI(combo_max, 1, 99,
@@ -663,6 +677,8 @@ TF(trauma_segment, 0.0f, 1.0f,
    "shake from shooting a body segment")
 TF(trauma_head, 0.0f, 1.0f,
    "shake from shooting a head")
+TF(trauma_bloom, 0.0f, 1.0f,
+   "shake from a bloom bursting")
 TF(trauma_death, 0.0f, 1.0f,
    "shake when the Pruner is destroyed")
 TI(hitstop_head, 0, 30,

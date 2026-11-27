@@ -17,6 +17,7 @@
 /* Effect colours (art direction: colours stay in code). */
 static const Color COIL_SPARK    = { 1.0f, 0.3f, 0.85f, 1.0f };
 static const Color CRYSTAL_SPARK = { 0.3f, 0.9f, 1.0f, 1.0f };
+static const Color BLOOM_SPARK   = { 1.0f, 0.5f, 0.15f, 1.0f };
 
 /* Adds an event to this tick's queue, with the snapshot every event carries
  * (wave, lives, score...), so a listener never has to look back into the World. */
@@ -140,7 +141,12 @@ static void grow_field(World *w)
     for (int row = tune.coil_entry_row + 1; row < GRID_ROWS - 1; row++) {
         float density = grid_in_root_zone(row) ? tune.field_density_root : tune.field_density;
         for (int col = 0; col < GRID_COLS; col++) {
-            if (rng_float01(&w->rng) < density) grid_set_crystal(&w->grid, col, row);
+            if (rng_float01(&w->rng) >= density) continue;
+            /* Most are plain; some glow (lumen), a few are blooms. One roll
+             * decides: 0..lumen = lumen, the next slice = bloom, the rest plain. */
+            float kind = rng_float01(&w->rng);
+            grid_set(&w->grid, col, row, kind < tune.field_lumen_chance ? CELL_LUMEN
+                                       : kind < tune.field_lumen_chance + tune.field_bloom_chance ? CELL_BLOOM : CELL_CRYSTAL);
         }
     }
 }
@@ -182,32 +188,80 @@ static void grow_crystal_at(World *w, int col, int row)
     grid_set_crystal(&w->grid, col, row);
 }
 
+/* Destroys Coil segment 'seg': effects, events, combo and points. A segment
+ * that was SHOT leaves a crystal behind; one caught in a bloom's burst
+ * doesn't (the burst would only fill the lane it just cleared). */
+static void destroy_segment(World *w, int seg, bool leave_crystal)
+{
+    CoilHit hit = coil_shoot(&w->coils, seg);
+    if (!hit.hit) return;
+    if (leave_crystal) grow_crystal_at(w, hit.col, hit.row);
+    particles_explosion(&w->particles, hit.pos, COIL_SPARK);
+    add_trauma(w, hit.head ? tune.trauma_head : tune.trauma_segment);
+    if (hit.head) w->hitstop = tune.hitstop_head;   /* a beat of stillness: the hit lands harder */
+    emit(w, EVT_SEGMENT_SHOT, hit.head ? 1 : 0, hit.pos.x);
+    if (hit.split) emit(w, EVT_COIL_SPLIT, 0, hit.pos.x);
+    combo_hit(w, hit.pos.x);
+    add_score(w, (hit.head ? tune.score_head : tune.score_segment) * w->combo, hit.pos.x);
+}
+
+/* A bloom at (col, row) has just been destroyed: it bursts. Every crystal
+ * around it takes one hit, and every Coil segment within tune.bloom_radius
+ * is destroyed. A neighbouring bloom destroyed by that bursts too, and so
+ * on: a CHAIN. The blooms still to burst wait in a small fixed list (a
+ * "work list") instead of the function calling itself, so a long chain
+ * can't run the stack out. */
+static void bloom_burst(World *w, int col, int row)
+{
+    enum { PENDING_MAX = 64 };
+    struct { int col, row; } pending[PENDING_MAX];
+    int count = 0;
+    pending[count].col = col;
+    pending[count++].row = row;
+    while (count > 0) {
+        count--;
+        int bc = pending[count].col, br = pending[count].row;
+        Vec2 at = grid_cell_center(bc, br);
+        particles_explosion(&w->particles, at, BLOOM_SPARK);
+        add_trauma(w, tune.trauma_bloom);
+        emit(w, EVT_BLOOM_BURST, 0, at.x);
+        for (int r = br - 1; r <= br + 1; r++) {
+            for (int c = bc - 1; c <= bc + 1; c++) {
+                if ((r == br && c == bc) || !grid_has_crystal(&w->grid, c, r)) continue;
+                bool bloom = w->grid.cells[r][c] == CELL_BLOOM;
+                if (!grid_damage(&w->grid, c, r)) continue;
+                emit(w, EVT_CRYSTAL_BROKEN, 0, grid_cell_center(c, r).x);
+                if (bloom && count < PENDING_MAX) {
+                    pending[count].col = c;
+                    pending[count++].row = r;
+                }
+            }
+        }
+        int seg;
+        while ((seg = coil_segment_at(&w->coils, at, tune.bloom_radius)) >= 0) destroy_segment(w, seg, false);
+    }
+}
+
 /* What a shot at point 'p' hits, if anything: a Coil segment first, then a
  * crystal. Returns true if the shot is used up. */
 static bool shot_hits(World *w, Vec2 p)
 {
     int seg = coil_segment_at(&w->coils, p, tune.coil_hit_radius);
     if (seg >= 0) {
-        CoilHit hit = coil_shoot(&w->coils, seg);
-        grow_crystal_at(w, hit.col, hit.row);
-        particles_explosion(&w->particles, hit.pos, COIL_SPARK);
-        add_trauma(w, hit.head ? tune.trauma_head : tune.trauma_segment);
-        if (hit.head) w->hitstop = tune.hitstop_head;   /* a beat of stillness: the hit lands harder */
-        emit(w, EVT_SEGMENT_SHOT, hit.head ? 1 : 0, hit.pos.x);
-        if (hit.split) emit(w, EVT_COIL_SPLIT, 0, hit.pos.x);
-        combo_hit(w, hit.pos.x);
-        add_score(w, (hit.head ? tune.score_head : tune.score_segment) * w->combo, hit.pos.x);
+        destroy_segment(w, seg, true);
         return true;
     }
     int col, row;
-    if (grid_cell_at(p, &col, &row) && w->grid.cells[row][col] == CELL_CRYSTAL) {
+    if (grid_cell_at(p, &col, &row) && grid_has_crystal(&w->grid, col, row)) {
         Vec2 at = grid_cell_center(col, row);
+        bool bloom = w->grid.cells[row][col] == CELL_BLOOM;
         if (grid_damage(&w->grid, col, row)) {
-            particles_debris(&w->particles, at, CRYSTAL_SPARK, 6);
+            particles_debris(&w->particles, at, bloom ? BLOOM_SPARK : CRYSTAL_SPARK, 6);
             emit(w, EVT_CRYSTAL_BROKEN, 0, at.x);
             add_score(w, tune.score_crystal, at.x);
+            if (bloom) bloom_burst(w, col, row);
         } else {
-            particles_sparks(&w->particles, vec2(p.x, at.y + GRID_CELL * 0.4f), CRYSTAL_SPARK, 4, 1.0f);
+            particles_sparks(&w->particles, vec2(p.x, at.y + GRID_CELL * 0.4f), bloom ? BLOOM_SPARK : CRYSTAL_SPARK, 4, 1.0f);
             emit(w, EVT_CRYSTAL_HIT, 0, at.x);
         }
         return true;
@@ -343,6 +397,13 @@ static void update_playing(World *w, const Input *in, float dt)
     if (p->alive && w->spawn_next >= w->spawn_count && coil_segments_alive(&w->coils) == 0) {
         emit(w, EVT_WAVE_CLEARED, 0, (float)GAME_WIDTH * 0.5f);
         add_score(w, tune.wave_clear_bonus * w->wave, (float)GAME_WIDTH * 0.5f);
+        /* The HARVEST: every lumen crystal still standing pays out (they
+         * stay: protect them and they pay again next wave). */
+        w->harvest = grid_count_kind(&w->grid, CELL_LUMEN);
+        if (w->harvest > 0) {
+            emit(w, EVT_HARVEST, w->harvest, (float)GAME_WIDTH * 0.5f);
+            add_score(w, tune.score_lumen * w->harvest, (float)GAME_WIDTH * 0.5f);
+        }
         set_phase(w, PHASE_WAVE_CLEAR);
     }
 }

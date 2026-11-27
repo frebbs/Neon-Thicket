@@ -29,8 +29,27 @@ void grid_clear(Grid *g)
 
 void grid_set_crystal(Grid *g, int col, int row)
 {
-    if (!grid_in_bounds(col, row)) return;
-    g->cells[row][col] = CELL_CRYSTAL;
+    grid_set(g, col, row, CELL_CRYSTAL);
+}
+
+bool grid_has_crystal(const Grid *g, int col, int row)
+{
+    return grid_in_bounds(col, row) && g->cells[row][col] != CELL_EMPTY;
+}
+
+int grid_count_kind(const Grid *g, CellKind kind)
+{
+    int n = 0;
+    for (int row = 0; row < GRID_ROWS; row++) {
+        for (int col = 0; col < GRID_COLS; col++) n += g->cells[row][col] == kind;
+    }
+    return n;
+}
+
+void grid_set(Grid *g, int col, int row, CellKind kind)
+{
+    if (!grid_in_bounds(col, row) || kind <= CELL_EMPTY || kind >= CELL_KIND_COUNT) return;
+    g->cells[row][col] = (Uint8)kind;
     g->hp[row][col]    = (Uint8)SDL_clamp(tune.crystal_hp, 1, 255);
     g->flash[row][col] = 0;
     g->regrow[row][col] = 0;
@@ -43,7 +62,7 @@ bool grid_blocked(const Grid *g, int col, int row)
 
 bool grid_damage(Grid *g, int col, int row)
 {
-    if (!grid_in_bounds(col, row) || g->cells[row][col] != CELL_CRYSTAL) return false;
+    if (!grid_has_crystal(g, col, row)) return false;
     g->flash[row][col] = (Uint8)SDL_clamp(tune.crystal_flash_ticks, 0, 255);
     g->regrow[row][col] = 0;   /* hit again: its regrowth starts over */
     if (g->hp[row][col] > 1) {
@@ -59,7 +78,7 @@ int grid_count_crystals(const Grid *g, int row_from, int row_to)
 {
     int n = 0;
     for (int row = SDL_max(row_from, 0); row <= SDL_min(row_to, GRID_ROWS - 1); row++) {
-        for (int col = 0; col < GRID_COLS; col++) n += g->cells[row][col] == CELL_CRYSTAL;
+        for (int col = 0; col < GRID_COLS; col++) n += g->cells[row][col] != CELL_EMPTY;
     }
     return n;
 }
@@ -72,7 +91,7 @@ void grid_update(Grid *g)
         for (int col = 0; col < GRID_COLS; col++) {
             if (g->flash[row][col] > 0) g->flash[row][col]--;
             /* A damaged crystal left alone grows back, one hit point at a time. */
-            if (g->cells[row][col] != CELL_CRYSTAL || g->hp[row][col] >= tune.crystal_hp || regrow_ticks <= 0) continue;
+            if (g->cells[row][col] == CELL_EMPTY || g->hp[row][col] >= tune.crystal_hp || regrow_ticks <= 0) continue;
             if (++g->regrow[row][col] >= regrow_ticks) {
                 g->regrow[row][col] = 0;
                 g->hp[row][col]++;
