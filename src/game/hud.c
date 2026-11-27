@@ -37,6 +37,13 @@ static void draw_top_strip(const World *w, Renderer *r)
     snprintf(text, sizeof text, "WAVE %d   LIVES %d", w->wave, w->lives);
     font_draw_text(r, text, vec2((float)GAME_WIDTH - m, y), size, FONT_ALIGN_RIGHT, HUD_COLOR);
 
+    if (w->combo > 1) {   /* the combo, beside the score, with a bar running down its time */
+        snprintf(text, sizeof text, "X%d", w->combo);
+        float x = m + font_text_width("0000000", size) + size;
+        font_draw_text(r, text, vec2(x, y), size, FONT_ALIGN_LEFT, TITLE_COLOR);
+        float bar = font_text_width(text, size) * SDL_max(0.0f, w->combo_time / SDL_max(tune.combo_window, 0.01f));
+        renderer_rect(r, vec2(x + bar * 0.5f, y + size * 1.25f), bar, 3.0f, TITLE_COLOR);
+    }
     if (w->cheated && !w->demo) {   /* Neon Bulwark's rule: a cheated run says so */
         font_draw_text(r, "DEV", vec2(m, y + size * 1.6f), size * 0.7f, FONT_ALIGN_LEFT, (Color){ 1.0f, 0.55f, 0.1f, 1.0f });
     }
@@ -46,13 +53,28 @@ void hud_draw(const World *w, Renderer *r)
 {
     draw_top_strip(w, r);
     const float cx = (float)GAME_WIDTH * 0.5f, cy = (float)GAME_HEIGHT * 0.5f;
-    char text[32];
+    char text[48];
     if (w->phase == PHASE_WAVE_INTRO) {
         snprintf(text, sizeof text, "WAVE %d", w->wave);
         font_draw_text(r, text, vec2(cx, cy - tune.hud_message_size), tune.hud_message_size, FONT_ALIGN_CENTER, TITLE_COLOR);
         font_draw_text(r, "GET READY", vec2(cx, cy + tune.hud_message_size * 0.4f), tune.hud_message_size * 0.5f,
                        FONT_ALIGN_CENTER, HUD_COLOR);
+        if (w->wave == 1 && !w->demo) {   /* a first-game reminder (HOW TO PLAY comes back in M7) */
+            font_draw_text(r, "ARROWS: MOVE   HOLD SPACE: FIRE   ESC: PAUSE", vec2(cx, cy + tune.hud_message_size * 1.3f),
+                           tune.hud_hint_size, FONT_ALIGN_CENTER, HUD_DIM);
+        }
+    } else if (w->phase == PHASE_WAVE_CLEAR) {
+        font_draw_text(r, "WAVE CLEARED", vec2(cx, cy - tune.hud_message_size * 0.5f), tune.hud_message_size * 0.7f, FONT_ALIGN_CENTER, HUD_COLOR);
+        if (w->harvest > 0) {
+            snprintf(text, sizeof text, "HARVEST %d X %d", w->harvest, tune.score_lumen);
+            font_draw_text(r, text, vec2(cx, cy + tune.hud_message_size * 0.5f), tune.hud_message_size * 0.4f, FONT_ALIGN_CENTER,
+                           (Color){ 1.0f, 0.85f, 0.3f, 1.0f });
+        }
     } else if (w->phase == PHASE_GAME_OVER) {
         font_draw_text(r, "GAME OVER", vec2(cx, cy - tune.hud_message_size * 0.5f), tune.hud_message_size, FONT_ALIGN_CENTER, TITLE_COLOR);
+        if (w->phase_time >= tune.game_over_input_delay) {
+            font_draw_text(r, "FIRE: PLAY AGAIN   ESC: TITLE", vec2(cx, cy + tune.hud_message_size * 0.9f), tune.hud_message_size * 0.35f,
+                           FONT_ALIGN_CENTER, HUD_DIM);
+        }
     }
 }

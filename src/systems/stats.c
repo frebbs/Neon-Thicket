@@ -32,6 +32,13 @@ static const StatInfo STAT_INFO[STAT_COUNT] = {
     [STAT_DEATHS]         = { "deaths",         "LIVES LOST",        STAT_ADD },
     [STAT_BEST_COMBO]     = { "best_combo",     "BEST COMBO",        STAT_BEST },
     [STAT_EXTRA_LIVES]    = { "extra_lives",    "EXTRA LIVES EARNED", STAT_ADD },
+    [STAT_SEGMENTS]       = { "segments",       "SEGMENTS SHOT",     STAT_ADD },
+    [STAT_HEADS]          = { "heads",          "HEADS TAKEN",       STAT_ADD },
+    [STAT_SPLITS]         = { "splits",         "COILS CUT",         STAT_ADD },
+    [STAT_CRYSTALS]       = { "crystals",       "CRYSTALS BROKEN",   STAT_ADD },
+    [STAT_BLOOMS]         = { "blooms",         "BLOOMS BURST",      STAT_ADD },
+    [STAT_HARVESTED]      = { "harvested",      "LUMEN HARVESTED",   STAT_ADD },
+    [STAT_BEST_HARVEST]   = { "best_harvest",   "BEST HARVEST",      STAT_BEST },
 };
 
 void stats_init(Stats *s)
@@ -68,6 +75,11 @@ void stats_on_event(Stats *s, const GameEvent *e)
     case EVT_PLAYER_HIT:        bump(s, STAT_DEATHS, 1); break;
     case EVT_COMBO_CHANGED:     bump(s, STAT_BEST_COMBO, e->value); break;
     case EVT_EXTRA_LIFE:        bump(s, STAT_EXTRA_LIVES, 1); break;
+    case EVT_SEGMENT_SHOT:      bump(s, STAT_SEGMENTS, 1); if (e->value == 1) bump(s, STAT_HEADS, 1); break;
+    case EVT_COIL_SPLIT:        bump(s, STAT_SPLITS, 1); break;
+    case EVT_CRYSTAL_BROKEN:    bump(s, STAT_CRYSTALS, 1); break;
+    case EVT_BLOOM_BURST:       bump(s, STAT_BLOOMS, 1); break;
+    case EVT_HARVEST:           bump(s, STAT_HARVESTED, e->value); bump(s, STAT_BEST_HARVEST, e->value); break;
     default: break;
     }
 }

@@ -12,6 +12,7 @@
 #include "audio/sound_events.h"
 #include "core/config.h"
 #include "core/events.h"
+#include "game/demo_bot.h"
 #include "game/world.h"
 #include "systems/achievements.h"
 #include "systems/stats.h"
@@ -78,7 +79,7 @@ static void test_sound_mapping(void)
     float vol, pan;
     GameEvent e = ev(EVT_SHOT_FIRED);
     e.x = 0.0f;
-    CHECK(sound_for_event(&e, &id, &vol, &pan) && id == SFX_PLAYER_SHOT && pan == -1.0f);
+    CHECK(sound_for_event(&e, &id, &vol, &pan) && id == SFX_PRUNER_SHOT && pan == -1.0f);
     e = ev(EVT_SHOT_FIRED);
     CHECK(sound_for_event(&e, &id, &vol, &pan) && pan == 0.0f);
     e = ev(EVT_PLAYER_HIT);
@@ -87,6 +88,10 @@ static void test_sound_mapping(void)
     CHECK(sound_for_event(&e, &id, &vol, &pan) && id == SFX_WAVE_START);
     e = ev(EVT_SCORE_CHANGED);
     CHECK(!sound_for_event(&e, &id, &vol, &pan));   /* silent */
+    e = ev(EVT_SEGMENT_SHOT);
+    CHECK(sound_for_event(&e, &id, &vol, &pan) && id == SFX_SEGMENT_POP);
+    e.value = 1;                                   /* a head has its own sound */
+    CHECK(sound_for_event(&e, &id, &vol, &pan) && id == SFX_HEAD_BURST);
     e = ev(EVT_COMBO_CHANGED);
     e.value = 1;
     CHECK(!sound_for_event(&e, &id, &vol, &pan));   /* a broken chain is silent */
@@ -251,7 +256,7 @@ static void test_real_data_file(void)
     }
     Achievements a;
     CHECK(achievements_load_defs(&a, path));
-    CHECK(a.count == 1);   /* M0's starter; the real set is designed in M11 */
+    CHECK(a.count == 11);   /* the first set (M1-M3); the full set is designed in M11 */
     for (int i = 0; i < a.count; i++) {
         CHECK(a.defs[i].desc[0] != '\0');
         CHECK(a.defs[i].icon >= 0 && a.defs[i].icon < ACH_ICON_COUNT);
@@ -267,6 +272,20 @@ static void test_real_data_file(void)
     start.cheated = false;
     achievements_listener(&a, &start);
     CHECK(a.unlocked[first]);
+    /* The value filter: only a HEAD (value 1) counts for HEAD HUNTER. */
+    int hunter = achievements_find(&a, "head_hunter");
+    CHECK(hunter >= 0);
+    if (hunter >= 0) {
+        GameEvent shot = ev(EVT_SEGMENT_SHOT);
+        achievements_on_event(&a, &shot);            /* a body segment */
+        CHECK(a.progress[hunter] == 0);
+        shot.value = 1;
+        achievements_on_event(&a, &shot);
+        CHECK(a.progress[hunter] == 1);
+        CHECK(a.unlocked[achievements_find(&a, "first_cut")]);
+    }
+    CHECK(a.defs[achievements_find(&a, "untouched")].icon == ACH_ICON_SKILL);
+    CHECK(a.defs[achievements_find(&a, "thicket_warden")].icon == ACH_ICON_HARD);
 }
 
 /* A headless game with the real definitions, dispatched through a real
@@ -292,14 +311,16 @@ static void test_bot_session(void)
     event_bus_dispatch(&bus, &w.events);
 
     int popped = 0;
-    for (int t = 0; t < GAME_TICK_RATE * 10; t++) {
-        fake_input(&in, (t % 12) < 2, ((t / 150) % 2 == 0) ? 1.0f : -1.0f);
+    for (int t = 0; t < GAME_TICK_RATE * 90; t++) {
+        demo_bot_input(&w, &in, (Uint64)t);   /* the scripted player: it does cut Coils */
         world_update(&w, &in, GAME_TICK_DT);
         event_bus_dispatch(&bus, &w.events);
         while (achievements_pop_unlocked(&a) >= 0) popped++;
     }
     CHECK(a.unlocked[achievements_find(&a, "into_the_thicket")]);
+    CHECK(a.unlocked[achievements_find(&a, "first_cut")]);
     CHECK(popped == achievements_unlocked_count(&a));
+    CHECK(!a.unlocked[achievements_find(&a, "thicket_warden")]);   /* this was Normal */
 }
 
 /* M10 lifetime stats: counting, bests, cheats ignored, time, text, file. */

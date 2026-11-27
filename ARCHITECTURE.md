@@ -1,7 +1,7 @@
 # Architecture (as built)
 
 This document describes the code **as it currently exists**. For plans and future features see [DESIGN.md](DESIGN.md).
-Last updated: M0 (project setup and engine port), 2026-11-27.
+Last updated: the core loop (M1 to M3, with first art and music), 2026-11-27, on `feature/m1-core-loop`.
 
 The engine (core, render, audio, input, ui, systems, most of states, tools) is copied from Neon Bulwark
 (TECH_DEBT TD-001) and works as described in Neon Bulwark's ARCHITECTURE.md; this file records what is different
@@ -18,7 +18,7 @@ src/
     math.h, rng.h/.c        Vec2 helpers; PCG32 seeded RNG (state owned by the caller)
     app.h/.c                window, GPU device, main loop (fixed timestep); services for the states
                             (settings, saving, starting a game, scores, events, music, UI sounds);
-                            Debug-only NEON_SCENE=play opens straight into a game
+                            Debug-only NEON_SCENE=play opens straight into a game, =bot lets the scripted player play
     events.h/.c             event bus: GameEvent (type + value + x + game snapshot), per-tick EventQueue (1024),
                             EventBus (up to 8 listeners); M0's event list is the session events only
     paths.h/.c              asset_path: "<executable folder>/<relative>" for every loader
@@ -30,17 +30,21 @@ src/
   systems/                  kvfile (key = value files, atomic writes), save (settings + bindings), scores (top-10
                             tables), achievements (data-driven, event listener), stats (lifetime, event listener)
   states/                   state stack: title, launch (mode + difficulty), play, pause, settings, access(ibility),
-                            controls, achievements, hiscores, name_entry
+                            controls, achievements, hiscores, name_entry, demo (attract mode: the bot plays)
   game/
     tuning.h/.c, tuning_list.h   every number (see Tuning below)
     difficulty.h/.c         DifficultyProfile (lives, respawn time, score x, wave curve), wave_pressure()
     mode.h/.c               Classic / Endless / Daily and their names
-    grid.h/.c               NEW: the 48 x 27 cell grid, cell <-> point, the root zone, drawing the lattice
-    world.h/.c              NEW: one play session: phases (intro, playing, game over), score, lives, cheats, events
-    hud.h/.c                NEW: the top HUD strip and the phase messages
-    backdrop.h/.c           NEW: drifting light motes behind the menus and the field (stateless, from the clock)
-    art.h/.c                NEW (small): the texture table; M0 only makes the soft dot in code
-    particle.h/.c           particle pool (ported, not used until M4)
+    grid.h/.c               the 48 x 27 cell grid: crystals (kind, hit points, hit flash), cell <-> point, the root zone
+    coil.h/.c               the Coils: one segment array, Coils as slices of it, stepping, following, splitting
+    pruner.h/.c             the player's craft (movement in the root zone, sliding along crystals) and its shot pool
+    world.h/.c              one play session: the rules (phases, waves, shots, hits, the Rootline, lives, score, events)
+    world_draw.c            drawing a World: backdrop, grid, crystals, Coils, Pruner, particles (sprites or vectors)
+    hud.h/.c                the top HUD strip and the phase messages
+    demo_bot.h/.c           a scripted player (replay tool, tests, Debug NEON_SCENE=bot; the attract mode later)
+    backdrop.h/.c           drifting light motes behind the menus and the field (stateless, from the clock)
+    art.h/.c                the texture table: four sprites, Glasswood's backdrop, the soft dot made in code
+    particle.h/.c           particle pool (ported): explosions, sparks, debris, muzzle flash
 ~~~
 
 ## Main loop (`core/app.c`)
@@ -55,19 +59,71 @@ assert keeps `GRID_COLS * 40 == GAME_WIDTH` and `GRID_ROWS * 40 == GAME_HEIGHT`.
 in M0). The root zone is the bottom `tune.root_zone_rows` rows (6). `grid_cell_at` uses `floorf`, so a point just
 left of or above the field is outside, not cell 0.
 
-## Game rules (`game/world.c`)
-`World` is plain data, embedded in `App`, with no owned pointers: Grid, RNG and EventQueue are all inside it.
-`world_start` zeroes it, applies the `GameSetup` (mode, difficulty, seed, cheats, demo, speed) and emits
-`EVT_GAME_STARTED` and `EVT_WAVE_STARTED`. `world_update` clears the event queue, then advances the phase:
-WAVE_INTRO (`tune.wave_intro_time`) -> PLAYING. Nothing plays yet: the Pruner comes in M1, the Coils in M2.
-A run is **marked** (never enters the tables, achievements ignore it) if a dev cheat was used, if it's the demo,
-or if it was ever slowed by the game speed setting (`world_hiscore_counts`).
+## Crystals (`game/grid.c`)
+A cell is empty or a crystal with `tune.crystal_hp` (3) hit points, of one of three kinds (`CellKind`): **plain**;
+**lumen** (glows; `world.c` counts the ones still standing when a wave is cleared and pays `score_lumen` each: the
+harvest; they stay for the next wave); **bloom** (when destroyed, `bloom_burst` in `world.c` gives every crystal
+around it one hit and destroys the Coil segments within `bloom_radius`, leaving no crystals; a bloom destroyed by
+that bursts too. The chain runs from a fixed work list, not recursion). The starting field is mostly plain
+(`field_lumen_chance`, `field_bloom_chance`); crystals left by shot segments and the Rootline's sprouts are plain. `grid_damage` takes one off and empties the cell
+at zero; `grid_blocked` is true for a crystal or anything outside the field (so the field's edges need no special
+case in the Coil rules). `flash` counts down a few ticks after a hit, for drawing only. **Regrowth** (the living
+thicket): `regrow` counts the ticks a damaged crystal has been left alone; every `tune.crystal_regrow_seconds` (9)
+it gets a hit point back, up to full, and a new hit starts the count again.
 
-## Drawing
-`world_draw`: backdrop (motes at `tune.backdrop_field_strength`), the grid (faint lattice, root-zone wash, breathing
-root line; the field fades up during the intro), then the HUD (score, hi-score, wave and lives on a translucent strip
-along the top; WAVE n / GET READY and GAME OVER in the middle). Menus draw `backdrop_draw` at full strength.
-Colours are Glasswood's (cyan, magenta, violet) and live in code (TD-002: art stays in code).
+## Coils (`game/coil.c`)
+- **One array, slices, no copies.** Every segment of a wave is in `CoilField.segs` (256). A `Coil` is `first` +
+  `count` into it; `segs[first]` is its head. `coil_shoot(index)` shortens the Coil to the slice before the hole and
+  makes a new Coil of the slice after it: its first segment becomes a head. Nothing moves in memory.
+- **Stepping.** All Coils share one clock (`progress` 0..1 at `steps_per_second`). On a step, from the tail forwards,
+  each segment takes over the cell and directions of the one in front; then the head moves by the rule: sideways
+  (`dir_x`) if that cell isn't blocked, otherwise one row on (`dir_y`) and `dir_x` flips. At the bottom row `dir_y`
+  turns to up; at the top of the root zone back to down, so a Coil that reached the root zone never leaves it. A head
+  still outside the field (entering) just keeps coming.
+- **Because each segment carries its own `dir_x` / `dir_y`** (copied down the chain as it follows), any segment can
+  become a head after a cut and carry on the way it was going.
+- **Drawing** interpolates each segment between `prev` cell and current cell by `progress` (plus the part of a tick
+  since the last update), so cell-based rules look smooth.
+
+## The Pruner (`game/pruner.c`)
+Moves by `move_x` / `move_y` (diagonals normalised) at `tune.pruner_speed`, one axis at a time: a move that would end
+inside a crystal is undone on that axis only, so it slides along crystals. Kept inside the root zone. Its collision
+square (30) is smaller than a cell, so it fits one-cell gaps. Shots are a pool of 8; `tune.pruner_shots` (1) may
+fly at once, and FIRE held sends the next as soon as one is allowed.
+
+## Game rules (`game/world.c`)
+`World` is plain data, embedded in `App`, with no owned pointers. `world_start` copies the setup, grows the field
+(random crystals from the row under the Coils' entry row down, thinner in the root zone), places the Pruner and
+starts wave 1. Every tick, in this order:
+1. hit-stop: after a head is shot the whole World holds still for `hitstop_head` ticks (3) and nothing else runs;
+   otherwise hit flashes, regrowth and particles tick, screen-shake trauma decays, the combo window runs down;
+2. by phase: **WAVE_INTRO** (the Pruner can already move and shoot crystals) -> **PLAYING** -> **WAVE_CLEAR** (a
+   short pause) -> the next wave's intro; **GAME_OVER** waits for FIRE (after a delay) and starts again with the
+   same setup and the next seed;
+3. in PLAYING: the wave's scheduled Coils enter (`WaveSpawn`: a long one first, half-length ones every
+   `coil_spawn_gap` seconds from alternating sides); the Pruner moves and fires; shots move and are tested twice a
+   tick (half way and at the end) against segments, then crystals; Coils step; each head that turned at the bottom
+   row makes the **Rootline** sprout a crystal in the root zone (away from the Pruner, up to `rootline_max`); a
+   segment within `pruner_hit_radius` of a vulnerable Pruner destroys it; a dead Pruner respawns (invulnerable, at
+   bottom centre, its cell and neighbours cleared) and the surviving Coils **go back to the top** (`regroup_coils`: the Coil field is emptied and the wave's schedule rewritten, the survivors joined into Coils no longer than the wave's first, then the Coils still to come), or the game ends; no segments and no Coils still to come = wave cleared.
+A shot segment leaves a crystal in its cell (unless something is there or the Pruner stands on it). Score: head 300,
+segment 20 (both times the **combo**: each segment shot within `combo_window` of the last raises it by one, up to
+`combo_max`; it drops to 1 when the window runs out or a life is lost), crystal 5, wave bonus 100 x wave, all times
+the difficulty's multiplier; an extra life every 30,000.
+Later waves: Coils one segment longer each wave (10 to 18), one more half-length Coil every two waves (up to 5),
+faster along `wave_pressure`, times `difficulty_coil_speed`.
+A run is **marked** (never enters the tables, achievements ignore it) if a dev cheat was used, if it's a bot / demo
+game, or if it was ever slowed by the game speed setting (`world_hiscore_counts`).
+
+## Drawing (`game/world_draw.c`)
+Glasswood's backdrop (dimmed to `background_brightness`), the motes, then (shaken by the trauma offset) the grid's
+lattice and root line, crystals (dimmer and smaller as they lose hit points, white for a few ticks when hit), Coils
+(tail first; a light pulse runs down the body; body beads turn slowly), shots, the Pruner (leaning into its
+movement, blinking while invulnerable; steady with Reduce Flashing), particles; then the HUD, never shaken.
+Each thing is a sprite if `art_get` returns one, else a vector shape (GRAPHICS = VECTORS, or a missing file): same
+rules, same positions. **1080p / 4K:** `art_set_hires` (called every frame from `app_render`, a no-op unless the
+answer changed) loads `backgrounds/4k/glasswood.jpg` when the scene is drawn wider than 1920 (RENDER = NATIVE on a
+big screen) and the 1080p PNG otherwise; the sprites are one size, big enough for 4K (a cell is 80 px there). Colours live in code (TD-002).
 
 ## Memory & ownership
 - No malloc in the game loop. The only allocations are at start-up (textures, music, the dot's pixels) and in file
@@ -89,10 +145,13 @@ backdrop and HUD (M0)").
 
 ## Testing
 `ctest --test-dir build`: `world` (session start, phases, cheats, speed, demo, auto-fire, the difficulty curve),
-`grid` (field size, cell lookup, root zone, clear), `audio` (mixer, synth, adaptive blend), `systems` (save file,
+`grid` (field size, cell lookup, root zone, clear), `coils` (entering, following, turning at crystals and edges,
+staying in the root zone, splitting, pool limits; then through the World: a shot cutting a Coil, chipping a crystal,
+the Pruner confined and blocked, death / respawn / game over / play again, wave clear, determinism), `audio` (mixer, synth, adaptive blend), `systems` (save file,
 menus, bindings, score tables, tuning table), `achievements` (bus, sounds, definitions, unlocking, progress files,
 stats), `tuning_bake_rejects` (a broken tuning file stops the build), `sizes` (800 lines a file, 80 a function).
-`neon_replay` prints a fingerprint of scripted games for refactors (trivial until M1 adds rules).
+`neon_replay` plays 13 games with the scripted bot and prints a fingerprint of each (events and final state), for
+refactors.
 
 ## Build
 CMake + Ninja, `neon_core` static library shared by `neon_thicket` and the tests. Debug: ASan + UBSan, GPU debug

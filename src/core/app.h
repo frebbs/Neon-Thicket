@@ -19,6 +19,7 @@
 #include "game/world.h"
 #include "game/art.h"
 #include "game/backdrop.h"   /* the menus' moving backdrop */
+#include "game/demo_bot.h"
 #include "systems/save.h"
 #include "states/state.h"
 #include "ui/menu.h"
@@ -119,6 +120,10 @@ void app_start_game(App *app);
 /* The track a game in this state should play (boss and bonus music join
  * it with the bosses, M8). */
 MusicId app_music_for_world(const World *w);
+
+/* Starts a demo game (attract mode) in app->world for the scripted player:
+ * Classic on Normal, the next of a few fixed seeds, nothing saved. */
+void app_start_demo(App *app);
 
 /* Writes the score tables, achievement progress and stats if they changed.
  * Cheap and safe to call every tick: it only writes files when something

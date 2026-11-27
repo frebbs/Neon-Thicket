@@ -531,3 +531,157 @@ TF(hud_margin, 0.0f, 400.0f,
    "HUD text distance from the screen edges, units")
 TF(hud_message_size, 4.0f, 200.0f,
    "size of WAVE n / GAME OVER, units")
+TF(hud_hint_size, 4.0f, 100.0f,
+   "size of the controls hint under wave 1's GET READY, units")
+TSECTION("Neon Thicket: the Pruner and its shots")
+TF(pruner_speed, 0.0f, 3000.0f,
+   "the Pruner's top speed, units per second")
+TF(pruner_size, 8.0f, 80.0f,
+   "the Pruner's collision square against crystals, units (under a cell, so it fits one-cell gaps)")
+TF(pruner_edge_margin, 0.0f, 200.0f,
+   "how close the Pruner's centre may get to the left, right and bottom edges, units (its drawn half-size, so it stays on screen)")
+TF(pruner_hit_radius, 1.0f, 80.0f,
+   "a Coil segment whose centre is this close to the Pruner destroys it, units")
+TF(pruner_fire_cooldown, 0.0f, 2.0f,
+   "least seconds between two shots")
+TI(pruner_shots, 1, 8,
+   "shots that may be in flight at once (1 = a close hit fires faster)")
+TF(shot_speed, 100.0f, 2390.0f,
+   "shot speed, units per second (below 2400: a shot must not cross a whole cell in one tick)")
+TF(pruner_dead_time, 0.0f, 6.0f,
+   "seconds between the Pruner blowing up and the next one (or game over)")
+TF(pruner_tilt_rate, 0.0f, 60.0f,
+   "how quickly the Pruner leans into a turn, per second")
+TF(pruner_tilt_angle, 0.0f, 1.5f,
+   "how far it leans at full sideways speed, radians")
+TF(pruner_draw_scale, 0.2f, 6.0f,
+   "the Pruner's drawn height, x its collision size")
+TF(pruner_blink_period, 0.02f, 2.0f,
+   "seconds per blink while invulnerable after a respawn")
+TF(shot_length, 1.0f, 200.0f,
+   "drawn length of a shot, units")
+TF(shot_width, 0.5f, 30.0f,
+   "drawn width of a shot, units")
+TF(shot_brightness, 0.0f, 8.0f,
+   "shot brightness (x the neon colour)")
+TSECTION("Neon Thicket: Coils")
+TF(coil_speed, 0.5f, 59.0f,
+   "Coil speed on wave 1 (Normal), cells per second")
+TF(coil_speed_gain, 0.0f, 4.0f,
+   "how much faster Coils get along the wave curve (0.9 = +90% at full pressure)")
+TFA(difficulty_coil_speed, 4, 0.1f, 4.0f,
+    "x Coil speed", "easy normal hard insane")
+TI(coil_length_base, 1, 60,
+   "segments of wave 1's Coil")
+TI(coil_length_per_wave, 0, 10,
+   "segments added to the first Coil each wave")
+TI(coil_length_max, 1, 120,
+   "longest first Coil")
+TI(coil_waves_per_extra, 1, 50,
+   "one more (half-length) Coil every this many waves")
+TI(coil_count_max, 1, 8,
+   "most Coils a wave brings")
+TI(coil_entry_row, 1, 20,
+   "the row Coils enter on (0 is the top; the HUD covers rows 0 and 1); the field starts with no crystals on or above it")
+TF(coil_spawn_gap, 0.0f, 60.0f,
+   "seconds between the Coils of a wave entering")
+TF(coil_hit_radius, 1.0f, 80.0f,
+   "a shot this close to a segment centre hits it, units")
+TI(rootline_max, 0, 288,
+   "the Rootline stops sprouting when the root zone holds this many crystals")
+TF(coil_draw_scale, 0.2f, 4.0f,
+   "drawn size of a segment, x the cell")
+TF(coil_head_scale, 0.2f, 4.0f,
+   "drawn size of a head, x a segment")
+TF(coil_pulse_amp, 0.0f, 1.0f,
+   "how much the light pulse running down a Coil brightens it")
+TF(coil_pulse_speed, 0.0f, 40.0f,
+   "speed of that pulse, radians per second")
+TF(coil_spin_speed, -20.0f, 20.0f,
+   "how fast body segments turn, radians per second")
+TSECTION("Neon Thicket: crystals and the field")
+TI(crystal_hp, 1, 20,
+   "hits a fresh crystal takes")
+TF(crystal_regrow_seconds, 0.0f, 1000.0f,
+   "a damaged crystal left alone this long regrows one hit point (the living thicket; 0 = never)")
+TF(field_density, 0.0f, 0.6f,
+   "chance that a cell above the root zone starts with a crystal")
+TF(field_density_root, 0.0f, 0.6f,
+   "the same inside the root zone")
+TF(field_lumen_chance, 0.0f, 1.0f,
+   "share of the starting crystals that are lumen (harvested for points when a wave is cleared)")
+TF(field_bloom_chance, 0.0f, 1.0f,
+   "share of the starting crystals that are blooms (they burst when destroyed)")
+TF(bloom_radius, 0.0f, 400.0f,
+   "a bloom's burst destroys Coil segments this close to its centre, units (62 = the eight cells around it)")
+TI(crystal_flash_ticks, 0, 60,
+   "ticks a crystal flashes after a hit")
+TF(crystal_flash_bright, 0.0f, 8.0f,
+   "brightness of that flash")
+TF(crystal_draw_scale, 0.2f, 3.0f,
+   "drawn size of a fresh crystal, x the cell")
+TF(crystal_dim_min, 0.0f, 1.0f,
+   "brightness of a crystal on its last hit point (x a fresh one)")
+TF(crystal_small_min, 0.1f, 1.0f,
+   "size of a crystal on its last hit point (x a fresh one)")
+TF(crystal_halo_scale, 0.0f, 4.0f,
+   "size of the glow under lumen and bloom crystals, x the crystal")
+TF(lumen_pulse_speed, 0.0f, 30.0f,
+   "how fast lumen crystals pulse, radians per second")
+TF(bloom_pulse_speed, 0.0f, 30.0f,
+   "how fast bloom crystals throb, radians per second")
+TF(vector_line_width, 0.5f, 20.0f,
+   "line width of the vector shapes (GRAPHICS = VECTORS), units")
+TF(background_brightness, 0.0f, 2.0f,
+   "the grove backdrop's brightness behind the field")
+TSECTION("Neon Thicket: scoring, lives and feel")
+TI(score_head, 0, 100000,
+   "points for a Coil head")
+TI(score_segment, 0, 100000,
+   "points for a body segment")
+TI(score_crystal, 0, 100000,
+   "points for destroying a crystal")
+TI(score_lumen, 0, 100000,
+   "points for each lumen crystal harvested when a wave is cleared")
+TF(combo_window, 0.0f, 10.0f,
+   "seconds after shooting a segment in which the next one raises the combo")
+TI(combo_max, 1, 99,
+   "highest combo multiplier (segment and head points are multiplied by it)")
+TI(wave_clear_bonus, 0, 100000,
+   "points for clearing a wave, times the wave number")
+TI(extra_life_every, 0, 10000000,
+   "an extra life every this many points (0 = never)")
+TI(lives_max, 1, 99,
+   "most lives that can be held")
+TF(wave_clear_time, 0.0f, 10.0f,
+   "seconds of WAVE CLEARED before the next wave")
+TF(game_over_input_delay, 0.0f, 10.0f,
+   "seconds of GAME OVER before FIRE plays again")
+TF(demo_label_y, 0.0f, 400.0f,
+   "the middle of the DEMO line, units from the top (the empty row between the HUD and the Coils' entry row)")
+TF(demo_gap, 0.0f, 300.0f,
+   "gap between DEMO and PRESS ANY KEY, units")
+TF(demo_hint_size, 8.0f, 80.0f,
+   "text size of the PRESS ANY KEY hint, units")
+TF(demo_label_size, 8.0f, 100.0f,
+   "text size of the DEMO label, units")
+TF(demo_game_over, 0.0f, 12.0f,
+   "seconds of GAME OVER shown before the demo leaves")
+TF(demo_seconds, 0.0f, 600.0f,
+   "longest a demo runs before going back to the title")
+TF(title_idle_seconds, 0.0f, 600.0f,
+   "seconds idle on the title before the demo starts")
+TF(trauma_decay, 0.0f, 10.0f,
+   "how fast screen shake (trauma) fades, per second")
+TF(trauma_segment, 0.0f, 1.0f,
+   "shake from shooting a body segment")
+TF(trauma_head, 0.0f, 1.0f,
+   "shake from shooting a head")
+TF(trauma_bloom, 0.0f, 1.0f,
+   "shake from a bloom bursting")
+TF(trauma_death, 0.0f, 1.0f,
+   "shake when the Pruner is destroyed")
+TI(hitstop_head, 0, 30,
+   "ticks the game freezes when a Coil head is shot (3 = 1/20 s; 0 = none)")
+TF(shake_max, 0.0f, 100.0f,
+   "the furthest full shake moves the screen, units")

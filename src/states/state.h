@@ -37,6 +37,7 @@ typedef enum StateId {
     STATE_ACHIEVEMENTS,
     STATE_CONTROLS,       /* M10: key rebinding (from settings) */
     STATE_ACCESS,         /* M10: accessibility options (from settings) */
+    STATE_DEMO,           /* attract mode: the scripted player plays (from an idle title) */
     STATE_LAUNCH,         /* choose mode and difficulty (from PLAY on the title) */
     STATE_NAME_ENTRY,     /* M13: type initials for a new high score (over the game-over screen) */
     STATE_HISCORES,       /* M13: the top-10 tables (from the title, or after the name entry) */
@@ -69,6 +70,7 @@ extern const StateDef STATE_DEF_ACHIEVEMENTS;
 extern const StateDef STATE_DEF_CONTROLS;
 extern const StateDef STATE_DEF_ACCESS;
 extern const StateDef STATE_DEF_LAUNCH;
+extern const StateDef STATE_DEF_DEMO;
 extern const StateDef STATE_DEF_NAME_ENTRY;
 extern const StateDef STATE_DEF_HISCORES;
 

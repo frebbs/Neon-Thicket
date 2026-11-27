@@ -280,6 +280,66 @@ static const SfxDef SFX_DEFS[SFX_COUNT] = {
         { .wave = WAVE_SQUARE, .freq_start = 140, .freq_end = 130, .duration = 0.12f,
           .attack = 0.003f, .decay_power = 0.8f, .volume = 0.14f, .duty = 0.5f,
           .filter_start = 0.3f, .filter_end = 0.3f } } },
+    /* ---- Neon Thicket's own sounds ---------------------------------------- */
+    /* The shot: a triangle dropping fast (soft and glassy) with a quiet
+     * square under it for a little bite. Heard constantly, so kept short. */
+    [SFX_PRUNER_SHOT] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 2100, .freq_end = 700, .duration = 0.09f,
+          .attack = 0.001f, .decay_power = 1.6f, .volume = 0.30f,
+          .filter_start = 1.0f, .filter_end = 0.6f },
+        { .wave = WAVE_SQUARE, .freq_start = 1050, .freq_end = 350, .duration = 0.06f,
+          .attack = 0.001f, .decay_power = 2.0f, .volume = 0.08f, .duty = 0.25f,
+          .filter_start = 0.5f, .filter_end = 0.3f } } },
+    /* A bead popping: a sine chirping UP an octave, plus a tick of noise. */
+    [SFX_SEGMENT_POP] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 740, .freq_end = 1480, .duration = 0.11f,
+          .attack = 0.001f, .decay_power = 1.4f, .volume = 0.34f,
+          .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_NOISE, .freq_start = 6000, .freq_end = 2500, .duration = 0.05f,
+          .attack = 0.001f, .decay_power = 2.0f, .volume = 0.12f,
+          .filter_start = 0.7f, .filter_end = 0.4f } } },
+    /* A head: a deep thump, and four glass notes falling away over it. */
+    [SFX_HEAD_BURST] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 200, .freq_end = 50, .duration = 0.42f,
+          .attack = 0.002f, .decay_power = 1.3f, .volume = 0.5f,
+          .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 1568, .freq_end = 1568, .duration = 0.36f,
+          .attack = 0.001f, .decay_power = 0.9f, .volume = 0.22f,
+          .filter_start = 1.0f, .filter_end = 0.7f, .steps = 4, .step_ratio = 0.75f } } },
+    /* A cut: two quick bright notes, a fifth apart. */
+    [SFX_COIL_SPLIT] = { .layer_count = 1, .layers = {
+        { .wave = WAVE_SQUARE, .freq_start = 784, .freq_end = 784, .duration = 0.11f,
+          .attack = 0.001f, .decay_power = 1.0f, .volume = 0.14f, .duty = 0.25f,
+          .filter_start = 0.6f, .filter_end = 0.5f, .steps = 2, .step_ratio = 1.5f } } },
+    /* A Coil arriving: a low filtered saw sliding up, swelling in, over a sine an octave below. */
+    [SFX_COIL_ENTER] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_SAW, .freq_start = 73, .freq_end = 110, .duration = 0.9f,
+          .attack = 0.2f, .decay_power = 0.8f, .volume = 0.2f,
+          .filter_start = 0.12f, .filter_end = 0.3f },
+        { .wave = WAVE_SINE, .freq_start = 55, .freq_end = 82, .duration = 0.9f,
+          .attack = 0.2f, .decay_power = 0.8f, .volume = 0.25f,
+          .filter_start = 1.0f, .filter_end = 1.0f } } },
+    /* A chip: a very short high sine (a glass "tink") with a breath of hiss. Quiet: it happens a lot. */
+    [SFX_CRYSTAL_CHIP] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 2637, .freq_end = 2637, .duration = 0.08f,
+          .attack = 0.001f, .decay_power = 2.2f, .volume = 0.2f,
+          .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_NOISE, .freq_start = 9000, .freq_end = 6000, .duration = 0.03f,
+          .attack = 0.001f, .decay_power = 2.0f, .volume = 0.06f,
+          .filter_start = 0.8f, .filter_end = 0.6f } } },
+    /* A crystal breaking: three falling glass notes in a hiss that closes. */
+    [SFX_CRYSTAL_SHATTER] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 3136, .freq_end = 3136, .duration = 0.26f,
+          .attack = 0.001f, .decay_power = 1.1f, .volume = 0.2f,
+          .filter_start = 1.0f, .filter_end = 1.0f, .steps = 3, .step_ratio = 0.84f },
+        { .wave = WAVE_NOISE, .freq_start = 9000, .freq_end = 1500, .duration = 0.3f,
+          .attack = 0.001f, .decay_power = 1.5f, .volume = 0.16f,
+          .filter_start = 0.8f, .filter_end = 0.2f } } },
+    /* A crystal growing: three soft notes climbing. */
+    [SFX_CRYSTAL_SPROUT] = { .layer_count = 1, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 392, .freq_end = 392, .duration = 0.24f,
+          .attack = 0.004f, .decay_power = 0.8f, .volume = 0.18f,
+          .filter_start = 1.0f, .filter_end = 0.8f, .steps = 3, .step_ratio = 1.26f } } },
 };
 
 /* A tiny "xorshift" random number generator for the noise waveform. A fixed
@@ -424,6 +484,14 @@ const char *sfx_name(SfxId id)
         [SFX_CARRIER]        = "carrier",
         [SFX_TELEPORT]       = "teleport",
         [SFX_KAMIKAZE]       = "kamikaze",
+        [SFX_PRUNER_SHOT]    = "pruner_shot",
+        [SFX_SEGMENT_POP]    = "segment_pop",
+        [SFX_HEAD_BURST]     = "head_burst",
+        [SFX_COIL_SPLIT]     = "coil_split",
+        [SFX_COIL_ENTER]     = "coil_enter",
+        [SFX_CRYSTAL_CHIP]   = "crystal_chip",
+        [SFX_CRYSTAL_SHATTER] = "crystal_shatter",
+        [SFX_CRYSTAL_SPROUT] = "crystal_sprout",
     };
     return (id >= 0 && id < SFX_COUNT) ? NAMES[id] : "unknown";
 }

@@ -263,12 +263,12 @@ every file starts with a comment block; files at most 800 lines, functions at mo
 | # | Milestone | Outcome |
 |---|---|---|
 | 0 ✅ | **Project setup and engine port** BUILT 2026-11-27, waiting for approval | git and GitLab, CMake, warnings, sanitizers, `tidy`, `sizes`, `tuning.cfg` baker, the Neon Bulwark engine copied and renamed, a window that shows an empty neon grid with bloom, menus working. |
-| 1 | **Grid and Pruner** | The cell grid, a static field of plain crystals, the Pruner moving in the root zone, the shot, crystals taking damage. Vector shapes. |
-| 2 | **Coils** | Coil movement and turning, splitting into crystals, path-following segments, root-zone behaviour, Rootline. Tests for every movement rule. |
-| 3 | **Core loop** | Lives, score, wave clear, harvest, game over, restart, high score. Playable end to end. Replay fingerprint from here on. |
-| 4 | **Juice** | Hit-stop, shake, particles, split and harvest effects, first synth SFX, charge lance and slip dash. |
-| 5 | **Assets pass 1** | First generated sprites (Pruner, Coil, crystals), Glasswood backdrop, first music loop, sprites / vectors switch, the 1080p / 4K art variants and the 1080P / 4K render setting. |
-| 6 | **The living thicket** | Regrowth, lumen, bloom, mirror and thorn crystals, blight. |
+| 1 ✅ | **Grid and Pruner** BUILT 2026-11-27 (waiting for a playtest) | The cell grid, a static field of plain crystals, the Pruner moving in the root zone, the shot, crystals taking damage. Vector shapes. |
+| 2 ✅ | **Coils** BUILT 2026-11-27 (waiting for a playtest) | Coil movement and turning, splitting into crystals, path-following segments, root-zone behaviour, Rootline. Tests for every movement rule. |
+| 3 ✅ | **Core loop** BUILT 2026-11-27 (waiting for a playtest) | Lives, score, wave clear, harvest, game over, restart, high score. Playable end to end. Replay fingerprint from here on. |
+| 4 (part) | **Juice** particles, screen shake and reviewed synth sounds are in; hit-stop, the charge lance and the slip dash are not | Hit-stop, shake, particles, split and harvest effects, first synth SFX, charge lance and slip dash. |
+| 5 (part) | **Assets pass 1** reviewed sprites (Pruner, Coil head and segment, crystal), Glasswood backdrop in 1080p and 4K, menu and game music, sprites / vectors switch are in (reviewed by the author); the atlas is not |
+| 6 (part) | **The living thicket** regrowth, lumen crystals with the harvest, and bloom crystals with chain bursts are in (all groves share one field mix for now); mirror and thorn crystals and blight are not | Regrowth, lumen, bloom, mirror and thorn crystals, blight. |
 | 7 | **Creatures** | Lantern Moth, Sower, Blight Wisp, Weaver, Coil variants, ships and unlocks. |
 | 8 | **Guardians and rewards** | Five bosses, Harvest Run bonus stage, power-ups, specials, upgrades, Elites. |
 | 9 | **Groves and the video pipeline** | Five groves with palettes, backdrops and music; video loops tried for the title, grove intros and boss entrances (`video_to_atlas.py`), kept only where they earn their memory. |
@@ -294,6 +294,8 @@ every file starts with a comment block; files at most 800 lines, functions at mo
 - Play area: **full width**, 48 x 27 cells of 40 px, HUD as an overlay (2026-11-27).
 - Lives: **fixed lives** per difficulty, as in Neon Bulwark, no continues (2026-11-27). More modes
   (with their own rules) come later as the game grows.
+- After a death the surviving **Coils go back to the top** (2026-11-27): the pieces join up and
+  re-enter at the entry row, the crystals stay, the Pruner reappears at bottom centre.
 - Video model: **Wan 2.2 TI2V-5B** (2026-11-27). Apache 2.0, already installed, runs in ComfyUI's own
   nodes; text-to-video and image-to-video (motion from an approved sprite). A test clip of the
   thicket at 832 x 480, 49 frames, took 60 s and was on style (neon facets on black, slow drift).

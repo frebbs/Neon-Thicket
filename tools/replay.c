@@ -19,6 +19,7 @@
 #include <string.h>
 #include <SDL3/SDL.h>
 #include "core/config.h"
+#include "game/demo_bot.h"
 #include "game/world.h"
 
 /* FNV-1a, a tiny well-known hash: feed it bytes, it mixes them in. */
@@ -46,15 +47,6 @@ static Uint64 hash_event(Uint64 h, const GameEvent *e)
     return hash_int(h, e->score);
 }
 
-/* The scripted player: sweeps left and right, taps fire, sometimes holds it. */
-static void script_input(Input *in, int tick)
-{
-    for (int a = 0; a < ACTION_COUNT; a++) in->was_down[a] = in->down[a];
-    in->down[ACTION_FIRE] = (tick % 13) < 3 || (tick / 600) % 3 == 2;
-    for (int a = 0; a < ACTION_COUNT; a++) in->pressed[a] = in->down[a] && !in->was_down[a];
-    in->move_x = ((tick / 97) % 2 == 0) ? 1.0f : -1.0f;
-}
-
 static void play(Uint64 seed, Difficulty d, GameMode mode, int seconds)
 {
     static World w;   /* static: the World is ~30 KB */
@@ -65,8 +57,8 @@ static void play(Uint64 seed, Difficulty d, GameMode mode, int seconds)
     Input in;
     memset(&in, 0, sizeof in);
     int events = w.events.count;
-    for (int t = 0; t < seconds * GAME_TICK_RATE; t++) {
-        script_input(&in, t);
+    for (int t = 0; t < seconds * GAME_TICK_RATE && w.phase != PHASE_GAME_OVER; t++) {
+        demo_bot_input(&w, &in, (Uint64)t);
         world_update(&w, &in, GAME_TICK_DT);
         for (int i = 0; i < w.events.count; i++) h = hash_event(h, &w.events.items[i]);
         events += w.events.count;
@@ -76,9 +68,9 @@ static void play(Uint64 seed, Difficulty d, GameMode mode, int seconds)
     h = hash_int(h, w.score);
     h = hash_int(h, w.lives);
     h = hash_bytes(h, w.grid.cells, sizeof w.grid.cells);
-    printf("seed %-6llu %-7s %-8s wave %3d score %8d lives %2d events %6d hash %016llx\n",
+    printf("seed %-6llu %-7s %-8s wave %3d score %8d lives %2d %s events %6d hash %016llx\n",
            (unsigned long long)seed, difficulty_profile(d)->name, game_mode_name(mode),
-           w.wave, w.score, w.lives, events, (unsigned long long)h);
+           w.wave, w.score, w.lives, w.phase == PHASE_GAME_OVER ? "OVER" : "    ", events, (unsigned long long)h);
 }
 
 int main(void)
@@ -86,7 +78,7 @@ int main(void)
     static const Uint64 SEEDS[] = { 1, 2027, 31337 };
     for (size_t s = 0; s < sizeof SEEDS / sizeof SEEDS[0]; s++) {
         for (int d = 0; d < DIFFICULTY_COUNT; d++) {
-            play(SEEDS[s], (Difficulty)d, MODE_CLASSIC, 120);
+            play(SEEDS[s], (Difficulty)d, MODE_CLASSIC, 240);
         }
     }
     play(99, DIFFICULTY_NORMAL, MODE_ENDLESS, 300);

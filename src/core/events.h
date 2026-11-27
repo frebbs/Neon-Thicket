@@ -38,8 +38,17 @@ typedef enum EventType {
     EVT_EXTRA_LIFE,      /* a life was gained */
     EVT_SCORE_CHANGED,   /* value = points just added ('score' is the new total) */
     EVT_GAME_OVER,       /* 'score' and 'wave' are the final ones */
-    /* New events are added here as each milestone builds its rules (Coils in
-     * M2, crystals in M1/M6, creatures in M7...), each with a name in
+    /* Coils and crystals (M1-M3). */
+    EVT_COIL_ENTERED,    /* a Coil came onto the field; value = its length */
+    EVT_SEGMENT_SHOT,    /* a Coil segment was shot; value = 1 for a head, 0 for a body segment */
+    EVT_COIL_SPLIT,      /* that shot cut a Coil in two */
+    EVT_CRYSTAL_HIT,     /* a shot chipped a crystal */
+    EVT_CRYSTAL_BROKEN,  /* a shot destroyed a crystal */
+    EVT_CRYSTAL_SPROUTED, /* the Rootline grew a crystal in the root zone */
+    EVT_BLOOM_BURST,     /* a bloom crystal burst (one event per bloom of a chain) */
+    EVT_HARVEST,         /* a wave was cleared with lumen crystals standing; value = how many */
+    /* New events are added here as each milestone builds its rules
+     * (crystal types in M6, creatures in M7...), each with a name in
      * events.c, a sound row in audio/sound_events.c if it makes one, and
      * (if it should count) a stat in systems/stats.c. */
     EVT_COUNT

@@ -5,9 +5,9 @@
  * Shown at start-up and after leaving a game. It plays the menu music and
  * shows the saved hi-score for the last chosen mode and difficulty.
  * The title only has the big choices; PLAY opens the launch screen
- * (states/launch.c), where mode and difficulty are picked. HOW TO PLAY
- * (M7, once there is something to explain) and the attract-mode demo
- * (M13) come back later.
+ * (states/launch.c), where mode and difficulty are picked. Left alone for
+ * tune.title_idle_seconds it starts the attract-mode demo (states/demo.c).
+ * HOW TO PLAY comes back in M7, once there is more to explain.
  * ============================================================================= */
 
 #include "states/state.h"
@@ -35,6 +35,7 @@ static void title_enter(App *app)
     /* Only the first time (start-up): coming back from a game the logo is
      * simply lit (the old flicker on every return was jarring). */
     if (title_shown_at < 0.0f) title_shown_at = app->ui_time;
+    app->screens.title.idle = 0.0f;
     /* Keep the previous selection (a Menu starts zeroed = START). */
     menu_init(&app->screens.title.menu, ITEM_COUNT, SDL_min(app->screens.title.menu.selected, ITEM_COUNT - 1));
     app->screens.title.menu.row_height = tune.title_row_height;
@@ -47,6 +48,21 @@ static void title_enter(App *app)
 static void title_update(App *app, float dt)
 {
     Menu *m = &app->screens.title.menu;
+
+    /* Nobody touching anything? After a while, show the demo. Any input
+     * (even a key bound to nothing) restarts the count. */
+    bool key = input_take_key(&app->input) != SDL_SCANCODE_UNKNOWN;
+    bool button = input_take_button(&app->input) != INPUT_PAD_NONE;
+    if (input_any_activity(&app->input) || key || button) {
+        app->screens.title.idle = 0.0f;
+    } else {
+        app->screens.title.idle += dt;
+    }
+    if (app->screens.title.idle >= tune.title_idle_seconds) {
+        app_start_demo(app);
+        state_reset(app, STATE_DEMO);
+        return;
+    }
 
     switch (menu_update(m, &app->input, dt)) {
     case MENU_EVENT_MOVED:

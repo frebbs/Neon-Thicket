@@ -22,9 +22,69 @@
 # Order here = order on the achievements screen.
 # =============================================================================
 
-# M0: one starter achievement, so the screen, toasts and progress file are
-# exercised from the start. The real set is designed in M11.
+# A first set for the core loop (M1-M3). The full set is designed in M11.
 [into_the_thicket]
 name  = INTO THE THICKET
 desc  = START YOUR FIRST GAME
 event = game_started
+
+[first_cut]
+name  = FIRST CUT
+desc  = SHOOT A COIL SEGMENT
+event = segment_shot
+
+[pruning_season]
+name  = PRUNING SEASON
+desc  = SHOOT 500 COIL SEGMENTS
+event = segment_shot
+count = 500
+
+[head_hunter]
+name  = HEAD HUNTER
+desc  = TAKE 50 COIL HEADS
+event = segment_shot
+value = 1
+count = 50
+
+[severance]
+name  = SEVERANCE
+desc  = CUT COILS IN TWO 100 TIMES
+event = coil_split
+count = 100
+
+[clear_cut]
+name  = CLEAR CUT
+desc  = CLEAR A WAVE
+event = wave_cleared
+
+[untouched]
+name  = UNTOUCHED
+desc  = CLEAR A WAVE WITHOUT LOSING A LIFE
+event = wave_cleared
+flawless = 1
+min_wave = 3
+
+[deep_roots]
+name  = DEEP ROOTS
+desc  = CLEAR WAVE 10
+event = wave_cleared
+min_wave = 10
+
+[glass_breaker]
+name  = GLASS BREAKER
+desc  = DESTROY 250 CRYSTALS
+event = crystal_broken
+count = 250
+
+[five_figures]
+name  = FIVE FIGURES
+desc  = SCORE 10000 POINTS IN ONE GAME
+event = score_changed
+min_score = 10000
+
+[thicket_warden]
+name  = THICKET WARDEN
+desc  = CLEAR WAVE 5 ON HARD OR ABOVE
+event = wave_cleared
+min_wave = 5
+min_difficulty = hard

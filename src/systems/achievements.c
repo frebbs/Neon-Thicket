@@ -177,7 +177,8 @@ static int default_icon(const AchievementDef *d)
     if (d->need_flawless || d->need_perfect || d->max_lives >= 0) return ACH_ICON_SKILL;
     if (d->min_difficulty > 1) return ACH_ICON_HARD;
     switch (d->event) {
-    /* Neon Thicket's events join these rows as they are built (M2+). */
+    case EVT_SEGMENT_SHOT: case EVT_COIL_SPLIT:                               return ACH_ICON_KILL;
+    case EVT_CRYSTAL_BROKEN:                                                   return ACH_ICON_POWER;
     case EVT_WAVE_CLEARED: case EVT_GAME_OVER: case EVT_GAME_STARTED:          return ACH_ICON_WAVE;
     case EVT_SCORE_CHANGED:                                                    return ACH_ICON_SCORE;
     default:                                                                   return ACH_ICON_BONUS;

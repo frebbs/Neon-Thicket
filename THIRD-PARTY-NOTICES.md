@@ -2,8 +2,8 @@
 
 This game uses the following third-party software and AI models. Their licences are reproduced or linked below.
 
-> **Planning stage:** nothing is linked, vendored or generated yet. The rows below are the plan; each becomes final
-> when its dependency or first asset is committed, with the licence text pinned in `assets/licenses/`.
+> Rows marked "Planned" are not used by any shipped asset yet; each becomes final when its first asset is
+> committed, with the licence text pinned in `assets/licenses/`.
 
 ## Libraries
 
@@ -30,7 +30,7 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 ```
 
-### stb_image and stb_vorbis (to be included in `src/third_party/`)
+### stb_image and stb_vorbis (included in `src/third_party/`)
 By Sean Barrett and contributors, https://github.com/nothings/stb. Available under the public domain (Unlicense) or
 the MIT licence, at your choice; the full text is at the end of each source file.
 
@@ -42,11 +42,11 @@ Not third-party: the engine is the same author's own code from Neon Bulwark
 
 | Assets | Model | Licence | Status |
 |---|---|---|---|
-| Sprites and backgrounds | Z-Image-Turbo (Tongyi-MAI) | Apache 2.0 | Planned |
+| Sprites and backgrounds | Z-Image-Turbo (Tongyi-MAI) | Apache 2.0 | **In use** |
 | Sprite variants and damage states | Qwen-Image-Edit (Qwen team, Alibaba) | to be verified | Planned |
 | Cut-outs | BiRefNet | to be verified | Planned, if needed |
-| 4K upscaling | 4xNomosWebPhoto_RealPLKSR by Philip Hofmann (github.com/Phhofm/models) | CC BY 4.0 (attribution: this line) | Planned |
-| Music | ACE-Step 1.5 | MIT | Planned |
+| 4K upscaling | 4xNomosWebPhoto_RealPLKSR by Philip Hofmann (github.com/Phhofm/models), RealPLKSR architecture | CC BY 4.0 (attribution: this line) | **In use** |
+| Music | ACE-Step 1.5 | MIT | **In use** |
 | Organic sound layers (optional) | Stable Audio Open 1.0, Stability AI | Stability AI Community Licence ("Powered by Stability AI") | Approved; only if a sample beats the synth |
 | Video loops and motion reference | Wan 2.2 TI2V-5B (Wan-AI, Alibaba) | Apache 2.0 | Planned (M9) |
 

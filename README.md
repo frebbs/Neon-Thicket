@@ -8,8 +8,10 @@ thicket that grows back, and a choice of generated sprites or pure vector graphi
 The sister game to [Neon Bulwark](https://github.com/frebbs/Neon-Bulwark), built the same way: a human director and
 an AI coding agent working together.
 
-> **Status: M0 (engine port) built.** The game opens on its title, menus, settings, high scores and achievements,
-> and a game shows the empty full-width field. Everything below "Planned features" is still to come;
+> **Status: the core loop plays.** Coils wind down through the crystals, split where you shoot them and leave
+> crystals behind; crystals regrow, gold lumen crystals are harvested at the end of a wave and orange blooms burst
+> in chains; waves get longer and faster; lives, a combo, high-score tables, an attract mode and a first set of
+> achievements work, with first-pass sprites, sounds and music in 1080p and 4K. The rest of "Planned features" is still to come;
 > [DESIGN.md](DESIGN.md) has the details and milestones.
 
 ## Planned features
@@ -46,6 +48,19 @@ file and line. To turn them off, pass `-DNEON_SANITIZE=OFF`.
 
 **CLion:** open the project folder; the `neon_thicket` run configuration appears automatically.
 
+## Controls
+
+| Action | Keyboard | Gamepad |
+|---|---|---|
+| Move (inside the root zone) | Arrow keys or W A S D | D-pad / left stick |
+| Fire (hold: one shot in flight at a time, so a close hit fires faster) | Space or Z | A / right shoulder |
+| Pause | Esc | Start |
+| Menus | Arrows, Enter / Space, Esc | D-pad, A, B |
+| After game over | Space: play again, Esc: title | A / Start |
+
+Move, fire and pause can be rebound in **Settings > Controls**. **Settings > Graphics** switches between the
+generated sprites and pure vector shapes.
+
 ## For developers
 
 ```sh
@@ -57,7 +72,9 @@ cmake --build build --target neon_replay && ./build/neon_replay   # a fingerprin
 - **Tuning:** every number (speeds, timers, sizes, layout, effects) is in [data/tuning.cfg](data/tuning.cfg) with
   what it means. Change a value and rebuild; in a Debug build **F7** re-reads it while playing.
 - **Debug-only keys:** F9 infinite lives, F10 skip a wave (a cheated game shows "DEV" and never counts).
-- **`NEON_SCENE=play ./build/neon_thicket`** (Debug): opens straight into a game.
+- **`NEON_SCENE=play ./build/neon_thicket`** (Debug): opens straight into a game; **`NEON_SCENE=bot`** opens the
+  attract-mode demo (a simple scripted player; nothing it does counts). Leaving the title alone for 25 seconds
+  starts the same demo.
 - **`NEON_DISPLAY=2`** (or part of a monitor's name) picks the monitor; the game logs the list at start-up.
 - Settings, scores, achievements and stats are text files in `~/.local/share/neonthicket/neon-thicket/`.
 
