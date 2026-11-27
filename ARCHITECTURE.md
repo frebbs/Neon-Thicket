@@ -90,7 +90,8 @@ fly at once, and FIRE held sends the next as soon as one is allowed.
 `World` is plain data, embedded in `App`, with no owned pointers. `world_start` copies the setup, grows the field
 (random crystals from the row under the Coils' entry row down, thinner in the root zone), places the Pruner and
 starts wave 1. Every tick, in this order:
-1. hit flashes and particles tick; screen-shake trauma decays;
+1. hit-stop: after a head is shot the whole World holds still for `hitstop_head` ticks (3) and nothing else runs;
+   otherwise hit flashes, regrowth and particles tick, screen-shake trauma decays, the combo window runs down;
 2. by phase: **WAVE_INTRO** (the Pruner can already move and shoot crystals) -> **PLAYING** -> **WAVE_CLEAR** (a
    short pause) -> the next wave's intro; **GAME_OVER** waits for FIRE (after a delay) and starts again with the
    same setup and the next seed;
@@ -98,8 +99,8 @@ starts wave 1. Every tick, in this order:
    `coil_spawn_gap` seconds from alternating sides); the Pruner moves and fires; shots move and are tested twice a
    tick (half way and at the end) against segments, then crystals; Coils step; each head that turned at the bottom
    row makes the **Rootline** sprout a crystal in the root zone (away from the Pruner, up to `rootline_max`); a
-   segment within `pruner_hit_radius` of a vulnerable Pruner destroys it; a dead Pruner respawns (invulnerable, its
-   cell and neighbours cleared) or the game ends; no segments and no Coils still to come = wave cleared.
+   segment within `pruner_hit_radius` of a vulnerable Pruner destroys it; a dead Pruner respawns (invulnerable, at
+   the place along the bottom furthest from every segment, its cell and neighbours cleared) or the game ends; no segments and no Coils still to come = wave cleared.
 A shot segment leaves a crystal in its cell (unless something is there or the Pruner stands on it). Score: head 300,
 segment 20 (both times the **combo**: each segment shot within `combo_window` of the last raises it by one, up to
 `combo_max`; it drops to 1 when the window runs out or a life is lost), crystal 5, wave bonus 100 x wave, all times

@@ -149,8 +149,8 @@ static void test_shot_cuts_coil(void)
     }
     CHECK(combo_up && w.combo == 2 && w.score == score + tune.score_head * 2);
     /* Left alone, it runs out and drops back to 1. */
-    run_ticks(&w, &in, (int)(tune.combo_window * (float)GAME_TICK_RATE) + 2);
-    CHECK(w.combo == 1);
+    run_ticks(&w, &in, (int)(tune.combo_window * (float)GAME_TICK_RATE) + 2 + tune.hitstop_head);   /* (the head's hit-stop holds the clock for a moment) */
+    CHECK(w.combo == 1 && w.hitstop == 0);
     CHECK(!w.pruner.shots[0].active);
     CHECK(grid_count_crystals(&w.grid, 0, tune.coil_entry_row) == 2);   /* each left a crystal on the entry row */
 }
@@ -219,8 +219,14 @@ static void test_coil_kills_and_game_over(void)
     fake_input(&in, false, 0.0f);
     world_update(&w, &in, GAME_TICK_DT);
     CHECK(!w.pruner.alive && w.lives == lives - 1 && saw_event(&w, EVT_PLAYER_HIT, -1));
+    /* While it's gone, park a Coil head where the centre spawn would be. */
+    w.coils.segs[w.coils.coils[0].first].col = w.coils.segs[w.coils.coils[0].first].prev_col = GRID_COLS / 2;
+    w.coils.segs[w.coils.coils[0].first].row = w.coils.segs[w.coils.coils[0].first].prev_row = GRID_ROWS - 2;
+    w.coils.steps_per_second = 0.0f;                 /* and hold everything still */
     run_ticks(&w, &in, (int)(tune.pruner_dead_time * (float)GAME_TICK_RATE) + 3);
     CHECK(w.pruner.alive && w.pruner.invuln > 0.0f && w.phase == PHASE_PLAYING);
+    /* The new Pruner appears well away from it, not on top of it. */
+    CHECK(SDL_fabsf(w.pruner.pos.x - (float)GAME_WIDTH * 0.5f) > 4.0f * GRID_CELL);
     /* Invulnerable: touching a segment costs nothing. */
     head_onto_pruner();
     fake_input(&in, false, 0.0f);

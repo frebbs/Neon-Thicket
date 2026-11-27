@@ -83,6 +83,7 @@ typedef struct World {
     int        speed_percent;        /* < 100: a slowed game, no hi-score (accessibility) */
     float      shake_strength;       /* 0..1 from the settings (accessibility) */
     float      trauma;               /* 0..1 screen shake, decaying */
+    int        hitstop;              /* ticks the game holds still for (a head just went) */
 
     Grid       grid;
     Pruner     pruner;

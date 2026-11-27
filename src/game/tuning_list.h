@@ -531,6 +531,8 @@ TF(hud_margin, 0.0f, 400.0f,
    "HUD text distance from the screen edges, units")
 TF(hud_message_size, 4.0f, 200.0f,
    "size of WAVE n / GAME OVER, units")
+TF(hud_hint_size, 4.0f, 100.0f,
+   "size of the controls hint under wave 1's GET READY, units")
 TSECTION("Neon Thicket: the Pruner and its shots")
 TF(pruner_speed, 0.0f, 3000.0f,
    "the Pruner's top speed, units per second")
@@ -663,5 +665,7 @@ TF(trauma_head, 0.0f, 1.0f,
    "shake from shooting a head")
 TF(trauma_death, 0.0f, 1.0f,
    "shake when the Pruner is destroyed")
+TI(hitstop_head, 0, 30,
+   "ticks the game freezes when a Coil head is shot (3 = 1/20 s; 0 = none)")
 TF(shake_max, 0.0f, 100.0f,
    "the furthest full shake moves the screen, units")

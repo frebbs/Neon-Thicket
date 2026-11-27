@@ -192,6 +192,7 @@ static bool shot_hits(World *w, Vec2 p)
         grow_crystal_at(w, hit.col, hit.row);
         particles_explosion(&w->particles, hit.pos, COIL_SPARK);
         add_trauma(w, hit.head ? tune.trauma_head : tune.trauma_segment);
+        if (hit.head) w->hitstop = tune.hitstop_head;   /* a beat of stillness: the hit lands harder */
         emit(w, EVT_SEGMENT_SHOT, hit.head ? 1 : 0, hit.pos.x);
         if (hit.split) emit(w, EVT_COIL_SPLIT, 0, hit.pos.x);
         combo_hit(w, hit.pos.x);
@@ -265,6 +266,37 @@ static void kill_pruner(World *w)
     emit(w, EVT_PLAYER_HIT, 0, p->pos.x);
 }
 
+/* Where the next Pruner should appear: of a row of places along the bottom,
+ * the one FURTHEST from every Coil segment (the centre if no Coil is near).
+ * A respawn right beside a Coil in the root zone would only waste the
+ * moment of invulnerability. */
+static float safest_spawn_x(const World *w)
+{
+    enum { PLACES = 15 };
+    const float y = (float)GAME_HEIGHT - GRID_CELL * 1.5f;
+    float best_x = (float)GAME_WIDTH * 0.5f, best_d2 = -1.0f;
+    for (int i = 0; i < PLACES; i++) {
+        /* Try the centre first, then alternately further left and right:
+         * with '>' below, ties go to the place nearest the centre. */
+        int step = (i + 1) / 2;
+        float x = (float)GAME_WIDTH * 0.5f + (float)((i % 2) ? -step : step) * ((float)GAME_WIDTH / (float)(PLACES + 1));
+        float nearest = 1e12f;
+        for (int k = 0; k < COIL_MAX; k++) {
+            const Coil *c = &w->coils.coils[k];
+            if (!c->active) continue;
+            for (int s = c->first; s < c->first + c->count; s++) {
+                Vec2 d = vec2_sub(coil_segment_pos(&w->coils, s, w->coils.progress), vec2(x, y));
+                nearest = SDL_min(nearest, d.x * d.x + d.y * d.y);
+            }
+        }
+        if (nearest > best_d2) {
+            best_d2 = nearest;
+            best_x = x;
+        }
+    }
+    return best_x;
+}
+
 /* After the explosion: the next Pruner, or game over on the last life. */
 static void update_dead_pruner(World *w)
 {
@@ -274,7 +306,7 @@ static void update_dead_pruner(World *w)
         emit(w, EVT_GAME_OVER, 0, (float)GAME_WIDTH * 0.5f);
         return;
     }
-    pruner_spawn(&w->pruner, difficulty_profile(w->difficulty)->respawn_invuln);
+    pruner_spawn_at(&w->pruner, safest_spawn_x(w), difficulty_profile(w->difficulty)->respawn_invuln);
     clear_spawn_area(w);
 }
 
@@ -318,6 +350,12 @@ static void update_playing(World *w, const Input *in, float dt)
 void world_update(World *w, const Input *in, float dt)
 {
     events_clear(&w->events);
+    /* Hit-stop: the whole game holds still for a few ticks. Nothing moves
+     * and no input is read, so it must stay SHORT (a head: 3 ticks). */
+    if (w->hitstop > 0) {
+        w->hitstop--;
+        return;
+    }
     w->time       += dt;
     w->phase_time += dt;
     w->trauma = SDL_max(0.0f, w->trauma - tune.trauma_decay * dt);
