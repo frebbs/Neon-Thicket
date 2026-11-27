@@ -329,7 +329,9 @@ every file starts with a comment block; files at most 800 lines, functions at mo
   different layouts and colour per wave", then, on hearing that a fresh field each wave loses the build-up, agreeing
   to keep the field as the classic games did): every wave a new palette and a light top-up of crystals in the shape
   of a random layout; crystals, damage and sprouts carry over. Groves (M9) will choose their own palettes and mix.
-- **Faster fire** (2026-11-27, the author): two shots in flight at 3600 (was one at 2100).
+- **A little faster fire** (2026-11-27, the author): one shot in flight at 2700 (was 2100). A first try (two shots
+  at 3600) let the scripted player reach wave 8-10 on Insane; the author: "just a little faster than the original".
+  With 2700 it reaches 8-9 on Easy, 7-8 on Normal, about 5 on Hard, 2-5 on Insane.
 - **Coils may overlap** (2026-11-27, REVIEW NT-04): they don't see each other, so two Coils or two
   pieces of one may pass through the same cell. Only crystals and the edges block a Coil. Making
   them avoid each other would cost a segment query per step; revisit only if it reads badly.

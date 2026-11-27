@@ -143,7 +143,8 @@ square (30) is smaller than a cell, so it fits one-cell gaps. No crystal may gro
 crystal, any move is allowed so it can get out. **No crystal grows below `pruner_lowest_shootable_row()`** (the
 lowest row the Pruner can get under; 24 with today's numbers): not in the starting field, not from a shot segment,
 not from the Rootline. Shots only fly up, so a crystal lower than that could never be destroyed. Shots are a pool of 8; `tune.pruner_shots` (1) may
-fly at once (2 since 2026-11-27, at `shot_speed` 3600: the author wanted faster fire), and FIRE held sends the next
+fly at once, at `shot_speed` 2700 (2100 before 2026-11-27: the author wanted it a little faster; a first try with two
+shots at 3600 made every difficulty far too easy), and FIRE held sends the next
 as soon as one is allowed. A shot looks for hits every 16 px along its path each tick, so no speed can make it skip
 a target. **Slip dash** (DASH, a fresh press, when
 `dash_cooldown` has run out): `dash_duration` seconds at `dash_speed` the way the stick or keys point (or the way it
