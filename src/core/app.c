@@ -263,6 +263,13 @@ bool app_init(App *app, const char *title)
         app_start_demo(app);            /* straight into the attract-mode demo */
         state_reset(app, STATE_DEMO);
     }
+    /* NEON_WAVE=5 (with NEON_SCENE): jump the game to that wave, e.g. to see
+     * the guardian. A skipped wave is a cheat, so the run never counts. */
+    const char *wave = SDL_getenv("NEON_WAVE");
+    if (scene != NULL && wave != NULL) {
+        int target = SDL_atoi(wave);
+        while (app->world.wave < target && app->world.wave < 999) world_cheat_skip_wave(&app->world);
+    }
     snap_start(&app->snap, &app->renderer);   /* NEON_SNAP: still frames for checking (core/snap.h) */
 #endif
     return true;

@@ -38,11 +38,19 @@ enum {
     COIL_MAX     = 64,    /* Coils alive at once (every split makes one) */
 };
 
+/* What a segment is. Plain Coils are all SEG_PLAIN; the Lattice Wyrm
+ * (Glasswood's guardian, world_guardian.c) alternates armour PLATES, which
+ * shots glance off, and CORES, its weak points. */
+typedef enum SegKind { SEG_PLAIN, SEG_PLATE, SEG_CORE } SegKind;
+
 typedef struct CoilSegment {
     int  col, row;            /* the cell it is in (or moving into) */
     int  prev_col, prev_row;  /* the cell it came from (for drawing between steps) */
     int  dir_x;               /* -1 / +1: which way it travels along a row */
     int  dir_y;               /* +1 down, -1 up (only ever up inside the root zone) */
+    Uint8 kind;               /* a SegKind */
+    Uint8 armour;             /* a Wyrm HEAD: hits it can still take */
+    bool  crowned;            /* a Wyrm head that has had its armour (a new head after a cut gets it once) */
     bool alive;               /* false once shot */
 } CoilSegment;
 
@@ -100,6 +108,9 @@ int  coil_segment_at(const CoilField *f, Vec2 p, float radius);
 /* Shoots segment 'index' (from coil_segment_at): removes it and cuts its
  * Coil there. The caller grows the crystal and scores. */
 CoilHit coil_shoot(CoilField *f, int index);
+
+/* The active Coil segment 'index' belongs to, or NULL. */
+Coil *coil_of(CoilField *f, int index);
 
 /* True if segs[index] is the head of an active Coil. */
 bool coil_is_head(const CoilField *f, int index);

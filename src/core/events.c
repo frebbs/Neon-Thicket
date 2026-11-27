@@ -74,6 +74,14 @@ static const char *const EVENT_NAMES[EVT_COUNT] = {
     [EVT_LANCE_READY]   = "lance_ready",
     [EVT_LANCE_FIRED]   = "lance_fired",
     [EVT_LUMEN_DIMMED]  = "lumen_dimmed",
+    [EVT_WYRM_ARRIVED]  = "wyrm_arrived",
+    [EVT_WYRM_GLANCE]   = "wyrm_glance",
+    [EVT_WYRM_CORE_BROKEN] = "wyrm_core_broken",
+    [EVT_WYRM_PHASE]    = "wyrm_phase",
+    [EVT_WYRM_CRUMBLED] = "wyrm_crumbled",
+    [EVT_WYRM_DEFEATED] = "wyrm_defeated",
+    [EVT_HARVEST_RUN_STARTED] = "harvest_run_started",
+    [EVT_HARVEST_RUN_ENDED]   = "harvest_run_ended",
 };
 
 const char *event_type_name(EventType type)

@@ -607,16 +607,42 @@ TI(coil_waves_per_extra, 1, 50,
    "one more (half-length) Coil every this many waves")
 TI(coil_count_max, 1, 8,
    "most Coils a wave brings")
-TF(layout_fill, 0.0f, 1.0f,
-   "chance of a crystal in a cell ON a layout's shape (a cluster, a column, a diagonal band)")
-TF(layout_background, 0.0f, 1.0f,
-   "outside a layout's shapes: this times field_density (a few stray crystals between them)")
-TI(layout_clusters, 0, 32,
-   "how many clumps the CLUSTERS layout grows")
-TF(layout_cluster_radius, 0.5f, 10.0f,
-   "radius of each clump in the CLUSTERS layout, in cells")
-TI(layout_line_gap, 2, 24,
-   "cells from one line to the next in the COLUMNS and DIAGONALS layouts")
+TI(wyrm_every, 1, 50,
+   "every this many waves is a guardian wave: the Lattice Wyrm (5 = after four waves)")
+TI(wyrm_length, 4, 64,
+   "segments of the Lattice Wyrm (they alternate armour plates and cores)")
+TI(wyrm_head_armour, 1, 50,
+   "hits the Wyrm's head takes (the last one breaks it)")
+TI(wyrm_split_head_armour, 1, 50,
+   "hits the head that grows on each piece cut off the Wyrm takes")
+TFA(wyrm_speed, 3, 0.1f, 5.0f,
+   "the Wyrm's speed, times a Coil's, in each phase", "walking moulting frenzied")
+TF(wyrm_moult_at, 0.0f, 1.0f,
+   "share of its cores left when it starts to moult (and speeds up)")
+TF(wyrm_frenzy_at, 0.0f, 1.0f,
+   "share of its cores left when it goes frenzied")
+TF(wyrm_moult_chance, 0.0f, 1.0f,
+   "chance that each armour plate sheds a crystal beside it when it moults")
+TI(score_wyrm_core, 0, 100000,
+   "points for breaking one of the Wyrm's cores (times the combo)")
+TI(score_wyrm_defeat, 0, 1000000,
+   "points for destroying the whole Wyrm")
+TF(wyrm_draw_scale, 0.1f, 4.0f,
+   "a Wyrm plate's drawn size, in cells")
+TF(wyrm_core_draw_scale, 0.1f, 4.0f,
+   "a Wyrm core's drawn size, in cells (its art has a wide glow)")
+TF(wyrm_head_draw_scale, 0.1f, 4.0f,
+   "a Wyrm head's drawn size (its longer side), in cells")
+TF(harvest_run_time, 1.0f, 120.0f,
+   "seconds the Harvest Run lasts")
+TF(harvest_run_density, 0.0f, 1.0f,
+   "chance of a lumen in each cell above the root zone for the Harvest Run")
+TI(harvest_run_score, 0, 100000,
+   "points for each lumen shot in the Harvest Run")
+TF(hud_boss_bar_width, 10.0f, 1900.0f,
+   "width of the guardian's health bar, px")
+TF(hud_boss_bar_y, 0.0f, 1080.0f,
+   "height of the guardian's health bar on the screen, px")
 TI(coil_entry_row, 1, 20,
    "the row Coils enter on (0 is the top; the HUD covers rows 0 and 1); the field starts with no crystals on or above it")
 TF(pruner_cell_margin, 0.0f, 20.0f,

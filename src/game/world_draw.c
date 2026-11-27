@@ -22,6 +22,7 @@
 
 static const Color COIL_COLOR    = { 1.0f, 0.3f, 0.85f, 1.0f };
 static const Color HEAD_COLOR    = { 1.0f, 0.55f, 0.25f, 1.0f };
+static const Color PLATE_COLOR   = { 0.4f, 0.95f, 1.0f, 1.0f };   /* the Wyrm's armour edges */
 static const Color PRUNER_COLOR  = { 0.3f, 0.95f, 1.0f, 1.0f };
 static const Color SHOT_COLOR    = { 0.8f, 1.0f, 1.0f, 1.0f };
 static const Color WHITE         = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -161,6 +162,52 @@ static void draw_lance_meter(const World *w, Renderer *r, Vec2 pos, float lit)
     renderer_glow(r, vec2(pos.x, pos.y - h * 0.5f), h * 0.35f, color_with_alpha(SHOT_COLOR, (0.3f + 0.4f * pulse) * lit));
 }
 
+/* A sprite with its LONGER side fitted to 'size'. */
+static void sprite_fit(Renderer *r, const Texture *tex, Vec2 p, float size, float turn, Color tint)
+{
+    float fit = size / (float)SDL_max(tex->width, tex->height);
+    renderer_sprite(r, tex, p, (float)tex->width * fit, (float)tex->height * fit, turn, tint);
+}
+
+/* A segment of the Lattice Wyrm: its armoured head, a plate or a core. */
+static void draw_wyrm_segment(const World *w, Renderer *r, const Art *art, int index, Vec2 p, bool head, float pulse)
+{
+    const CoilSegment *s = &w->coils.segs[index];
+    if (head) {
+        float size = GRID_CELL * tune.wyrm_head_draw_scale;
+        draw_head_glow(r, &w->coils, index, p, size * 0.7f);
+        const Texture *tex = art_get(art, ART_WYRM_HEAD);
+        if (tex != NULL) {
+            sprite_fit(r, tex, p, size, 0.0f, color_scale(WHITE, pulse));
+        } else {
+            draw_ngon(r, p, size * 0.42f, 6, SDL_PI_F / 6.0f, tune.vector_line_width * 1.4f, color_scale(COIL_COLOR, pulse));
+            draw_ngon(r, p, size * 0.24f, 3, SDL_PI_F / 2.0f, tune.vector_line_width, color_scale(HEAD_COLOR, pulse));
+        }
+        return;
+    }
+    if (s->kind == SEG_CORE) {
+        float size = GRID_CELL * tune.wyrm_core_draw_scale;
+        float throb = 0.75f + 0.25f * SDL_sinf(w->time * 9.0f + (float)index);
+        renderer_glow(r, p, size * 0.45f, color_with_alpha(HEAD_COLOR, 0.85f * throb));   /* the weak point should catch the eye */
+        const Texture *tex = art_get(art, ART_WYRM_CORE);
+        if (tex != NULL) {
+            sprite_fit(r, tex, p, size, 0.0f, color_scale(WHITE, throb + 0.2f));
+        } else {
+            draw_ngon(r, p, size * 0.32f, 10, 0.0f, tune.vector_line_width, color_scale(COIL_COLOR, pulse));
+            renderer_glow(r, p, size * 0.14f, color_scale(HEAD_COLOR, 2.0f * throb));
+        }
+        return;
+    }
+    float size = GRID_CELL * tune.wyrm_draw_scale;   /* a plate */
+    const Texture *tex = art_get(art, ART_WYRM_PLATE);
+    if (tex != NULL) {
+        sprite_fit(r, tex, p, size, w->time * tune.coil_spin_speed * 0.5f + (float)index, color_scale(WHITE, pulse));
+    } else {
+        draw_ngon(r, p, size * 0.45f, 6, w->time * tune.coil_spin_speed * 0.5f, tune.vector_line_width * 1.3f, color_scale(PLATE_COLOR, pulse));
+        draw_ngon(r, p, size * 0.25f, 6, 0.0f, tune.vector_line_width, color_scale(COIL_COLOR, pulse));
+    }
+}
+
 static void draw_coils(const World *w, Renderer *r, const Art *art, float alpha)
 {
     const CoilField *f = &w->coils;
@@ -178,6 +225,10 @@ static void draw_coils(const World *w, Renderer *r, const Art *art, float alpha)
             bool head = i == c->first;
             /* A slow pulse runs down the body, each bead a little behind the last. */
             float pulse = 1.0f + tune.coil_pulse_amp * SDL_sinf(w->time * tune.coil_pulse_speed - (float)(i - c->first) * 0.7f);
+            if (f->segs[i].kind != SEG_PLAIN) {
+                draw_wyrm_segment(w, r, art, i, p, head, pulse);
+                continue;
+            }
             if (head) {
                 float s = size * tune.coil_head_scale;
                 draw_head_glow(r, f, i, p, s);

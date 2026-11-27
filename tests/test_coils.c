@@ -504,41 +504,41 @@ static void test_nothing_grows_too_low(void)
     CHECK(ok && w.wave > 2);
 }
 
-/* Every layout keeps crystals inside the rows they may grow in, with a
- * sensible amount of them. */
-static void test_layouts(void)
+/* A new game's field keeps to the rows crystals may grow in, with a
+ * sensible number of them. */
+static void test_starting_field(void)
 {
     const int cells = GRID_COLS * (grid_root_row() - tune.coil_entry_row - 1);
-    for (int kind = 0; kind < LAYOUT_COUNT; kind++) {
+    for (Uint64 seed = 1; seed <= 10; seed++) {
         Rng rng;
-        rng_seed(&rng, 99u + (Uint64)kind, 3u);
-        layout_grow(&g, &rng, (LayoutKind)kind);
+        rng_seed(&rng, seed, 3u);
+        layout_grow(&g, &rng);
         int above = grid_count_crystals(&g, 0, grid_root_row() - 1);
         CHECK(grid_count_crystals(&g, 0, tune.coil_entry_row) == 0);                         /* the entry row stays open */
         CHECK(grid_count_crystals(&g, pruner_lowest_shootable_row() + 1, GRID_ROWS - 1) == 0);
-        CHECK(above > cells / 50 && above < cells * 2 / 5);
+        CHECK(above > cells / 50 && above < cells / 4);
     }
 }
 
-/* A new wave: a new layout and palette (never the same as the last), and
- * the bright lumens come along; a dimmed one doesn't. */
-static void test_new_field_each_wave(void)
+/* A new wave, as in the classic games: the field is EXACTLY as it was
+ * (crystals, damage), only the palette changes (never the same twice). */
+static void test_new_wave_keeps_the_field(void)
 {
     start_game(&w, 61, DIFFICULTY_NORMAL);
-    CHECK(w.layout == LAYOUT_SCATTER && w.palette == 0);
-    grid_set(&w.grid, 5, 8, CELL_LUMEN);
-    grid_set(&w.grid, 30, 12, CELL_LUMEN);
-    w.grid.dimmed[12][30] = true;
-    int layout = w.layout, palette = w.palette;
+    CHECK(w.palette == 0);
+    grid_set(&w.grid, 30, 12, CELL_CRYSTAL);
+    w.grid.hp[12][30] = 1;                            /* damaged */
+    static Grid before;
+    before = w.grid;
+    int palette = w.palette;
     world_cheat_skip_wave(&w);
-    CHECK(w.wave == 2 && w.layout != layout && w.palette != palette);
-    CHECK(w.grid.cells[8][5] == CELL_LUMEN);          /* carried over */
-    CHECK(!w.grid.dimmed[8][5]);
-    for (int i = 0; i < 20; i++) {                    /* and never the same twice in a row */
-        layout = w.layout;
+    CHECK(w.wave == 2 && w.palette != palette);
+    CHECK(SDL_memcmp(w.grid.cells, before.cells, sizeof before.cells) == 0);
+    CHECK(SDL_memcmp(w.grid.hp, before.hp, sizeof before.hp) == 0);
+    for (int i = 0; i < 20; i++) {                    /* never the same palette twice in a row */
         palette = w.palette;
         world_cheat_skip_wave(&w);
-        CHECK(w.layout != layout && w.palette != palette);
+        CHECK(w.palette != palette);
     }
 }
 
@@ -663,8 +663,8 @@ int main(void)
     test_close_kill_never_traps();
     test_nothing_grows_too_low();
     test_fast_shot_never_skips();
-    test_layouts();
-    test_new_field_each_wave();
+    test_starting_field();
+    test_new_wave_keeps_the_field();
     test_lumen_dims();
     test_lance();
     test_dash();
