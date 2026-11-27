@@ -219,14 +219,25 @@ static void test_coil_kills_and_game_over(void)
     fake_input(&in, false, 0.0f);
     world_update(&w, &in, GAME_TICK_DT);
     CHECK(!w.pruner.alive && w.lives == lives - 1 && saw_event(&w, EVT_PLAYER_HIT, -1));
-    /* While it's gone, park a Coil head where the centre spawn would be. */
-    w.coils.segs[w.coils.coils[0].first].col = w.coils.segs[w.coils.coils[0].first].prev_col = GRID_COLS / 2;
-    w.coils.segs[w.coils.coils[0].first].row = w.coils.segs[w.coils.coils[0].first].prev_row = GRID_ROWS - 2;
-    w.coils.steps_per_second = 0.0f;                 /* and hold everything still */
+    /* While it's gone, cut the Coil in two (a middle segment) and hold
+     * everything still: two heads, deep in the field. */
+    CHECK(coil_shoot(&w.coils, w.coils.coils[0].first + 3).split);
+    int alive = coil_segments_alive(&w.coils);
+    w.coils.steps_per_second = 0.0f;
     run_ticks(&w, &in, (int)(tune.pruner_dead_time * (float)GAME_TICK_RATE) + 3);
     CHECK(w.pruner.alive && w.pruner.invuln > 0.0f && w.phase == PHASE_PLAYING);
-    /* The new Pruner appears well away from it, not on top of it. */
-    CHECK(SDL_fabsf(w.pruner.pos.x - (float)GAME_WIDTH * 0.5f) > 4.0f * GRID_CELL);
+    CHECK(SDL_fabsf(w.pruner.pos.x - (float)GAME_WIDTH * 0.5f) < 1.0f);   /* bottom centre again */
+    /* The Coils went back to the top: every survivor is on the entry row
+     * again, none was lost, and the two pieces joined into one Coil. */
+    CHECK(coil_segments_alive(&w.coils) == alive);
+    int coils = 0;
+    for (int k = 0; k < COIL_MAX; k++) {
+        const Coil *c = &w.coils.coils[k];
+        if (!c->active) continue;
+        coils++;
+        for (int s = c->first; s < c->first + c->count; s++) CHECK(w.coils.segs[s].row == tune.coil_entry_row);
+    }
+    CHECK(coils == 1);
     /* Invulnerable: touching a segment costs nothing. */
     head_onto_pruner();
     fake_input(&in, false, 0.0f);

@@ -320,35 +320,47 @@ static void kill_pruner(World *w)
     emit(w, EVT_PLAYER_HIT, 0, p->pos.x);
 }
 
-/* Where the next Pruner should appear: of a row of places along the bottom,
- * the one FURTHEST from every Coil segment (the centre if no Coil is near).
- * A respawn right beside a Coil in the root zone would only waste the
- * moment of invulnerability. */
-static float safest_spawn_x(const World *w)
+/* After a death the surviving Coils go BACK TO THE TOP: the field of Coils
+ * is emptied and the wave's schedule is rewritten, so the survivors come in
+ * again at the entry row. The pieces JOIN UP on the way (into Coils no longer
+ * than this wave's first one), so a death never leaves more heads than
+ * before; Coils of the wave that hadn't arrived yet follow after them.
+ * The crystals stay exactly as they are. */
+static void regroup_coils(World *w)
 {
-    enum { PLACES = 15 };
-    const float y = (float)GAME_HEIGHT - GRID_CELL * 1.5f;
-    float best_x = (float)GAME_WIDTH * 0.5f, best_d2 = -1.0f;
-    for (int i = 0; i < PLACES; i++) {
-        /* Try the centre first, then alternately further left and right:
-         * with '>' below, ties go to the place nearest the centre. */
-        int step = (i + 1) / 2;
-        float x = (float)GAME_WIDTH * 0.5f + (float)((i % 2) ? -step : step) * ((float)GAME_WIDTH / (float)(PLACES + 1));
-        float nearest = 1e12f;
-        for (int k = 0; k < COIL_MAX; k++) {
-            const Coil *c = &w->coils.coils[k];
-            if (!c->active) continue;
-            for (int s = c->first; s < c->first + c->count; s++) {
-                Vec2 d = vec2_sub(coil_segment_pos(&w->coils, s, w->coils.progress), vec2(x, y));
-                nearest = SDL_min(nearest, d.x * d.x + d.y * d.y);
-            }
-        }
-        if (nearest > best_d2) {
-            best_d2 = nearest;
-            best_x = x;
+    int alive = coil_segments_alive(&w->coils);
+    if (alive == 0) return;                      /* nothing on the field: the schedule just carries on */
+    for (int k = 0; k < COIL_MAX; k++) {
+        const Coil *c = &w->coils.coils[k];
+        if (!c->active) continue;
+        for (int s = c->first; s < c->first + c->count; s++) {
+            particles_sparks(&w->particles, coil_segment_pos(&w->coils, s, w->coils.progress), COIL_SPARK, 3, -1.0f);
         }
     }
-    return best_x;
+    /* 'plan' is a local copy: we read the old schedule's tail while writing
+     * the new one, so the new one can't be built in place. A Coil is on the
+     * field, so at least one entry was used and 'slots' is at least 1. */
+    WaveSpawn plan[WAVE_SPAWN_MAX];
+    int pending = w->spawn_count - w->spawn_next;
+    int slots   = WAVE_SPAWN_MAX - pending;
+    int length  = SDL_max(world_wave_coil_length(w->wave), (alive + slots - 1) / slots);
+    int side    = rng_range(&w->rng, 0, 2) == 0 ? 1 : -1;
+    int n = 0;
+    while (alive > 0) {
+        int len = SDL_min(alive, length);
+        plan[n] = (WaveSpawn){ .delay = (float)n * tune.coil_spawn_gap, .length = len, .side = (n % 2 == 0) ? side : -side };
+        alive -= len;
+        n++;
+    }
+    for (int i = w->spawn_next; i < w->spawn_count; i++, n++) {
+        plan[n] = w->spawns[i];
+        plan[n].delay = (float)n * tune.coil_spawn_gap;
+    }
+    SDL_memcpy(w->spawns, plan, sizeof plan[0] * (size_t)n);
+    w->spawn_count = n;
+    w->spawn_next  = 0;
+    w->wave_time   = 0.0f;
+    coil_field_clear(&w->coils, w->coils.steps_per_second);
 }
 
 /* After the explosion: the next Pruner, or game over on the last life. */
@@ -360,7 +372,8 @@ static void update_dead_pruner(World *w)
         emit(w, EVT_GAME_OVER, 0, (float)GAME_WIDTH * 0.5f);
         return;
     }
-    pruner_spawn_at(&w->pruner, safest_spawn_x(w), difficulty_profile(w->difficulty)->respawn_invuln);
+    regroup_coils(w);
+    pruner_spawn(&w->pruner, difficulty_profile(w->difficulty)->respawn_invuln);
     clear_spawn_area(w);
 }
 

@@ -8,17 +8,13 @@
 #include "core/config.h"
 #include "game/tuning.h"
 
-void pruner_spawn_at(Pruner *p, float x, float invuln)
-{
-    SDL_memset(p, 0, sizeof *p);
-    p->pos = p->prev_pos = vec2(x, (float)GAME_HEIGHT - GRID_CELL * 1.5f);   /* the middle of the second row up */
-    p->alive  = true;
-    p->invuln = invuln;
-}
-
 void pruner_spawn(Pruner *p, float invuln)
 {
-    pruner_spawn_at(p, (float)GAME_WIDTH * 0.5f, invuln);
+    SDL_memset(p, 0, sizeof *p);
+    /* Bottom centre: the middle of the second row up. */
+    p->pos = p->prev_pos = vec2((float)GAME_WIDTH * 0.5f, (float)GAME_HEIGHT - GRID_CELL * 1.5f);
+    p->alive  = true;
+    p->invuln = invuln;
 }
 
 /* True if a square of half-size 'half' centred on 'pos' touches a crystal.

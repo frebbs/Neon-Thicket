@@ -36,9 +36,6 @@ typedef struct Pruner {
  * 'invuln' seconds, with no shots in flight. */
 void pruner_spawn(Pruner *p, float invuln);
 
-/* The same at a chosen x (the World picks the safest place for a respawn). */
-void pruner_spawn_at(Pruner *p, float x, float invuln);
-
 /* Moves it by the input, kept inside the root zone and out of crystals.
  * Returns true if it fired this tick (the World emits the event). */
 bool pruner_update(Pruner *p, const Input *in, const Grid *g, float dt);

@@ -105,7 +105,7 @@ starts wave 1. Every tick, in this order:
    tick (half way and at the end) against segments, then crystals; Coils step; each head that turned at the bottom
    row makes the **Rootline** sprout a crystal in the root zone (away from the Pruner, up to `rootline_max`); a
    segment within `pruner_hit_radius` of a vulnerable Pruner destroys it; a dead Pruner respawns (invulnerable, at
-   the place along the bottom furthest from every segment, its cell and neighbours cleared) or the game ends; no segments and no Coils still to come = wave cleared.
+   bottom centre, its cell and neighbours cleared) and the surviving Coils **go back to the top** (`regroup_coils`: the Coil field is emptied and the wave's schedule rewritten, the survivors joined into Coils no longer than the wave's first, then the Coils still to come), or the game ends; no segments and no Coils still to come = wave cleared.
 A shot segment leaves a crystal in its cell (unless something is there or the Pruner stands on it). Score: head 300,
 segment 20 (both times the **combo**: each segment shot within `combo_window` of the last raises it by one, up to
 `combo_max`; it drops to 1 when the window runs out or a life is lost), crystal 5, wave bonus 100 x wave, all times

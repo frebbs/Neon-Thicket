@@ -294,6 +294,8 @@ every file starts with a comment block; files at most 800 lines, functions at mo
 - Play area: **full width**, 48 x 27 cells of 40 px, HUD as an overlay (2026-11-27).
 - Lives: **fixed lives** per difficulty, as in Neon Bulwark, no continues (2026-11-27). More modes
   (with their own rules) come later as the game grows.
+- After a death the surviving **Coils go back to the top** (2026-11-27): the pieces join up and
+  re-enter at the entry row, the crystals stay, the Pruner reappears at bottom centre.
 - Video model: **Wan 2.2 TI2V-5B** (2026-11-27). Apache 2.0, already installed, runs in ComfyUI's own
   nodes; text-to-video and image-to-video (motion from an approved sprite). A test clip of the
   thicket at 832 x 480, 49 frames, took 60 s and was on style (neon facets on black, slow drift).
