@@ -1,0 +1,30 @@
+# =============================================================================
+# Neon Thicket achievements
+#
+# One [id] section per achievement. The id is what the progress file uses,
+# so don't rename an id once players have progress (name/desc are free).
+#
+#   name, desc      shown in game. The vector font has A-Z 0-9 and - + . : ! < > / %
+#   event           what counts (see core/events.h): wave_cleared, score_changed,
+#                   game_over, game_started, ... (more arrive with each milestone)
+#   count           how many matching events unlock it (default 1)
+#   scope           lifetime (default: adds up over all games) or game
+#   filters         min_wave, min_score, min_difficulty (easy/normal/hard/insane),
+#                   max_lives, flawless = 1 (no life lost in the wave; works with
+#                   wave_cleared and boss_defeated),
+#                   perfect = 1 (no shot missed in the wave),
+#                   value = N / min_value = N (the event's own value: see
+#                   core/events.h; e.g. combo_changed min_value 8 = a x8 combo)
+#                   mode = classic / endless / daily (M13: only games in that mode)
+#   icon            M12, optional: kill, wave, skill, score, hard, boss, power,
+#                   bonus, cosmos or ship (otherwise picked from the event)
+#
+# Order here = order on the achievements screen.
+# =============================================================================
+
+# M0: one starter achievement, so the screen, toasts and progress file are
+# exercised from the start. The real set is designed in M11.
+[into_the_thicket]
+name  = INTO THE THICKET
+desc  = START YOUR FIRST GAME
+event = game_started

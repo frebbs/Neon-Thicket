@@ -8,8 +8,9 @@ thicket that grows back, and a choice of generated sprites or pure vector graphi
 The sister game to [Neon Bulwark](https://github.com/frebbs/Neon-Bulwark), built the same way: a human director and
 an AI coding agent working together.
 
-> **Status: planning.** There is no code yet. This README describes what is planned; [DESIGN.md](DESIGN.md) has the
-> details and milestones.
+> **Status: M0 (engine port) built.** The game opens on its title, menus, settings, high scores and achievements,
+> and a game shows the empty full-width field. Everything below "Planned features" is still to come;
+> [DESIGN.md](DESIGN.md) has the details and milestones.
 
 ## Planned features
 - **Coils** that split where you hit them, each piece racing on with a new head, and the **Rootline**: leave a Coil at
@@ -29,7 +30,7 @@ an AI coding agent working together.
 - Neon Bulwark's accessibility options (reduce flashing, colour aid, game speed, auto-fire, HUD size, screen shake),
   CRT effect, two render modes (**1080p** and **4K**, with the art made for both), and an attract-mode demo.
 
-## Building (planned, same as Neon Bulwark)
+## Building
 
 Requirements: Linux, CMake 3.25+, a C17 compiler (GCC or Clang), SDL3, and `glslc` (Arch package `shaderc`).
 Ninja is optional.
@@ -40,14 +41,32 @@ cmake --build build
 ./build/neon_thicket
 ```
 
-Debug builds include AddressSanitizer and UBSan. Tests: `ctest --test-dir build --output-on-failure`.
+Debug builds (`-DCMAKE_BUILD_TYPE=Debug`) include AddressSanitizer and UBSan, which report memory errors with the
+file and line. To turn them off, pass `-DNEON_SANITIZE=OFF`.
+
+**CLion:** open the project folder; the `neon_thicket` run configuration appears automatically.
+
+## For developers
+
+```sh
+ctest --test-dir build --output-on-failure   # headless rule tests + the size check
+cmake --build build --target tidy            # clang-tidy with the project's .clang-tidy (must print no warnings)
+cmake --build build --target neon_replay && ./build/neon_replay   # a fingerprint of the rules, for refactoring
+```
+
+- **Tuning:** every number (speeds, timers, sizes, layout, effects) is in [data/tuning.cfg](data/tuning.cfg) with
+  what it means. Change a value and rebuild; in a Debug build **F7** re-reads it while playing.
+- **Debug-only keys:** F9 infinite lives, F10 skip a wave (a cheated game shows "DEV" and never counts).
+- **`NEON_SCENE=play ./build/neon_thicket`** (Debug): opens straight into a game.
+- **`NEON_DISPLAY=2`** (or part of a monitor's name) picks the monitor; the game logs the list at start-up.
+- Settings, scores, achievements and stats are text files in `~/.local/share/neonthicket/neon-thicket/`.
 
 ## Documents
 
 | Document | Purpose |
 |---|---|
 | [DESIGN.md](DESIGN.md) | The plan: goals, gameplay, art and audio, milestones, decisions, open questions |
-| ARCHITECTURE.md | As built (from M0) |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | As built: modules, data flow, memory ownership |
 | [CLAUDE.md](CLAUDE.md) | The working rules for the agent (and anyone else) |
 | [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) | Third-party code and the models used to make the assets |
 
