@@ -35,6 +35,10 @@ static const EventSound EVENT_SOUNDS[EVT_COUNT] = {
     [EVT_CRYSTAL_SPROUTED] = { true, SFX_CRYSTAL_SPROUT, 0.7f },
     [EVT_BLOOM_BURST]   = { true, SFX_BLAST,          0.9f },   /* Bulwark's deep thump fits a burst */
     [EVT_HARVEST]       = { true, SFX_MEDAL,          1.0f },   /* a sparkly ping */
+    [EVT_DASHED]        = { true, SFX_TELEPORT,       0.7f },   /* reviewed: Bulwark's quick shimmer */
+    [EVT_LANCE_READY]   = { true, SFX_POWERUP,        0.8f },   /* reviewed: a rising sparkle */
+    [EVT_LANCE_FIRED]   = { true, SFX_LASER_FIRE,     0.9f },   /* reviewed: Bulwark's beam roar */
+    [EVT_LUMEN_DIMMED]  = { true, SFX_POWER_DOWN,     0.5f },   /* reviewed: two falling notes */
 };
 
 bool sound_for_event(const GameEvent *e, SfxId *id, float *volume, float *pan)

@@ -62,7 +62,8 @@ left of or above the field is outside, not cell 0.
 ## Crystals (`game/grid.c`)
 A cell is empty or a crystal with `tune.crystal_hp` (3) hit points, of one of three kinds (`CellKind`): **plain**;
 **lumen** (glows; `world.c` counts the ones still standing when a wave is cleared and pays `score_lumen` each: the
-harvest; they stay for the next wave); **bloom** (when destroyed, `bloom_burst` in `world.c` gives every crystal
+harvest; they stay for the next wave; a Coil head next to one marks it `dimmed` for the rest of the wave, and a dimmed
+lumen pays nothing: `grid_count_bright_lumens`); **bloom** (when destroyed, `bloom_burst` in `world.c` gives every crystal
 around it one hit and destroys the Coil segments within `bloom_radius`, leaving no crystals; a bloom destroyed by
 that bursts too. The chain runs from a fixed work list, not recursion). The starting field is mostly plain
 (`field_lumen_chance`, `field_bloom_chance`); crystals left by shot segments and the Rootline's sprouts are plain. `grid_damage` takes one off and empties the cell
@@ -79,7 +80,10 @@ it gets a hit point back, up to full, and a new hit starts the count again.
   each segment takes over the cell and directions of the one in front; then the head moves by the rule: sideways
   (`dir_x`) if that cell isn't blocked, otherwise one row on (`dir_y`) and `dir_x` flips. At the bottom row `dir_y`
   turns to up; at the top of the root zone back to down, so a Coil that reached the root zone never leaves it. A head
-  still outside the field (entering) just keeps coming.
+  still outside the field (entering) just keeps coming. **Bouncing** (above the root zone): if the cell it would drop
+  into holds a crystal, the head goes one row UP instead (`crystal_bounce`), so the thicket shapes its path; after
+  `coil_bounce_max` bounces without reaching a new lowest row (`deepest`, `bounces` on the head) it pushes past,
+  so a Coil can never be trapped between two rows.
 - **Because each segment carries its own `dir_x` / `dir_y`** (copied down the chain as it follows), any segment can
   become a head after a cut and carry on the way it was going.
 - **Drawing** interpolates each segment between `prev` cell and current cell by `progress` (plus the part of a tick
@@ -89,7 +93,11 @@ it gets a hit point back, up to full, and a new hit starts the count again.
 Moves by `move_x` / `move_y` (diagonals normalised) at `tune.pruner_speed`, one axis at a time: a move that would end
 inside a crystal is undone on that axis only, so it slides along crystals. Kept inside the root zone. Its collision
 square (30) is smaller than a cell, so it fits one-cell gaps. Shots are a pool of 8; `tune.pruner_shots` (1) may
-fly at once, and FIRE held sends the next as soon as one is allowed.
+fly at once, and FIRE held sends the next as soon as one is allowed. **Slip dash** (DASH, a fresh press, when
+`dash_cooldown` has run out): `dash_duration` seconds at `dash_speed` the way the stick or keys point (or the way it
+last moved sideways), untouchable while it lasts (`pruner_vulnerable`); `dashed` tells the World a dash began.
+Input: up and down are gameplay actions of their own (`ACTION_MOVE_UP` / `MOVE_DOWN`, rebindable, giving `move_y`),
+apart from the fixed menu keys (`ACTION_UP` / `DOWN`, giving `menu_y`, which `ui/menu.c` reads).
 
 ## Game rules (`game/world.c`)
 `World` is plain data, embedded in `App`, with no owned pointers. `world_start` copies the setup, grows the field
@@ -106,6 +114,10 @@ starts wave 1. Every tick, in this order:
    row makes the **Rootline** sprout a crystal in the root zone (away from the Pruner, up to `rootline_max`); a
    segment within `pruner_hit_radius` of a vulnerable Pruner destroys it; a dead Pruner respawns (invulnerable, at
    bottom centre, its cell and neighbours cleared) and the surviving Coils **go back to the top** (`regroup_coils`: the Coil field is emptied and the wave's schedule rewritten, the survivors joined into Coils no longer than the wave's first, then the Coils still to come), or the game ends; no segments and no Coils still to come = wave cleared.
+**The lance:** every crystal destroyed (`crystal_broken`: by a shot, a burst or the lance) adds one to
+`lance_charge`; at `lance_crystals` the lance is ready (`EVT_LANCE_READY`) and a fresh FIRE press releases it
+(`fire_lance`): every segment in the Pruner's column is destroyed without leaving crystals, every crystal in it takes
+`lance_crystal_damage` hits (blooms burst), then the charge goes to 0.
 A shot segment leaves a crystal in its cell (unless something is there or the Pruner stands on it). Score: head 300,
 segment 20 (both times the **combo**: each segment shot within `combo_window` of the last raises it by one, up to
 `combo_max`; it drops to 1 when the window runs out or a life is lost), crystal 5, wave bonus 100 x wave, all times
@@ -118,8 +130,12 @@ game, or if it was ever slowed by the game speed setting (`world_hiscore_counts`
 ## Drawing (`game/world_draw.c`)
 Glasswood's backdrop (dimmed to `background_brightness`), the motes, then (shaken by the trauma offset) the grid's
 lattice and root line, crystals (dimmer and smaller as they lose hit points, white for a few ticks when hit), Coils
-(tail first; a light pulse runs down the body; body beads turn slowly), shots, the Pruner (leaning into its
-movement, blinking while invulnerable; steady with Reduce Flashing), particles; then the HUD, never shaken.
+(tail first; a light pulse runs down the body; body beads turn slowly; a head has a wide glow and a bright spark on
+its leading edge), the entry warning (the edge cell where the next Coil comes in pulses for `entry_warning_time`),
+the lance's fading beam, shots, the Pruner (leaning into its movement, blinking while invulnerable, flaring while it
+dashes; the lance's charge as a bar under it, glowing when ready), particles; then the HUD, never shaken (the combo
+in a ring that drains with its window). The root line is a swaying **vine** that turns hot pink and brighter while
+a Coil is in the root zone (`World.root_alarm`, eased; drawing only).
 Each thing is a sprite if `art_get` returns one, else a vector shape (GRAPHICS = VECTORS, or a missing file): same
 rules, same positions. **1080p / 4K:** `art_set_hires` (called every frame from `app_render`, a no-op unless the
 answer changed) loads `backgrounds/4k/glasswood.jpg` when the scene is drawn wider than 1920 (RENDER = NATIVE on a

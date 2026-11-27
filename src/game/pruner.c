@@ -15,6 +15,23 @@ void pruner_spawn(Pruner *p, float invuln)
     p->pos = p->prev_pos = vec2((float)GAME_WIDTH * 0.5f, (float)GAME_HEIGHT - GRID_CELL * 1.5f);
     p->alive  = true;
     p->invuln = invuln;
+    p->facing_x = 1.0f;
+}
+
+bool pruner_vulnerable(const Pruner *p)
+{
+    return p->alive && p->invuln <= 0.0f && p->dash_time <= 0.0f;
+}
+
+/* DASH pressed: off it goes the way the stick or keys point (or, with
+ * nothing pushed, the way it last moved sideways). */
+static void start_dash(Pruner *p, Vec2 move)
+{
+    float len = vec2_length(move);
+    p->dash_dir      = len > 0.1f ? vec2_scale(move, 1.0f / len) : vec2(p->facing_x, 0.0f);
+    p->dash_time     = tune.dash_duration;
+    p->dash_cooldown = tune.dash_cooldown;
+    p->dashed        = true;
 }
 
 /* True if a square of half-size 'half' centred on 'pos' touches a crystal.
@@ -54,15 +71,25 @@ bool pruner_update(Pruner *p, const Input *in, const Grid *g, float dt)
         p->dead_time += dt;
         return false;
     }
+    p->dashed = false;
     if (p->invuln > 0.0f) p->invuln -= dt;
     if (p->fire_cooldown > 0.0f) p->fire_cooldown -= dt;
+    if (p->dash_cooldown > 0.0f) p->dash_cooldown -= dt;
 
     /* Diagonals aren't faster: a (1, 1) push is scaled back to length 1. */
     Vec2 move = vec2(in->move_x, in->move_y);
     float len = vec2_length(move);
     if (len > 1.0f) move = vec2_scale(move, 1.0f / len);
-    move_axis(p, g, vec2(move.x * tune.pruner_speed * dt, 0.0f));
-    move_axis(p, g, vec2(0.0f, move.y * tune.pruner_speed * dt));
+    if (move.x > 0.1f || move.x < -0.1f) p->facing_x = move.x > 0.0f ? 1.0f : -1.0f;
+    if (input_pressed(in, ACTION_DASH) && p->dash_cooldown <= 0.0f) start_dash(p, move);
+    float speed = tune.pruner_speed;
+    if (p->dash_time > 0.0f) {   /* dashing: the dash's way at dash speed, whatever is pushed */
+        p->dash_time -= dt;
+        move  = p->dash_dir;
+        speed = tune.dash_speed;
+    }
+    move_axis(p, g, vec2(move.x * speed * dt, 0.0f));
+    move_axis(p, g, vec2(0.0f, move.y * speed * dt));
     p->tilt += (move.x - p->tilt) * SDL_min(1.0f, tune.pruner_tilt_rate * dt);
 
     /* FIRE held: a shot leaves whenever one is allowed to. */

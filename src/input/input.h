@@ -15,19 +15,21 @@
  * trick: because enum values count up from 0, the last entry equals the
  * number of entries before it, which is perfect for sizing arrays. */
 typedef enum Action {
+    /* Gameplay (rebindable on the controls screen). The Pruner moves in all
+     * four directions, so up and down are gameplay keys of their own, apart
+     * from the FIXED menu keys below. */
     ACTION_MOVE_LEFT,
     ACTION_MOVE_RIGHT,
+    ACTION_MOVE_UP,
+    ACTION_MOVE_DOWN,
     ACTION_FIRE,
+    ACTION_DASH,        /* Left Shift / X, pad X (west) or left shoulder */
     ACTION_MENU,        /* Esc / Start: pause in game, back in menus */
-    /* Menu navigation. FIRE also confirms in menus, so Space works there too. */
+    /* Menu navigation (FIXED). FIRE also confirms in menus, so Space works there too. */
     ACTION_UP,
     ACTION_DOWN,
     ACTION_CONFIRM,     /* Enter / Space / Z, pad A (south) */
     ACTION_BACK,        /* Esc / Backspace, pad B (east) */
-    /* Power-up storage (M9): use the selected special, choose another slot. */
-    ACTION_USE,         /* Left Shift / X, pad X (west) */
-    ACTION_SLOT_PREV,   /* Q, pad left shoulder */
-    ACTION_SLOT_NEXT,   /* E, pad Y (north) */
     /* Menu left / right (M10): FIXED (arrows, pad d-pad), so rebinding the
      * gameplay MOVE keys can never break menu navigation. */
     ACTION_MENU_LEFT,
@@ -63,7 +65,8 @@ typedef struct Input {
      * it, so the event handler "latches" it here until the next tick uses it. */
     bool  latched[ACTION_COUNT];
     float move_x;                  /* -1 = full left, +1 = full right (gameplay MOVE keys) */
-    float move_y;                  /* -1 = full up,   +1 = full down (menus) */
+    float move_y;                  /* -1 = full up,   +1 = full down (gameplay MOVE keys) */
+    float menu_y;                  /* -1 / +1: menu up / down (fixed keys, d-pad, stick) */
     float menu_x;                  /* -1 / +1: menu left / right (fixed keys, d-pad, stick) */
 
     /* The KEYBOARD bindings in use (M10 key rebinding): keys[action][slot],

@@ -507,6 +507,28 @@ TF(root_line_glow_amp, 0.0f, 2.0f,
    "how much the root line breathes")
 TF(root_line_glow_speed, 0.0f, 10.0f,
    "how fast the root line breathes (radians per second)")
+TF(root_vine_amp, 0.0f, 40.0f,
+   "how far the root line's vine waves above and below the line, in px")
+TF(root_alarm_bright, 0.0f, 5.0f,
+   "how much brighter the vine gets while a Coil is in the root zone (1 = twice as bright)")
+TF(root_alarm_sway, 0.0f, 10.0f,
+   "how much faster the vine sways while a Coil is in the root zone (1 = twice as fast)")
+TF(root_alarm_rate, 0.0f, 20.0f,
+   "how fast the vine's alarm glow comes and goes (per second)")
+TF(entry_warning_time, 0.0f, 5.0f,
+   "seconds before a Coil enters that its entry cell starts to pulse")
+TF(entry_warning_size, 0.0f, 200.0f,
+   "size of the pulsing entry warning, in px")
+TF(head_halo_scale, 0.0f, 5.0f,
+   "size of the glow under a Coil's head, times the head's size")
+TF(head_halo_alpha, 0.0f, 1.0f,
+   "strength of the glow under a Coil's head")
+TF(head_eye_size, 0.0f, 40.0f,
+   "size of the bright spark on the leading edge of a Coil's head, in px")
+TF(lumen_dimmed_bright, 0.0f, 1.0f,
+   "brightness of a lumen a Coil touched this wave (it won't be harvested)")
+TF(combo_ring_radius, 0.0f, 100.0f,
+   "radius of the ring around the combo multiplier that drains with its time, in px")
 TF(backdrop_mote_speed, 0.0f, 200.0f,
    "how fast the backdrop motes rise, units per second (x 0.4..1.4)")
 TF(backdrop_mote_sway, 0.0f, 200.0f,
@@ -583,6 +605,26 @@ TI(coil_count_max, 1, 8,
    "most Coils a wave brings")
 TI(coil_entry_row, 1, 20,
    "the row Coils enter on (0 is the top; the HUD covers rows 0 and 1); the field starts with no crystals on or above it")
+TF(dash_duration, 0.0f, 1.0f,
+   "seconds a slip dash lasts (the Pruner can't be hit while it dashes)")
+TF(dash_speed, 0.0f, 10000.0f,
+   "the Pruner's speed while it dashes, in px per second")
+TF(dash_cooldown, 0.0f, 10.0f,
+   "seconds from the start of one dash until the next is allowed")
+TI(lance_crystals, 1, 200,
+   "crystals to break to charge the lance (then a fresh FIRE press releases it)")
+TF(lance_half_width, 1.0f, 200.0f,
+   "half the width of the lance's beam, in px")
+TI(lance_crystal_damage, 1, 10,
+   "hit points the lance takes off every crystal in its column")
+TF(lance_flash_time, 0.0f, 2.0f,
+   "seconds the lance's beam stays on screen as it fades")
+TF(trauma_lance, 0.0f, 1.0f,
+   "screen shake added when the lance fires")
+TF(dash_trail_life, 0.0f, 2.0f,
+   "seconds the dash's after-image sparks last")
+TI(coil_bounce_max, 0, 20,
+   "times a Coil bounces back up off a crystal below it before it pushes past one (0 = it always drops through)")
 TF(coil_spawn_gap, 0.0f, 60.0f,
    "seconds between the Coils of a wave entering")
 TF(coil_hit_radius, 1.0f, 80.0f,

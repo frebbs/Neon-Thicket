@@ -29,12 +29,23 @@ typedef struct Pruner {
     float dead_time;       /* seconds since it was destroyed (while !alive) */
     float fire_cooldown;   /* seconds until the next shot may leave */
     float tilt;            /* -1..1: leaning into its sideways movement (drawing only) */
+    /* The SLIP DASH: a short burst of speed, untouchable while it lasts (so
+     * it can slip THROUGH a Coil), then a cooldown before the next one. */
+    float dash_time;       /* seconds of dash left (0 = not dashing) */
+    float dash_cooldown;   /* seconds until the next dash is allowed */
+    Vec2  dash_dir;        /* which way this dash goes (length 1) */
+    float facing_x;        /* -1 / +1: the last sideways way it moved (a dash with no direction pushed goes this way) */
+    bool  dashed;          /* a dash started this tick (for the World's effects and events) */
     Shot  shots[PRUNER_SHOT_MAX];
 } Pruner;
 
 /* A fresh Pruner at its starting place (bottom centre), invulnerable for
  * 'invuln' seconds, with no shots in flight. */
 void pruner_spawn(Pruner *p, float invuln);
+
+/* True if touching a Coil segment destroys it now: not while invulnerable
+ * after a respawn, nor in the middle of a dash. */
+bool pruner_vulnerable(const Pruner *p);
 
 /* Moves it by the input, kept inside the root zone and out of crystals.
  * Returns true if it fired this tick (the World emits the event). */

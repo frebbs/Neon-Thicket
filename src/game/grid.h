@@ -44,6 +44,7 @@ typedef struct Grid {
     Uint8 hp[GRID_ROWS][GRID_COLS];      /* hits a crystal can still take (0 for an empty cell) */
     Uint8 flash[GRID_ROWS][GRID_COLS];   /* ticks left of the "just hit" flash (drawing only) */
     Uint16 regrow[GRID_ROWS][GRID_COLS]; /* ticks a damaged crystal has been left alone (it regrows a hit point in time) */
+    bool  dimmed[GRID_ROWS][GRID_COLS];  /* a lumen a Coil touched this wave: it pays nothing at this wave's harvest */
 } Grid;
 
 /* Every cell empty. */
@@ -78,6 +79,12 @@ bool grid_has_crystal(const Grid *g, int col, int row);
 /* How many cells of exactly 'kind' the field holds. */
 int  grid_count_kind(const Grid *g, CellKind kind);
 
+/* Lumen crystals still bright (not dimmed): the ones the harvest pays for. */
+int  grid_count_bright_lumens(const Grid *g);
+
+/* A new wave: every lumen shines again. */
+void grid_clear_dimmed(Grid *g);
+
 /* True if nothing can move into (col, row): a crystal, or outside the field. */
 bool grid_blocked(const Grid *g, int col, int row);
 
@@ -95,5 +102,7 @@ void grid_update(Grid *g);
 
 /* Draws the faint lattice and the root zone's glow (not the crystals:
  * world_draw.c draws those, as sprites or vectors). 'time' (seconds) makes
- * the root line breathe; 'dim' (0..1) fades the whole thing (the wave intro). */
-void grid_draw(const Grid *g, Renderer *r, float time, float dim);
+ * the root line's vine sway and breathe; 'dim' (0..1) fades the whole thing
+ * (the wave intro); 'alarm' (0..1) lights the vine up while a Coil is in the
+ * root zone. */
+void grid_draw(const Grid *g, Renderer *r, float time, float dim, float alarm);

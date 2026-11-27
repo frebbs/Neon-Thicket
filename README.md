@@ -54,11 +54,13 @@ file and line. To turn them off, pass `-DNEON_SANITIZE=OFF`.
 |---|---|---|
 | Move (inside the root zone) | Arrow keys or W A S D | D-pad / left stick |
 | Fire (hold: one shot in flight at a time, so a close hit fires faster) | Space or Z | A / right shoulder |
+| Lance (charged by breaking crystals: a bar under the craft; tap fire when it glows) | tap Space or Z | tap A |
+| Slip dash (a quick burst you can slip through a Coil with; short cooldown) | Left Shift or X | X / left shoulder |
 | Pause | Esc | Start |
 | Menus | Arrows, Enter / Space, Esc | D-pad, A, B |
 | After game over | Space: play again, Esc: title | A / Start |
 
-Move, fire and pause can be rebound in **Settings > Controls**. **Settings > Graphics** switches between the
+Move (all four directions), fire, dash and pause can be rebound in **Settings > Controls**. **Settings > Graphics** switches between the
 generated sprites and pure vector shapes.
 
 ## For developers

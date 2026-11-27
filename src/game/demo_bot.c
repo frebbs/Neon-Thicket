@@ -4,12 +4,16 @@
 
 #include "game/demo_bot.h"
 
+#include "game/tuning.h"
+
 void demo_bot_input(const World *w, Input *in, Uint64 tick)
 {
     for (int a = 0; a < ACTION_COUNT; a++) in->was_down[a] = in->down[a];
     /* On the game-over screen it taps FIRE now and then (to play again);
      * otherwise it holds it. */
     in->down[ACTION_FIRE] = w->phase != PHASE_GAME_OVER || (tick % 30) == 0;
+    /* A charged lance: let go of FIRE for a tick, so the next is a fresh press. */
+    if (w->lance_charge >= tune.lance_crystals && in->was_down[ACTION_FIRE]) in->down[ACTION_FIRE] = false;
     for (int a = 0; a < ACTION_COUNT; a++) in->pressed[a] = in->down[a] && !in->was_down[a];
 
     float target = ((tick / 97) % 2 == 0) ? 1700.0f : 220.0f;   /* nothing to chase: sweep */

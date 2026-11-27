@@ -9,6 +9,7 @@
 #include "game/world.h"
 #include "game/tuning.h"
 #include "render/font.h"
+#include "render/neon.h"
 
 static const Color HUD_COLOR   = { 0.3f, 0.9f, 1.0f, 1.0f };
 static const Color HUD_DIM     = { 0.3f, 0.6f, 0.8f, 0.8f };
@@ -18,6 +19,21 @@ static const Color TITLE_COLOR = { 1.0f, 0.3f, 0.85f, 1.0f };
 static float hud_size(const Renderer *r, float size)
 {
     return r->style.hud_large ? size * tune.hud_large_scale : size;
+}
+
+/* An arc of a circle, from the top clockwise, 'fraction' (0..1) of the way
+ * round: a timer that drains. Short straight pieces, like the root vine. */
+static void draw_ring(Renderer *r, Vec2 c, float radius, float fraction, Color color)
+{
+    enum { PIECES = 40 };
+    int n = (int)((float)PIECES * SDL_clamp(fraction, 0.0f, 1.0f) + 0.5f);
+    Vec2 last = vec2(c.x, c.y - radius);
+    for (int i = 1; i <= n; i++) {
+        float a = (float)i / (float)PIECES * 2.0f * SDL_PI_F;
+        Vec2 next = vec2(c.x + SDL_sinf(a) * radius, c.y - SDL_cosf(a) * radius);
+        neon_line(r, last, next, 2.5f, color);
+        last = next;
+    }
 }
 
 static void draw_top_strip(const World *w, Renderer *r)
@@ -37,12 +53,12 @@ static void draw_top_strip(const World *w, Renderer *r)
     snprintf(text, sizeof text, "WAVE %d   LIVES %d", w->wave, w->lives);
     font_draw_text(r, text, vec2((float)GAME_WIDTH - m, y), size, FONT_ALIGN_RIGHT, HUD_COLOR);
 
-    if (w->combo > 1) {   /* the combo, beside the score, with a bar running down its time */
+    if (w->combo > 1) {   /* the combo, beside the score, in a ring that drains with its time */
         snprintf(text, sizeof text, "X%d", w->combo);
-        float x = m + font_text_width("0000000", size) + size;
-        font_draw_text(r, text, vec2(x, y), size, FONT_ALIGN_LEFT, TITLE_COLOR);
-        float bar = font_text_width(text, size) * SDL_max(0.0f, w->combo_time / SDL_max(tune.combo_window, 0.01f));
-        renderer_rect(r, vec2(x + bar * 0.5f, y + size * 1.25f), bar, 3.0f, TITLE_COLOR);
+        float x = m + font_text_width("0000000", size) + size * 2.0f;
+        Vec2 c = vec2(x + font_text_width(text, size) * 0.5f, y + size * 0.5f);
+        font_draw_text(r, text, vec2(c.x, y), size, FONT_ALIGN_CENTER, TITLE_COLOR);
+        draw_ring(r, c, tune.combo_ring_radius, SDL_max(0.0f, w->combo_time / SDL_max(tune.combo_window, 0.01f)), TITLE_COLOR);
     }
     if (w->cheated && !w->demo) {   /* Neon Bulwark's rule: a cheated run says so */
         font_draw_text(r, "DEV", vec2(m, y + size * 1.6f), size * 0.7f, FONT_ALIGN_LEFT, (Color){ 1.0f, 0.55f, 0.1f, 1.0f });
@@ -60,7 +76,9 @@ void hud_draw(const World *w, Renderer *r)
         font_draw_text(r, "GET READY", vec2(cx, cy + tune.hud_message_size * 0.4f), tune.hud_message_size * 0.5f,
                        FONT_ALIGN_CENTER, HUD_COLOR);
         if (w->wave == 1 && !w->demo) {   /* a first-game reminder (HOW TO PLAY comes back in M7) */
-            font_draw_text(r, "ARROWS: MOVE   HOLD SPACE: FIRE   ESC: PAUSE", vec2(cx, cy + tune.hud_message_size * 1.3f),
+            font_draw_text(r, "ARROWS: MOVE   HOLD SPACE: FIRE   SHIFT: DASH   ESC: PAUSE", vec2(cx, cy + tune.hud_message_size * 1.3f),
+                           tune.hud_hint_size, FONT_ALIGN_CENTER, HUD_DIM);
+            font_draw_text(r, "BREAK CRYSTALS TO CHARGE THE LANCE, THEN TAP FIRE", vec2(cx, cy + tune.hud_message_size * 1.3f + tune.hud_hint_size * 1.8f),
                            tune.hud_hint_size, FONT_ALIGN_CENTER, HUD_DIM);
         }
     } else if (w->phase == PHASE_WAVE_CLEAR) {

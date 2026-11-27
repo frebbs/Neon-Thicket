@@ -4,6 +4,8 @@
 
 #include "game/coil.h"
 
+#include "game/tuning.h"
+
 #include <SDL3/SDL.h>
 
 void coil_field_clear(CoilField *f, float steps_per_second)
@@ -38,8 +40,28 @@ bool coil_spawn(CoilField *f, int length, int row, int side)
         s->row = s->prev_row = row;
         s->dir_x = side > 0 ? 1 : -1;
         s->dir_y = 1;
+        s->deepest = row;
+        s->bounces = 0;
         s->alive = true;
     }
+    return true;
+}
+
+/* Above the root zone, a crystal in the cell a head would drop into makes it
+ * bounce: one row UP instead (if that cell is free and not above the entry
+ * row). Returns true if it bounced. After tune.coil_bounce_max bounces
+ * without getting any lower it gives up and drops through, so a Coil can
+ * never be trapped going up and down between two rows. */
+static bool crystal_bounce(CoilSegment *h, const Grid *g)
+{
+    int below = h->row + 1;
+    if (below >= grid_root_row() || !grid_has_crystal(g, h->col, below)) return false;
+    if (h->bounces >= tune.coil_bounce_max) return false;
+    int above = h->row - 1;
+    if (above < tune.coil_entry_row || grid_blocked(g, h->col, above)) return false;
+    h->bounces++;
+    h->row = above;
+    h->dir_y = -1;    /* above the root zone, step_head's next turn sets it back to +1 */
     return true;
 }
 
@@ -66,10 +88,13 @@ static bool step_head(CoilSegment *h, const Grid *g)
     } else if (h->dir_y < 0 && h->row <= grid_root_row()) {
         h->dir_y = 1;             /* the top of the root zone: back down, never out of it */
     }
-    h->row  += h->dir_y;
     h->dir_x = -h->dir_x;
-    /* (A crystal in the cell below doesn't stop the drop: the Coil pushes
-     * past it, as a turning Coil with nowhere else to go must.) */
+    if (h->dir_y > 0 && crystal_bounce(h, g)) return bounced;
+    h->row += h->dir_y;
+    if (h->row > h->deepest) {
+        h->deepest = h->row;
+        h->bounces = 0;
+    }
     return bounced;
 }
 

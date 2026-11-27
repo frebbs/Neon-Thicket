@@ -262,11 +262,11 @@ every file starts with a comment block; files at most 800 lines, functions at mo
 
 | # | Milestone | Outcome |
 |---|---|---|
-| 0 ✅ | **Project setup and engine port** BUILT 2026-11-27, waiting for approval | git and GitLab, CMake, warnings, sanitizers, `tidy`, `sizes`, `tuning.cfg` baker, the Neon Bulwark engine copied and renamed, a window that shows an empty neon grid with bloom, menus working. |
-| 1 ✅ | **Grid and Pruner** BUILT 2026-11-27 (waiting for a playtest) | The cell grid, a static field of plain crystals, the Pruner moving in the root zone, the shot, crystals taking damage. Vector shapes. |
-| 2 ✅ | **Coils** BUILT 2026-11-27 (waiting for a playtest) | Coil movement and turning, splitting into crystals, path-following segments, root-zone behaviour, Rootline. Tests for every movement rule. |
-| 3 ✅ | **Core loop** BUILT 2026-11-27 (waiting for a playtest) | Lives, score, wave clear, harvest, game over, restart, high score. Playable end to end. Replay fingerprint from here on. |
-| 4 (part) | **Juice** particles, screen shake and reviewed synth sounds are in; hit-stop, the charge lance and the slip dash are not | Hit-stop, shake, particles, split and harvest effects, first synth SFX, charge lance and slip dash. |
+| 0 ✅ | **Project setup and engine port** approved 2026-11-27 | git and GitLab, CMake, warnings, sanitizers, `tidy`, `sizes`, `tuning.cfg` baker, the Neon Bulwark engine copied and renamed, a window that shows an empty neon grid with bloom, menus working. |
+| 1 ✅ | **Grid and Pruner** approved 2026-11-27 | The cell grid, a static field of plain crystals, the Pruner moving in the root zone, the shot, crystals taking damage. Vector shapes. |
+| 2 ✅ | **Coils** approved 2026-11-27 | Coil movement and turning, splitting into crystals, path-following segments, root-zone behaviour, Rootline. Tests for every movement rule. |
+| 3 ✅ | **Core loop** approved 2026-11-27 | Lives, score, wave clear, harvest, game over, restart, high score. Playable end to end. Replay fingerprint from here on. |
+| 4 (part) | **Juice** particles, shake, hit-stop, the charge lance, the slip dash, the head's glow, entry warnings, the root vine and the combo ring are in (on `feature/m4-feel`); the real sound set is not | Hit-stop, shake, particles, split and harvest effects, first synth SFX, charge lance and slip dash. |
 | 5 (part) | **Assets pass 1** reviewed sprites (Pruner, Coil head and segment, crystal), Glasswood backdrop in 1080p and 4K, menu and game music, sprites / vectors switch are in (reviewed by the author); the atlas is not |
 | 6 (part) | **The living thicket** regrowth, lumen crystals with the harvest, and bloom crystals with chain bursts are in (all groves share one field mix for now); mirror and thorn crystals and blight are not | Regrowth, lumen, bloom, mirror and thorn crystals, blight. |
 | 7 | **Creatures** | Lantern Moth, Sower, Blight Wisp, Weaver, Coil variants, ships and unlocks. |
@@ -296,6 +296,17 @@ every file starts with a comment block; files at most 800 lines, functions at mo
   (with their own rules) come later as the game grows.
 - After a death the surviving **Coils go back to the top** (2026-11-27): the pieces join up and
   re-enter at the entry row, the crystals stay, the Pruner reappears at bottom centre.
+- **A Coil bounces off a crystal below it** (2026-11-27): it goes one row up and back instead of
+  dropping, so the thicket is the maze; after `coil_bounce_max` bounces without getting lower it
+  pushes past (so it can never be trapped).
+- **The lance is charged by breaking crystals** (2026-11-27): no button of its own; a fresh FIRE
+  press releases it when full (holding FIRE keeps shooting). **The slip dash** has its own button
+  (Shift / X, pad X or LB), a cooldown, and is untouchable while it lasts.
+- **A Coil touching a lumen dims it** for the rest of the wave: dimmed lumens aren't harvested.
+- Up / down movement is **rebindable** (2026-11-27).
+- Order of work (2026-11-27): **feel first** (M4), then **a vertical slice**: Glasswood complete
+  with its guardian boss before the other groves. **Normal should be generous**: most players
+  should see the second grove.
 - Video model: **Wan 2.2 TI2V-5B** (2026-11-27). Apache 2.0, already installed, runs in ComfyUI's own
   nodes; text-to-video and image-to-video (motion from an approved sprite). A test clip of the
   thicket at 832 x 480, 49 frames, took 60 s and was on style (neon facets on black, slow drift).

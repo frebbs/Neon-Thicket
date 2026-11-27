@@ -26,15 +26,15 @@ enum { BINDINGS_PER_ACTION = INPUT_KEYS_PER_ACTION };
 static const SDL_Scancode DEFAULT_KEYS[ACTION_COUNT][BINDINGS_PER_ACTION] = {
     [ACTION_MOVE_LEFT]  = { SDL_SCANCODE_LEFT,   SDL_SCANCODE_A },
     [ACTION_MOVE_RIGHT] = { SDL_SCANCODE_RIGHT,  SDL_SCANCODE_D },
+    [ACTION_MOVE_UP]    = { SDL_SCANCODE_UP,     SDL_SCANCODE_W },
+    [ACTION_MOVE_DOWN]  = { SDL_SCANCODE_DOWN,   SDL_SCANCODE_S },
+    [ACTION_DASH]       = { SDL_SCANCODE_LSHIFT, SDL_SCANCODE_X },
     [ACTION_FIRE]       = { SDL_SCANCODE_SPACE,  SDL_SCANCODE_Z },
     [ACTION_MENU]       = { SDL_SCANCODE_ESCAPE, SDL_SCANCODE_UNKNOWN },
     [ACTION_UP]         = { SDL_SCANCODE_UP,     SDL_SCANCODE_W },
     [ACTION_DOWN]       = { SDL_SCANCODE_DOWN,   SDL_SCANCODE_S },
     [ACTION_CONFIRM]    = { SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER },
     [ACTION_BACK]       = { SDL_SCANCODE_ESCAPE, SDL_SCANCODE_BACKSPACE },
-    [ACTION_USE]        = { SDL_SCANCODE_LSHIFT, SDL_SCANCODE_X },
-    [ACTION_SLOT_PREV]  = { SDL_SCANCODE_Q,      SDL_SCANCODE_UNKNOWN },
-    [ACTION_SLOT_NEXT]  = { SDL_SCANCODE_E,      SDL_SCANCODE_UNKNOWN },
     [ACTION_MENU_LEFT]  = { SDL_SCANCODE_LEFT,   SDL_SCANCODE_UNKNOWN },
     [ACTION_MENU_RIGHT] = { SDL_SCANCODE_RIGHT,  SDL_SCANCODE_UNKNOWN },
 #ifdef NEON_DEV_CHEATS
@@ -53,6 +53,9 @@ static const SDL_Scancode DEFAULT_KEYS[ACTION_COUNT][BINDINGS_PER_ACTION] = {
 static const SDL_GamepadButton DEFAULT_PADS[ACTION_COUNT][BINDINGS_PER_ACTION] = {
     [ACTION_MOVE_LEFT]  = { SDL_GAMEPAD_BUTTON_DPAD_LEFT,  SDL_GAMEPAD_BUTTON_INVALID },
     [ACTION_MOVE_RIGHT] = { SDL_GAMEPAD_BUTTON_DPAD_RIGHT, SDL_GAMEPAD_BUTTON_INVALID },
+    [ACTION_MOVE_UP]    = { SDL_GAMEPAD_BUTTON_DPAD_UP,    SDL_GAMEPAD_BUTTON_INVALID },
+    [ACTION_MOVE_DOWN]  = { SDL_GAMEPAD_BUTTON_DPAD_DOWN,  SDL_GAMEPAD_BUTTON_INVALID },
+    [ACTION_DASH]       = { SDL_GAMEPAD_BUTTON_WEST,       SDL_GAMEPAD_BUTTON_LEFT_SHOULDER },
     [ACTION_FIRE]       = { SDL_GAMEPAD_BUTTON_SOUTH,      SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER },
     [ACTION_MENU]       = { SDL_GAMEPAD_BUTTON_START,      SDL_GAMEPAD_BUTTON_INVALID },
     [ACTION_UP]         = { SDL_GAMEPAD_BUTTON_DPAD_UP,    SDL_GAMEPAD_BUTTON_INVALID },
@@ -60,9 +63,6 @@ static const SDL_GamepadButton DEFAULT_PADS[ACTION_COUNT][BINDINGS_PER_ACTION] =
     [ACTION_CONFIRM]    = { SDL_GAMEPAD_BUTTON_SOUTH,      SDL_GAMEPAD_BUTTON_INVALID },
     [ACTION_BACK]       = { SDL_GAMEPAD_BUTTON_EAST,       SDL_GAMEPAD_BUTTON_INVALID },
     /* Not B (east): B is BACK, which pauses the game. */
-    [ACTION_USE]        = { SDL_GAMEPAD_BUTTON_WEST,       SDL_GAMEPAD_BUTTON_INVALID },
-    [ACTION_SLOT_PREV]  = { SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, SDL_GAMEPAD_BUTTON_INVALID },
-    [ACTION_SLOT_NEXT]  = { SDL_GAMEPAD_BUTTON_NORTH,      SDL_GAMEPAD_BUTTON_INVALID },
     [ACTION_MENU_LEFT]  = { SDL_GAMEPAD_BUTTON_DPAD_LEFT,  SDL_GAMEPAD_BUTTON_INVALID },
     [ACTION_MENU_RIGHT] = { SDL_GAMEPAD_BUTTON_DPAD_RIGHT, SDL_GAMEPAD_BUTTON_INVALID },
     /* No pad buttons for the dev cheats. These MUST be listed: a missing entry
@@ -193,6 +193,14 @@ static float read_stick(SDL_Gamepad *pad, SDL_GamepadAxis axis)
     return sign * clampf((magnitude - tune.input_stick_deadzone) / (1.0f - tune.input_stick_deadzone), 0.0f, 1.0f);
 }
 
+/* One axis from two digital actions (-1, 0 or +1) and the stick: whichever
+ * is pushed further wins. */
+static float axis_with_stick(bool negative, bool positive, float stick)
+{
+    float digital = (positive ? 1.0f : 0.0f) - (negative ? 1.0f : 0.0f);
+    return SDL_fabsf(stick) > SDL_fabsf(digital) ? stick : digital;
+}
+
 void input_update(Input *input)
 {
     /* SDL_GetKeyboardState returns a POINTER to SDL's own array of key
@@ -246,18 +254,16 @@ void input_update(Input *input)
     }
     input->move_x = clampf(move, -1.0f, 1.0f);
 
-    /* The same for up/down, used by menus (the ship only moves sideways). */
-    float move_v = 0.0f;
-    if (input->down[ACTION_UP])   move_v -= 1.0f;
-    if (input->down[ACTION_DOWN]) move_v += 1.0f;
+    /* The same for up/down: the gameplay MOVE keys for the Pruner, the fixed
+     * menu keys for menus. The stick drives both. */
+    float stick_y = 0.0f;
     for (int p = 0; p < INPUT_MAX_GAMEPADS; p++) {
         if (input->gamepads[p] == NULL) continue;
         float stick = read_stick(input->gamepads[p], SDL_GAMEPAD_AXIS_LEFTY);
-        if (SDL_fabsf(stick) > SDL_fabsf(move_v)) {
-            move_v = stick;
-        }
+        if (SDL_fabsf(stick) > SDL_fabsf(stick_y)) stick_y = stick;
     }
-    input->move_y = clampf(move_v, -1.0f, 1.0f);
+    input->move_y = clampf(axis_with_stick(input->down[ACTION_MOVE_UP], input->down[ACTION_MOVE_DOWN], stick_y), -1.0f, 1.0f);
+    input->menu_y = clampf(axis_with_stick(input->down[ACTION_UP], input->down[ACTION_DOWN], stick_y), -1.0f, 1.0f);
 
     /* Menu left/right: the FIXED menu keys (arrows, d-pad), or the stick. */
     float menu = 0.0f;
@@ -314,8 +320,8 @@ void input_reset_keys(Input *input)
 bool input_action_rebindable(Action action)
 {
     switch (action) {
-    case ACTION_MOVE_LEFT: case ACTION_MOVE_RIGHT: case ACTION_FIRE:
-    case ACTION_USE: case ACTION_SLOT_PREV: case ACTION_SLOT_NEXT: case ACTION_MENU:
+    case ACTION_MOVE_LEFT: case ACTION_MOVE_RIGHT: case ACTION_MOVE_UP: case ACTION_MOVE_DOWN:
+    case ACTION_FIRE: case ACTION_DASH: case ACTION_MENU:
         return true;
     default:
         return false;
@@ -345,7 +351,8 @@ bool input_key_bindable(SDL_Scancode key)
  * arrow would confirm in every menu instead of moving (M14 review). */
 static bool shares_menu_key(Action action)
 {
-    return action != ACTION_MOVE_LEFT && action != ACTION_MOVE_RIGHT;
+    return action != ACTION_MOVE_LEFT && action != ACTION_MOVE_RIGHT &&
+           action != ACTION_MOVE_UP && action != ACTION_MOVE_DOWN;
 }
 
 /* The menu's direction actions: their keys and buttons must keep moving
@@ -401,9 +408,9 @@ const char *input_action_label(Action action)
     case ACTION_MOVE_LEFT:  return "MOVE LEFT";
     case ACTION_MOVE_RIGHT: return "MOVE RIGHT";
     case ACTION_FIRE:       return "FIRE";
-    case ACTION_USE:        return "USE SPECIAL";
-    case ACTION_SLOT_PREV:  return "SLOT LEFT";
-    case ACTION_SLOT_NEXT:  return "SLOT RIGHT";
+    case ACTION_MOVE_UP:    return "MOVE UP";
+    case ACTION_MOVE_DOWN:  return "MOVE DOWN";
+    case ACTION_DASH:       return "DASH";
     case ACTION_MENU:       return "PAUSE";
     default:                return "";
     }

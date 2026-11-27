@@ -49,6 +49,29 @@ static void test_turns_at_crystal_and_edge(void)
     CHECK(f.segs[1].col == 0 && f.segs[1].row == 2);
 }
 
+static void test_bounces_off_crystal(void)
+{
+    grid_clear(&g);
+    coil_field_clear(&f, 10.0f);
+    const int row = tune.coil_entry_row + 2;
+    grid_set_crystal(&g, 6, row);        /* the wall ahead */
+    grid_set_crystal(&g, 5, row + 1);    /* and a crystal where it would drop */
+    coil_spawn(&f, 3, row, +1);
+    step(6);                             /* cols -1 -> 5 */
+    CHECK(f.segs[0].col == 5 && f.segs[0].row == row);
+    step(1);                             /* bounces: one row UP, turned round */
+    CHECK(f.segs[0].col == 5 && f.segs[0].row == row - 1 && f.segs[0].dir_x == -1);
+    /* A floor of crystals under the whole row: it can't go on bouncing for
+     * ever. After coil_bounce_max bounces it pushes through and gets lower. */
+    for (int c = 0; c < GRID_COLS; c++) grid_set_crystal(&g, c, row + 1);
+    bool lower = false;
+    for (int i = 0; i < 4 * GRID_COLS * (tune.coil_bounce_max + 2) && !lower; i++) {
+        step(1);
+        lower = f.segs[0].row > row;
+    }
+    CHECK(lower);
+}
+
 static void test_stays_in_root_zone(void)
 {
     grid_clear(&g);
@@ -335,6 +358,86 @@ static void test_harvest(void)
     CHECK(grid_count_kind(&w.grid, CELL_LUMEN) == 2);                /* they stay for the next wave */
 }
 
+/* A Coil head beside a lumen dims it, and a dimmed lumen pays nothing. */
+static void test_lumen_dims(void)
+{
+    to_playing(52);
+    grid_clear(&w.grid);
+    w.coils.steps_per_second = 0.0f;                  /* hold the Coils still */
+    CoilSegment *h = &w.coils.segs[w.coils.coils[0].first];
+    h->col = h->prev_col = 10;                          /* (it may still be outside the field) */
+    h->row = h->prev_row = 8;
+    grid_set(&w.grid, 10, 9, CELL_LUMEN);               /* right under the head */
+    grid_set(&w.grid, 20, 15, CELL_LUMEN);              /* far away */
+    fake_input(&in, false, 0.0f);
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(saw_event(&w, EVT_LUMEN_DIMMED, -1) && grid_count_bright_lumens(&w.grid) == 1);
+    for (int i = 0; i < COIL_SEG_MAX; i++) coil_shoot(&w.coils, i);
+    fake_input(&in, false, 0.0f);
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(w.phase == PHASE_WAVE_CLEAR && w.harvest == 1);   /* only the bright one */
+}
+
+/* Breaking crystals charges the lance; a fresh FIRE press releases it: every
+ * segment and crystal in the Pruner's column goes, and the charge is spent. */
+static void test_lance(void)
+{
+    to_playing(53);
+    grid_clear(&w.grid);
+    w.coils.steps_per_second = 0.0f;
+    int col, row;
+    grid_cell_at(w.pruner.pos, &col, &row);
+    grid_set(&w.grid, col, 6, CELL_CRYSTAL);
+    grid_set(&w.grid, col, 16, CELL_CRYSTAL);
+    CoilSegment *h = &w.coils.segs[w.coils.coils[0].first];
+    h->col = h->prev_col = col;
+    h->row = h->prev_row = 10;
+    int alive = coil_segments_alive(&w.coils);
+    w.lance_charge = tune.lance_crystals - 1;
+    w.grid.hp[16][col] = 1;                          /* one shot breaks it: the charge is full */
+    bool ready = false;
+    for (int t = 0; t < 60 && !ready; t++) {
+        fake_input(&in, (t % 2) == 0, 0.0f);
+        world_update(&w, &in, GAME_TICK_DT);
+        ready = saw_event(&w, EVT_LANCE_READY, -1);
+    }
+    CHECK(ready && w.lance_charge == tune.lance_crystals);
+    fake_input(&in, false, 0.0f);
+    world_update(&w, &in, GAME_TICK_DT);
+    fake_input(&in, true, 0.0f);                     /* a fresh press */
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(saw_event(&w, EVT_LANCE_FIRED, -1));
+    CHECK(coil_segments_alive(&w.coils) < alive && !grid_has_crystal(&w.grid, col, 10));   /* cleanly: no crystal left */
+    CHECK(!grid_has_crystal(&w.grid, col, 6) && w.lance_charge == 0);
+}
+
+/* The slip dash: fast, untouchable while it lasts, then a cooldown. */
+static void test_dash(void)
+{
+    to_playing(54);
+    w.coils.steps_per_second = 0.0f;
+    grid_clear(&w.grid);
+    float x0 = w.pruner.pos.x;
+    fake_input(&in, false, 1.0f);
+    in.down[ACTION_DASH] = in.pressed[ACTION_DASH] = true;
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(w.pruner.dash_time > 0.0f && saw_event(&w, EVT_DASHED, -1));
+    CHECK(w.pruner.pos.x - x0 > tune.pruner_speed * GAME_TICK_DT * 1.5f);
+    head_onto_pruner();
+    fake_input(&in, false, 0.0f);
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(w.pruner.alive);                           /* it slipped through */
+    run_ticks(&w, &in, (int)(tune.dash_duration * (float)GAME_TICK_RATE) + 2);
+    fake_input(&in, false, 0.0f);
+    in.down[ACTION_DASH] = in.pressed[ACTION_DASH] = true;
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(w.pruner.dash_time <= 0.0f);               /* still cooling down: no second dash */
+    head_onto_pruner();
+    fake_input(&in, false, 0.0f);
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(!w.pruner.alive);
+}
+
 /* The same seed and inputs always play the same game. */
 static void test_determinism(void)
 {
@@ -360,6 +463,7 @@ int main(void)
 {
     test_enters_and_follows();
     test_turns_at_crystal_and_edge();
+    test_bounces_off_crystal();
     test_stays_in_root_zone();
     test_split();
     test_pool_limits();
@@ -369,6 +473,9 @@ int main(void)
     test_coil_kills_and_game_over();
     test_wave_clear_and_next();
     test_bloom_chain();
+    test_lumen_dims();
+    test_lance();
+    test_dash();
     test_harvest();
     test_determinism();
     return test_finish();

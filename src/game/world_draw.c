@@ -53,12 +53,14 @@ static void draw_crystals(const World *w, Renderer *r, const Art *art, float dim
             Vec2 c = grid_cell_center(col, row);
             float health = (float)w->grid.hp[row][col] / full;                  /* 1 = fresh */
             float lit = (tune.crystal_dim_min + (1.0f - tune.crystal_dim_min) * health) * dim;
+            bool dimmed = w->grid.dimmed[row][col];   /* a lumen a Coil touched: no glow, no harvest */
+            if (dimmed) lit *= tune.lumen_dimmed_bright;
             float s = size * (tune.crystal_small_min + (1.0f - tune.crystal_small_min) * health);
             bool flash = w->grid.flash[row][col] > 0;
             /* Each crystal pulses a little out of step with its neighbours
              * (the cell's position sets its phase), so the field shimmers. */
             float pulse = 0.5f + 0.5f * SDL_sinf(w->time * (kind == CELL_BLOOM ? tune.bloom_pulse_speed : tune.lumen_pulse_speed) + (float)(col * 7 + row * 13));
-            if (look->halo.a > 0.0f) {
+            if (look->halo.a > 0.0f && !dimmed) {
                 renderer_glow(r, c, s * tune.crystal_halo_scale, color_with_alpha(look->halo, look->halo.a * (0.5f + 0.5f * pulse) * lit));
             }
             if (tex != NULL) {
@@ -88,6 +90,65 @@ static void draw_ngon(Renderer *r, Vec2 c, float radius, int n, float turn, floa
     neon_poly(r, pts, n, c, width, color);
 }
 
+/* What makes a head stand out from the body: a wide soft glow under it, and
+ * a bright spark on its LEADING edge, so the way it is going reads at a glance. */
+static void draw_head_glow(Renderer *r, const CoilField *f, int index, Vec2 p, float s)
+{
+    const CoilSegment *h = &f->segs[index];
+    Vec2 dir = vec2_sub(grid_cell_center(h->col, h->row), grid_cell_center(h->prev_col, h->prev_row));
+    float len = vec2_length(dir);
+    dir = len > 0.5f ? vec2_scale(dir, 1.0f / len) : vec2((float)h->dir_x, 0.0f);
+    renderer_glow(r, p, s * tune.head_halo_scale * 0.5f, color_with_alpha(HEAD_COLOR, tune.head_halo_alpha));
+    renderer_glow(r, vec2_add(p, vec2_scale(dir, s * 0.42f)), tune.head_eye_size, color_scale(WHITE, 1.6f));
+}
+
+/* A Coil about to enter: its entry cell at the edge pulses, with an arrow
+ * pointing in, for the last tune.entry_warning_time seconds before it comes. */
+static void draw_entry_warning(const World *w, Renderer *r)
+{
+    if (w->spawn_next >= w->spawn_count || (w->phase != PHASE_PLAYING && w->phase != PHASE_WAVE_INTRO)) return;
+    const WaveSpawn *s = &w->spawns[w->spawn_next];
+    float wave_time = w->phase == PHASE_PLAYING ? w->wave_time : 0.0f;
+    float until = s->delay - wave_time + (w->phase == PHASE_WAVE_INTRO ? tune.wave_intro_time - w->phase_time : 0.0f);
+    if (until > tune.entry_warning_time || until < 0.0f) return;
+    float pulse = 0.5f + 0.5f * SDL_sinf(w->time * 18.0f);
+    float k = 1.0f - until / SDL_max(tune.entry_warning_time, 0.01f);      /* 0 -> 1 as it comes closer */
+    float x = s->side > 0 ? GRID_CELL * 0.5f : (float)GAME_WIDTH - GRID_CELL * 0.5f;
+    Vec2 c = vec2(x, grid_cell_center(0, tune.coil_entry_row).y);
+    float a = tune.entry_warning_size * 0.5f, d = (float)s->side;
+    renderer_glow(r, c, tune.entry_warning_size * (0.6f + 0.4f * k), color_with_alpha(HEAD_COLOR, (0.25f + 0.45f * pulse) * k));
+    const Vec2 arrow[3] = { { -d * a * 0.4f, -a * 0.5f }, { d * a * 0.4f, 0.0f }, { -d * a * 0.4f, a * 0.5f } };
+    neon_line(r, vec2_add(c, arrow[0]), vec2_add(c, arrow[1]), tune.vector_line_width, color_scale(HEAD_COLOR, 0.6f + pulse));
+    neon_line(r, vec2_add(c, arrow[1]), vec2_add(c, arrow[2]), tune.vector_line_width, color_scale(HEAD_COLOR, 0.6f + pulse));
+}
+
+/* The lance's beam: bright and wide when it fires, narrowing as it fades. */
+static void draw_lance(const World *w, Renderer *r)
+{
+    if (w->lance_flash <= 0.0f) return;
+    float k = w->lance_flash / SDL_max(tune.lance_flash_time, 0.01f);
+    float width = tune.lance_half_width * 2.0f * k;
+    neon_line(r, vec2(w->lance_x, w->lance_y), vec2(w->lance_x, 0.0f), width, color_scale(SHOT_COLOR, 1.5f * k));
+    neon_line(r, vec2(w->lance_x, w->lance_y), vec2(w->lance_x, 0.0f), width * 0.3f, color_scale(WHITE, 2.0f * k));
+}
+
+/* Under the Pruner: the lance's charge as a thin bar; full, it glows on the
+ * prow and pulses, meaning "tap FIRE". */
+static void draw_lance_meter(const World *w, Renderer *r, Vec2 pos, float lit)
+{
+    const float h = tune.pruner_size * tune.pruner_draw_scale;
+    float k = (float)w->lance_charge / (float)SDL_max(tune.lance_crystals, 1);
+    Vec2 c = vec2(pos.x, pos.y + h * 0.62f);
+    renderer_rect(r, c, h, 3.0f, color_with_alpha(PRUNER_COLOR, 0.2f * lit));
+    if (k < 1.0f) {
+        renderer_rect(r, vec2(c.x - h * 0.5f + h * k * 0.5f, c.y), h * k, 3.0f, color_scale(PRUNER_COLOR, 0.8f * lit));
+        return;
+    }
+    float pulse = r->style.reduce_flashing ? 0.7f : 0.5f + 0.5f * SDL_sinf(w->time * 10.0f);
+    renderer_rect(r, c, h, 3.0f, color_scale(WHITE, (1.0f + pulse) * lit));
+    renderer_glow(r, vec2(pos.x, pos.y - h * 0.5f), h * 0.35f, color_with_alpha(SHOT_COLOR, (0.3f + 0.4f * pulse) * lit));
+}
+
 static void draw_coils(const World *w, Renderer *r, const Art *art, float alpha)
 {
     const CoilField *f = &w->coils;
@@ -107,6 +168,7 @@ static void draw_coils(const World *w, Renderer *r, const Art *art, float alpha)
             float pulse = 1.0f + tune.coil_pulse_amp * SDL_sinf(w->time * tune.coil_pulse_speed - (float)(i - c->first) * 0.7f);
             if (head) {
                 float s = size * tune.coil_head_scale;
+                draw_head_glow(r, f, i, p, s);
                 if (head_tex != NULL) {
                     renderer_sprite(r, head_tex, p, s, s * (float)head_tex->height / (float)head_tex->width, 0.0f, color_scale(WHITE, pulse));
                 } else {
@@ -143,6 +205,8 @@ static void draw_pruner(const World *w, Renderer *r, const Art *art, float alpha
         lit = r->style.reduce_flashing ? 0.5f : (SDL_fmodf(p->invuln, tune.pruner_blink_period) < tune.pruner_blink_period * 0.5f ? 0.25f : 1.0f);
     }
     Vec2 pos = vec2_lerp(p->prev_pos, p->pos, alpha);
+    if (p->dash_time > 0.0f) lit = 1.6f;   /* dashing: it flares (and can't be hit) */
+    draw_lance_meter(w, r, pos, SDL_min(lit, 1.0f));
     const Texture *tex = art_get(art, ART_PRUNER);
     const float h = tune.pruner_size * tune.pruner_draw_scale;
     if (tex != NULL) {
@@ -182,9 +246,11 @@ void world_draw(const World *w, Renderer *r, const Art *art, Uint64 ui_tick, flo
     backdrop_draw(r, art, ui_tick, alpha, tune.backdrop_field_strength);
 
     renderer_set_offset(r, shake_offset(w));
-    grid_draw(&w->grid, r, w->time, dim);
+    grid_draw(&w->grid, r, w->time, dim, w->root_alarm);
     draw_crystals(w, r, art, dim);
+    draw_entry_warning(w, r);
     draw_coils(w, r, art, alpha);
+    draw_lance(w, r);
     draw_pruner(w, r, art, alpha);
     particles_draw(&w->particles, r, alpha, art_dot(art));
     renderer_set_offset(r, vec2(0.0f, 0.0f));   /* the HUD never shakes */
