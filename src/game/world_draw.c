@@ -170,7 +170,9 @@ static void draw_coils(const World *w, Renderer *r, const Art *art, float alpha)
                 float s = size * tune.coil_head_scale;
                 draw_head_glow(r, f, i, p, s);
                 if (head_tex != NULL) {
-                    renderer_sprite(r, head_tex, p, s, s * (float)head_tex->height / (float)head_tex->width, 0.0f, color_scale(WHITE, pulse));
+                    /* Fit the LONGER side to s (the head art is taller than wide). */
+                    float fit = s / (float)SDL_max(head_tex->width, head_tex->height);
+                    renderer_sprite(r, head_tex, p, (float)head_tex->width * fit, (float)head_tex->height * fit, 0.0f, color_scale(WHITE, pulse));
                 } else {
                     draw_ngon(r, p, s * 0.5f, 6, 0.0f, tune.vector_line_width, color_scale(HEAD_COLOR, pulse));
                     float e = s * 0.16f;

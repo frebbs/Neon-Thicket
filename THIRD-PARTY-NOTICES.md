@@ -43,7 +43,7 @@ Not third-party: the engine is the same author's own code from Neon Bulwark
 | Assets | Model | Licence | Status |
 |---|---|---|---|
 | Sprites and backgrounds | Z-Image-Turbo (Tongyi-MAI) | Apache 2.0 | **In use** |
-| Sprite variants and damage states | Qwen-Image-Edit (Qwen team, Alibaba) | to be verified | Planned |
+| The Coil head (an edit of the segment sprite); later sprite variants and damage states | Qwen-Image-Edit-2509 (Qwen team, Alibaba) | Apache 2.0 (verified 2026-11-27, pinned in assets/licenses/) | Used |
 | Cut-outs | BiRefNet | to be verified | Planned, if needed |
 | 4K upscaling | 4xNomosWebPhoto_RealPLKSR by Philip Hofmann (github.com/Phhofm/models), RealPLKSR architecture | CC BY 4.0 (attribution: this line) | **In use** |
 | Music | ACE-Step 1.5 | MIT | **In use** |

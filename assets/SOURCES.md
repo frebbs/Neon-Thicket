@@ -22,7 +22,7 @@ and every sprite prompt ends with:
 | File | Key (picked from _a/_b/_c) | Seed | Subject prompt |
 |---|---|---|---|
 | `pruner.png` | `pruner_c` | 2569639570404798939 | a small sleek hover craft pointing straight up, a long pointed blade-like prow, two short curved leaf-shaped wings swept back, a glowing round core in the centre, cyan neon outlines with small magenta lights on the wing tips |
-| `coil_head.png` | `coil_head_c` (cropped) | 2704144012767624608 | the head of a serpent made of light pointing straight down, a rounded crystalline arrowhead shape with two glowing eyes and two short curved horns, hot magenta neon outlines with orange highlights |
+| `coil_head.png` | `coil_head_edit_b` (an EDIT, see below) | 7162452832582150061 | edited from `coil_segment_c` with Qwen-Image-Edit-2509 |
 | `coil_segment.png` | `coil_segment_c` | 7741575987675481478 | a single round bead of glowing crystal, a faceted orb with a bright outer ring and a small glowing core in the centre, hot magenta pink neon outlines |
 | `crystal.png` | `crystal_b` | 6710911578074023203 | a small cluster of faceted crystal shards arranged like a compact star, a larger central gem with smaller shards around it, cyan neon outlines with pale violet highlights |
 | `crystal_lumen.png` | `crystal_lumen_b` | 6739032693514059549 | a small cluster of faceted crystal shards arranged like a compact star with a large brightly glowing round core in the centre, warm golden yellow neon outlines with white highlights |
@@ -31,11 +31,16 @@ and every sprite prompt ends with:
 **Processing:** `~/ai/ComfyUI/.venv/bin/python -I tools/process_sprite.py <generated.png> assets/sprites/<name>.png --size N`
 (alpha from brightness, trimmed, longest side N: pruner 256, coil_head 192, coil_segment 160, the three crystals 192).
 
-**The head:** all three `coil_head` candidates came out as a whole serpent (head, ribbed body, crystal tail), not a
-head. The head was cropped off candidate c and padded so the trim has room:
-`magick coil_head_c_<seed>.png -depth 8 -crop 400x280+312+70 +repage -bordercolor black -border 60 crop.png`, then
-`process_sprite.py crop.png assets/sprites/coil_head.png --size 192`. The neck is cut straight at the bottom edge
-(hidden by the first body segment in game). A head-only prompt is worth another round.
+**The head (2026-11-27, replaces the first pick):** text-to-image drew whole serpents in two rounds (keys
+`coil_head_a/b/c`, `coil_headonly_a/b/c`; the first head was cropped off `coil_head_c`, kept as
+`review/m4-art/coil_head_OLD_cropped.png`). The new head is an EDIT of the approved segment bead with
+**Qwen-Image-Edit-2509** (`qwen_image_edit_2509_fp8mixed`, Apache 2.0, pinned in `licenses/`), so it shares its style:
+`artkit edit neon_thicket coil_head_edit_b --ref out/coil_segment_c_7741575987675481478.png --instruction "replace this
+bead with a faceted crystal head shaped like a downward-pointing shield or arrowhead, with two bright orange glowing
+eyes and small swept-back crystal horns; keep the same magenta neon line style, glow, framing and pure black
+background; a single object only, nothing attached behind it"`, then `process_sprite.py ... --size 192` (141 x 192).
+Candidates a, b, c are in `review/m4-art/` (a: rounded with white eyes and curved horns; c: a scaled dragon head).
+APPROVED, picked while the author was at work on something else.
 
 ## Backgrounds (`assets/backgrounds/`)
 
