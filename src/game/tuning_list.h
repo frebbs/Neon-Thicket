@@ -600,6 +600,8 @@ TF(coil_spin_speed, -20.0f, 20.0f,
 TSECTION("Neon Thicket: crystals and the field")
 TI(crystal_hp, 1, 20,
    "hits a fresh crystal takes")
+TF(crystal_regrow_seconds, 0.0f, 1000.0f,
+   "a damaged crystal left alone this long regrows one hit point (the living thicket; 0 = never)")
 TF(field_density, 0.0f, 0.6f,
    "chance that a cell above the root zone starts with a crystal")
 TF(field_density_root, 0.0f, 0.6f,
@@ -639,6 +641,20 @@ TF(wave_clear_time, 0.0f, 10.0f,
    "seconds of WAVE CLEARED before the next wave")
 TF(game_over_input_delay, 0.0f, 10.0f,
    "seconds of GAME OVER before FIRE plays again")
+TF(demo_label_y, 0.0f, 400.0f,
+   "the middle of the DEMO line, units from the top (the empty row between the HUD and the Coils' entry row)")
+TF(demo_gap, 0.0f, 300.0f,
+   "gap between DEMO and PRESS ANY KEY, units")
+TF(demo_hint_size, 8.0f, 80.0f,
+   "text size of the PRESS ANY KEY hint, units")
+TF(demo_label_size, 8.0f, 100.0f,
+   "text size of the DEMO label, units")
+TF(demo_game_over, 0.0f, 12.0f,
+   "seconds of GAME OVER shown before the demo leaves")
+TF(demo_seconds, 0.0f, 600.0f,
+   "longest a demo runs before going back to the title")
+TF(title_idle_seconds, 0.0f, 600.0f,
+   "seconds idle on the title before the demo starts")
 TF(trauma_decay, 0.0f, 10.0f,
    "how fast screen shake (trauma) fades, per second")
 TF(trauma_segment, 0.0f, 1.0f,

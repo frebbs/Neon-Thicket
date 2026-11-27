@@ -11,7 +11,8 @@
  * Ownership: all of these are plain values embedded in App, so they live
  * exactly as long as App does and need no clean-up. They keep their values
  * when a screen is covered and uncovered (a menu remembers its selection).
- * None of them hold pointers.
+ * The one thing that holds pointers, the demo's Input, only BORROWS gamepads
+ * and has none (it's zeroed), so it never needs input_shutdown.
  * ============================================================================= */
 #pragma once
 
@@ -22,7 +23,10 @@
 #include "game/difficulty.h"
 #include "systems/scores.h"   /* SCORES_INITIALS */
 
-typedef struct TitleScreen { Menu menu; } TitleScreen;
+typedef struct TitleScreen {
+    Menu  menu;
+    float idle;               /* seconds with no input (attract mode after tune.title_idle_seconds) */
+} TitleScreen;
 
 typedef struct LaunchScreen     { Menu menu; } LaunchScreen;      /* mode, difficulty, start */
 typedef struct PauseScreen      { Menu menu; } PauseScreen;
@@ -41,6 +45,12 @@ typedef struct ControlsScreen {   /* M10: key rebinding */
     bool listening;           /* waiting for the new key */
     bool pad;                 /* showing the gamepad bindings (else the keyboard) */
 } ControlsScreen;
+
+typedef struct DemoScreen {       /* attract mode */
+    float time;               /* seconds the current demo has run */
+    int   count;              /* demos shown so far (picks the next one's seed) */
+    Input input;              /* the bot's "controller" (zeroed: owns no gamepads, never shut down) */
+} DemoScreen;
 
 typedef struct PlayScreen {       /* M13 */
     bool score_checked;       /* this game over has been looked at for the tables */
@@ -70,6 +80,7 @@ typedef struct Screens {
     AchievementsScreen achievements;
     ControlsScreen     controls;
     AccessScreen       access;
+    DemoScreen         demo;
     ScoresScreen       scores;
     NameEntryScreen    name_entry;
 } Screens;

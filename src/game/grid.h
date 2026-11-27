@@ -39,6 +39,7 @@ typedef struct Grid {
     Uint8 cells[GRID_ROWS][GRID_COLS];   /* a CellKind per cell (a byte is plenty) */
     Uint8 hp[GRID_ROWS][GRID_COLS];      /* hits a crystal can still take (0 for an empty cell) */
     Uint8 flash[GRID_ROWS][GRID_COLS];   /* ticks left of the "just hit" flash (drawing only) */
+    Uint16 regrow[GRID_ROWS][GRID_COLS]; /* ticks a damaged crystal has been left alone (it regrows a hit point in time) */
 } Grid;
 
 /* Every cell empty. */
@@ -74,7 +75,9 @@ bool grid_damage(Grid *g, int col, int row);
 /* How many crystals stand in rows row_from..row_to (inclusive). */
 int  grid_count_crystals(const Grid *g, int row_from, int row_to);
 
-/* Once per tick: runs down the hit flashes. */
+/* Once per tick: runs down the hit flashes, and lets damaged crystals
+ * regrow (the living thicket: one hit point back for every
+ * tune.crystal_regrow_seconds a crystal is left alone; 0 = never). */
 void grid_update(Grid *g);
 
 /* Draws the faint lattice and the root zone's glow (not the crystals:

@@ -30,7 +30,7 @@ src/
   systems/                  kvfile (key = value files, atomic writes), save (settings + bindings), scores (top-10
                             tables), achievements (data-driven, event listener), stats (lifetime, event listener)
   states/                   state stack: title, launch (mode + difficulty), play, pause, settings, access(ibility),
-                            controls, achievements, hiscores, name_entry
+                            controls, achievements, hiscores, name_entry, demo (attract mode: the bot plays)
   game/
     tuning.h/.c, tuning_list.h   every number (see Tuning below)
     difficulty.h/.c         DifficultyProfile (lives, respawn time, score x, wave curve), wave_pressure()
@@ -62,7 +62,9 @@ left of or above the field is outside, not cell 0.
 ## Crystals (`game/grid.c`)
 A cell is empty or a crystal with `tune.crystal_hp` (3) hit points. `grid_damage` takes one off and empties the cell
 at zero; `grid_blocked` is true for a crystal or anything outside the field (so the field's edges need no special
-case in the Coil rules). `flash` counts down a few ticks after a hit, for drawing only.
+case in the Coil rules). `flash` counts down a few ticks after a hit, for drawing only. **Regrowth** (the living
+thicket): `regrow` counts the ticks a damaged crystal has been left alone; every `tune.crystal_regrow_seconds` (9)
+it gets a hit point back, up to full, and a new hit starts the count again.
 
 ## Coils (`game/coil.c`)
 - **One array, slices, no copies.** Every segment of a wave is in `CoilField.segs` (256). A `Coil` is `first` +
@@ -113,7 +115,9 @@ lattice and root line, crystals (dimmer and smaller as they lose hit points, whi
 (tail first; a light pulse runs down the body; body beads turn slowly), shots, the Pruner (leaning into its
 movement, blinking while invulnerable; steady with Reduce Flashing), particles; then the HUD, never shaken.
 Each thing is a sprite if `art_get` returns one, else a vector shape (GRAPHICS = VECTORS, or a missing file): same
-rules, same positions. Colours live in code (TD-002).
+rules, same positions. **1080p / 4K:** `art_set_hires` (called every frame from `app_render`, a no-op unless the
+answer changed) loads `backgrounds/4k/glasswood.jpg` when the scene is drawn wider than 1920 (RENDER = NATIVE on a
+big screen) and the 1080p PNG otherwise; the sprites are one size, big enough for 4K (a cell is 80 px there). Colours live in code (TD-002).
 
 ## Memory & ownership
 - No malloc in the game loop. The only allocations are at start-up (textures, music, the dot's pixels) and in file

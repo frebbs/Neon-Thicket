@@ -44,10 +44,15 @@ artkit project `neon_thicket_bg` (Z-Image-Turbo, project seed 82, 1280x720), sty
 |---|---|---|---|
 | `glasswood.png` | `glasswood_b` | 2922397724316491758 | a vast dark alien forest of giant glass crystal trees and hanging tendrils fading into black mist, faint cyan and magenta bioluminescent glow deep in the distance, very dark, low contrast, mostly black, empty dark centre, no creatures, no text |
 
-**Processing (reviewed):** `magick glasswood_b_<seed>.png -depth 8 -filter Lanczos -resize 1920x1080 assets/backgrounds/glasswood.png`.
-A plain resize from 720p, drawn at `background_brightness` (0.22) in game. Not yet done: the 4x upscale
-(`tools/upscale.py`), the 4K variant, and brightness matching between groves (`tools/process_background.py`): they
-come with the other groves (TECH_DEBT TD-007).
+**Processing:** `~/ai/ComfyUI/.venv/bin/python -I tools/upscale.py glasswood_b_<seed>.png master.png` (4x with
+4xNomosWebPhoto_RealPLKSR: 1280x720 -> 5120x2880), then from that master
+`magick master.png -depth 8 -filter Lanczos -resize 3840x2160 -quality 92 assets/backgrounds/4k/glasswood.jpg` and
+`magick master.png -depth 8 -filter Lanczos -resize 1920x1080 assets/backgrounds/glasswood.png`. Drawn at
+`background_brightness` (0.22) in game. Not yet done: brightness matching between groves
+(`tools/process_background.py`, when there is a second grove to match).
+
+**A second head round** (keys `coil_headonly_a/b/c`, prompt "the head only of a serpent made of light, facing the
+viewer... no body, no neck, no tail") still drew whole coiled snakes: not used; in `review/m1-art/`.
 
 ## Music (`assets/music/`)
 

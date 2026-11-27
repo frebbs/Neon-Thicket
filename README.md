@@ -71,8 +71,9 @@ cmake --build build --target neon_replay && ./build/neon_replay   # a fingerprin
 - **Tuning:** every number (speeds, timers, sizes, layout, effects) is in [data/tuning.cfg](data/tuning.cfg) with
   what it means. Change a value and rebuild; in a Debug build **F7** re-reads it while playing.
 - **Debug-only keys:** F9 infinite lives, F10 skip a wave (a cheated game shows "DEV" and never counts).
-- **`NEON_SCENE=play ./build/neon_thicket`** (Debug): opens straight into a game; **`NEON_SCENE=bot`** lets a
-  simple scripted player play it (nothing it does counts).
+- **`NEON_SCENE=play ./build/neon_thicket`** (Debug): opens straight into a game; **`NEON_SCENE=bot`** opens the
+  attract-mode demo (a simple scripted player; nothing it does counts). Leaving the title alone for 25 seconds
+  starts the same demo.
 - **`NEON_DISPLAY=2`** (or part of a monitor's name) picks the monitor; the game logs the list at start-up.
 - Settings, scores, achievements and stats are text files in `~/.local/share/neonthicket/neon-thicket/`.
 

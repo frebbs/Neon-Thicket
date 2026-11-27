@@ -101,6 +101,7 @@ add_library(neon_core STATIC
         src/states/achievements.c
         src/states/controls.c
         src/states/access.c
+        src/states/demo.c
         src/audio/sfx.c
         src/audio/audio.c
         src/audio/music.c
@@ -219,7 +220,7 @@ add_dependencies(neon_thicket neon_shaders)
 # only copies files that changed, and the target runs on every build, so a
 # replaced PNG shows up after the next build.
 # Only the folders that exist yet: the art and music arrive from M5.
-set(NEON_ASSET_DIRS sprites backgrounds music video)
+set(NEON_ASSET_DIRS sprites backgrounds music video)   # backgrounds/4k goes with its folder
 set(NEON_ASSET_COPY_COMMANDS "")
 foreach(dir ${NEON_ASSET_DIRS})
     if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/assets/${dir})

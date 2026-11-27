@@ -253,10 +253,12 @@ bool app_init(App *app, const char *title)
      * the field by eye or by screenshot without driving the menus. (Neon
      * Bulwark's NEON_CAPTURE scenes come back later and grow from this.) */
     const char *scene = SDL_getenv("NEON_SCENE");   /* borrowed: owned by the environment */
-    if (scene != NULL && (SDL_strcmp(scene, "play") == 0 || SDL_strcmp(scene, "bot") == 0)) {
-        app->dev_bot = SDL_strcmp(scene, "bot") == 0;   /* "bot": the scripted player plays */
+    if (scene != NULL && SDL_strcmp(scene, "play") == 0) {
         app_start_game(app);
         state_reset(app, STATE_PLAY);
+    } else if (scene != NULL && SDL_strcmp(scene, "bot") == 0) {
+        app_start_demo(app);            /* straight into the attract-mode demo */
+        state_reset(app, STATE_DEMO);
     }
 #endif
     return true;
@@ -387,6 +389,9 @@ static void app_update(App *app, float dt)
  * benchmark; that returns with the benchmark, TECH_DEBT TD-006.) */
 static void app_render(App *app, float alpha)
 {
+    /* 4K art when the scene is drawn bigger than 1080p (RENDER = NATIVE on
+     * a big screen), from the size of the last frame's scene. */
+    art_set_hires(&app->art, app->gpu, app->renderer.scene_width > (Uint32)GAME_WIDTH);
     if (!renderer_begin_frame(&app->renderer)) {
         return;
     }
@@ -505,7 +510,6 @@ void app_start_game(App *app)
         /* With the F9 dev cheat on, the World is created already cheated, so
          * the "game started" events dispatched below are marked cheated too. */
         .infinite_lives = app->dev_infinite_lives,
-        .demo           = app->dev_bot,   /* a bot game counts for nothing */
         .speed_percent  = save_speed_percent(app->save.settings.game_speed),
     };
     if (mode == MODE_DAILY) scores_set_today(&app->scores, app_today());   /* a new day: a fresh Daily table */
@@ -513,6 +517,30 @@ void app_start_game(App *app)
     app->world.hi_score = scores_best(&app->scores, app->world.mode, d);
     app_apply_settings(app);   /* world_init reset shake_strength */
     app_dispatch_events(app);  /* world_init emitted "game started" and "wave 1" */
+}
+
+void app_start_demo(App *app)
+{
+    /* A few fixed seeds, taken in turn, so each demo plays out differently
+     * (but the same every time it comes round: handy when tuning the bot). */
+    static const Uint64 DEMO_SEEDS[] = { 2027, 41, 777, 1984, 31337 };
+    enum { DEMO_SEED_COUNT = sizeof DEMO_SEEDS / sizeof DEMO_SEEDS[0] };
+    DemoScreen *d = &app->screens.demo;
+    GameSetup setup = {
+        .mode       = MODE_CLASSIC,
+        .difficulty = DIFFICULTY_NORMAL,
+        .seed       = DEMO_SEEDS[d->count % DEMO_SEED_COUNT],
+        .demo       = true,
+    };
+    d->count++;
+    d->time = 0.0f;
+    /* A zeroed Input: nothing held. Its gamepad pointers are all NULL, so
+     * it owns nothing and never needs input_shutdown. */
+    SDL_memset(&d->input, 0, sizeof d->input);
+    world_start(&app->world, &setup);
+    app->world.hi_score = scores_best(&app->scores, app->world.mode, app->world.difficulty);   /* shown, never raised */
+    app_apply_settings(app);   /* shake strength (world_start reset it) */
+    app_dispatch_events(app);  /* marked as cheated: only the sounds react */
 }
 
 static void save_achievements(App *app)

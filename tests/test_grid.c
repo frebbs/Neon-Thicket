@@ -54,8 +54,52 @@ static void test_clear(void)
     CHECK(all_empty);
 }
 
+static void test_crystals(void)
+{
+    Grid g;
+    grid_clear(&g);
+    grid_set_crystal(&g, 5, 7);
+    grid_set_crystal(&g, -1, 7);                       /* outside: ignored */
+    CHECK(g.cells[7][5] == CELL_CRYSTAL && g.hp[7][5] == tune.crystal_hp);
+    CHECK(grid_blocked(&g, 5, 7) && !grid_blocked(&g, 6, 7));
+    CHECK(grid_blocked(&g, -1, 7) && grid_blocked(&g, 0, GRID_ROWS));   /* off the field counts as blocked */
+    CHECK(grid_count_crystals(&g, 0, GRID_ROWS - 1) == 1 && grid_count_crystals(&g, 8, 20) == 0);
+    /* It takes crystal_hp hits; only the last one destroys it. */
+    for (int i = 1; i < tune.crystal_hp; i++) CHECK(!grid_damage(&g, 5, 7));
+    CHECK(g.hp[7][5] == 1 && g.flash[7][5] > 0);
+    CHECK(grid_damage(&g, 5, 7));
+    CHECK(g.cells[7][5] == CELL_EMPTY && !grid_blocked(&g, 5, 7));
+    CHECK(!grid_damage(&g, 5, 7));                     /* nothing there now */
+}
+
+/* The living thicket: a damaged crystal left alone regrows, one hit point
+ * per crystal_regrow_seconds, up to full; a new hit starts the wait again. */
+static void test_regrowth(void)
+{
+    Grid g;
+    grid_clear(&g);
+    grid_set_crystal(&g, 3, 3);
+    grid_damage(&g, 3, 3);
+    grid_damage(&g, 3, 3);
+    CHECK(g.hp[3][3] == tune.crystal_hp - 2);
+    const int ticks = (int)(tune.crystal_regrow_seconds * (float)GAME_TICK_RATE);
+    for (int t = 0; t < ticks - 1; t++) grid_update(&g);
+    CHECK(g.hp[3][3] == tune.crystal_hp - 2);          /* not yet */
+    grid_update(&g);
+    CHECK(g.hp[3][3] == tune.crystal_hp - 1);
+    for (int t = 0; t < ticks / 2; t++) grid_update(&g);
+    grid_damage(&g, 3, 3);                             /* hit while regrowing: the wait starts over */
+    for (int t = 0; t < ticks - 1; t++) grid_update(&g);
+    CHECK(g.hp[3][3] == tune.crystal_hp - 2);
+    for (int t = 0; t < ticks * 5; t++) grid_update(&g);
+    CHECK(g.hp[3][3] == tune.crystal_hp);              /* full, and it stops there */
+    CHECK(g.cells[4][4] == CELL_EMPTY);                /* empty cells never grow anything */
+}
+
 int main(void)
 {
+    test_crystals();
+    test_regrowth();
     test_fills_the_screen();
     test_cell_lookup();
     test_root_zone();

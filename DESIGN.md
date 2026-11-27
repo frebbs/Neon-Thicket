@@ -267,8 +267,8 @@ every file starts with a comment block; files at most 800 lines, functions at mo
 | 2 ✅ | **Coils** BUILT 2026-11-27 (waiting for a playtest) | Coil movement and turning, splitting into crystals, path-following segments, root-zone behaviour, Rootline. Tests for every movement rule. |
 | 3 ✅ | **Core loop** BUILT 2026-11-27 (waiting for a playtest; the harvest comes with lumen crystals in M6) | Lives, score, wave clear, harvest, game over, restart, high score. Playable end to end. Replay fingerprint from here on. |
 | 4 (part) | **Juice** particles, screen shake and reviewed synth sounds are in; hit-stop, the charge lance and the slip dash are not | Hit-stop, shake, particles, split and harvest effects, first synth SFX, charge lance and slip dash. |
-| 5 (part) | **Assets pass 1** reviewed sprites (Pruner, Coil head and segment, crystal), Glasswood backdrop, menu and game music, sprites / vectors switch are in (reviewed by the author); the atlas and the 4K variants are not | First generated sprites (Pruner, Coil, crystals), Glasswood backdrop, first music loop, sprites / vectors switch, the 1080p / 4K art variants and the 1080P / 4K render setting. |
-| 6 | **The living thicket** | Regrowth, lumen, bloom, mirror and thorn crystals, blight. |
+| 5 (part) | **Assets pass 1** reviewed sprites (Pruner, Coil head and segment, crystal), Glasswood backdrop in 1080p and 4K, menu and game music, sprites / vectors switch are in (reviewed by the author); the atlas is not |
+| 6 (part) | **The living thicket** regrowth is in; the crystal types and blight are not | Regrowth, lumen, bloom, mirror and thorn crystals, blight. |
 | 7 | **Creatures** | Lantern Moth, Sower, Blight Wisp, Weaver, Coil variants, ships and unlocks. |
 | 8 | **Guardians and rewards** | Five bosses, Harvest Run bonus stage, power-ups, specials, upgrades, Elites. |
 | 9 | **Groves and the video pipeline** | Five groves with palettes, backdrops and music; video loops tried for the title, grove intros and boss entrances (`video_to_atlas.py`), kept only where they earn their memory. |

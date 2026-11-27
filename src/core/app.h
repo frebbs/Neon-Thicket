@@ -57,8 +57,6 @@ typedef struct App {
     bool           fullscreen_applied;   /* the fullscreen state the window is in */
     SDL_DisplayID  display;              /* monitor chosen with NEON_DISPLAY, 0 = the desktop's choice */
     bool           dev_infinite_lives;   /* F9 dev cheat (Debug builds only); survives new games */
-    bool           dev_bot;              /* Debug, NEON_SCENE=bot: the scripted player plays (nothing counts) */
-    Input          bot_input;            /* its "controller" (zeroed: owns no gamepads, never shut down) */
 
     /* The event bus: after every tick the World's events go to these
      * listeners (sounds, achievements). It holds BORROWED pointers to
@@ -122,6 +120,10 @@ void app_start_game(App *app);
 /* The track a game in this state should play (boss and bonus music join
  * it with the bosses, M8). */
 MusicId app_music_for_world(const World *w);
+
+/* Starts a demo game (attract mode) in app->world for the scripted player:
+ * Classic on Normal, the next of a few fixed seeds, nothing saved. */
+void app_start_demo(App *app);
 
 /* Writes the score tables, achievement progress and stats if they changed.
  * Cheap and safe to call every tick: it only writes files when something

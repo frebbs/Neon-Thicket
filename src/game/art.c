@@ -52,6 +52,19 @@ void art_load(Art *art, SDL_GPUDevice *gpu)
     make_dot(&art->textures[ART_DOT], gpu);
 }
 
+void art_set_hires(Art *art, SDL_GPUDevice *gpu, bool hires)
+{
+    if (art->hires == hires) return;
+    art->hires = hires;
+    /* Load the new size FIRST and only then let go of the old one: if the
+     * load fails (file missing, out of GPU memory) the old image stays. */
+    Texture fresh = { 0 };
+    const char *path = hires ? "assets/backgrounds/4k/glasswood.jpg" : ART_PATHS[ART_BG_GLASSWOOD];
+    if (!texture_load(&fresh, gpu, path)) return;
+    texture_release(&art->textures[ART_BG_GLASSWOOD], gpu);
+    art->textures[ART_BG_GLASSWOOD] = fresh;   /* a struct copy: the slot now owns the GPU texture */
+}
+
 void art_release(Art *art, SDL_GPUDevice *gpu)
 {
     for (int i = 0; i < ART_COUNT; i++) {

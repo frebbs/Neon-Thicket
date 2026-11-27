@@ -106,10 +106,6 @@ static void play_update(App *app, float dt)
     if (app->save.settings.autofire) {
         world_apply_autofire(&app->world, &input);
     }
-    if (app->dev_bot) {   /* Debug, NEON_SCENE=bot: the scripted player's presses instead */
-        demo_bot_input(&app->world, &app->bot_input, app->ui_ticks);
-        input = app->bot_input;
-    }
     world_update(&app->world, &input, dt);
     app_dispatch_events(app);
     play_music_for_world(app);

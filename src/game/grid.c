@@ -33,6 +33,7 @@ void grid_set_crystal(Grid *g, int col, int row)
     g->cells[row][col] = CELL_CRYSTAL;
     g->hp[row][col]    = (Uint8)SDL_clamp(tune.crystal_hp, 1, 255);
     g->flash[row][col] = 0;
+    g->regrow[row][col] = 0;
 }
 
 bool grid_blocked(const Grid *g, int col, int row)
@@ -44,6 +45,7 @@ bool grid_damage(Grid *g, int col, int row)
 {
     if (!grid_in_bounds(col, row) || g->cells[row][col] != CELL_CRYSTAL) return false;
     g->flash[row][col] = (Uint8)SDL_clamp(tune.crystal_flash_ticks, 0, 255);
+    g->regrow[row][col] = 0;   /* hit again: its regrowth starts over */
     if (g->hp[row][col] > 1) {
         g->hp[row][col]--;
         return false;
@@ -64,9 +66,17 @@ int grid_count_crystals(const Grid *g, int row_from, int row_to)
 
 void grid_update(Grid *g)
 {
+    /* Seconds -> ticks, capped to what the Uint16 counter can hold (~18 min). */
+    const int regrow_ticks = (int)SDL_min(tune.crystal_regrow_seconds * (float)GAME_TICK_RATE, 65000.0f);
     for (int row = 0; row < GRID_ROWS; row++) {
         for (int col = 0; col < GRID_COLS; col++) {
             if (g->flash[row][col] > 0) g->flash[row][col]--;
+            /* A damaged crystal left alone grows back, one hit point at a time. */
+            if (g->cells[row][col] != CELL_CRYSTAL || g->hp[row][col] >= tune.crystal_hp || regrow_ticks <= 0) continue;
+            if (++g->regrow[row][col] >= regrow_ticks) {
+                g->regrow[row][col] = 0;
+                g->hp[row][col]++;
+            }
         }
     }
 }
