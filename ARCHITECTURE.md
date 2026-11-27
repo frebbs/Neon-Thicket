@@ -191,6 +191,10 @@ segment 20 (both times the **combo**: each segment shot within `combo_window` of
 the difficulty's multiplier; an extra life every 30,000.
 Later waves: Coils one segment longer each wave (10 to 18), one more half-length Coil every two waves (up to 5),
 faster along `wave_pressure`, times `difficulty_coil_speed`.
+**Dev cheats** (Debug builds with `NEON_DEV_CHEATS`; keys in README): `states/play.c` reads F1/F4-F11 and calls
+`world_cheat_*` (immortal: `World.cheat_immortal`, checked by `world_pruner_hittable` for Coils and moths; skip a
+wave; skip to the guardian; clear the wave; charge the lance; a moth now). Game speed is App-side: `play_update`
+runs the World 0-4 ticks per App tick (`dev_ticks`). The App keeps immortal and speed across games.
 A run is **marked** (never enters the tables, achievements ignore it) if a dev cheat was used, if it's a bot / demo
 game, or if it was ever slowed by the game speed setting (`world_hiscore_counts`).
 

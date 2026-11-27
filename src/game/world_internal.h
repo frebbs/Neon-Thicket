@@ -26,6 +26,7 @@ void world_clear_spawn_area(World *w);                /* no crystals round the P
 void world_update_player(World *w, const Input *in, float dt);   /* move, fire, the lance, shots */
 
 void world_kill_pruner(World *w);                     /* a life lost */
+bool world_pruner_hittable(const World *w);           /* can something kill it now (not invulnerable, not the immortal cheat) */
 
 /* world_creatures.c ------------------------------------------------------ */
 
@@ -35,6 +36,7 @@ bool creatures_shot(World *w, Vec2 p);                 /* true if a shot at p hi
 void creatures_lance(World *w, float x, float half, float below_y);   /* the lance's column */
 void creatures_harvest_run(World *w);                  /* harmless moths for the run */
 void creatures_scatter(World *w);                      /* the wave is over: off they go */
+void creatures_spawn_moth(World *w);                   /* a moth now (the dev cheat) */
 
 /* world_guardian.c ------------------------------------------------------- */
 

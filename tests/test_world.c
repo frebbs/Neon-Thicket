@@ -66,6 +66,45 @@ static void test_cheats_mark_the_run(void)
     CHECK(w.events.count > 0 && w.events.items[w.events.count - 1].cheated);
 }
 
+/* The test-and-skip cheats (F4-F11 in Debug builds): each one works, and
+ * each marks the run. */
+static void test_dev_cheats(void)
+{
+    start_game(&w, 6, DIFFICULTY_NORMAL);
+    world_cheat_to_guardian(&w);
+    CHECK(w.guardian && w.wave == tune.wyrm_every && w.cheated);
+
+    /* Clear the wave: on a guardian wave that is the Harvest Run. */
+    world_cheat_clear_wave(&w);
+    run_ticks(&w, &in, 2);
+    CHECK(w.phase == PHASE_HARVEST_RUN);
+
+    /* Immortal: a Coil head right on the Pruner does nothing. */
+    start_game(&w, 7, DIFFICULTY_NORMAL);
+    world_cheat_set_immortal(&w, true);
+    CHECK(w.cheated);
+    for (int t = 0; t < 600 && !(w.phase == PHASE_PLAYING && coil_segments_alive(&w.coils) > 0); t++) run_ticks(&w, &in, 1);
+    w.pruner.invuln = 0.0f;
+    w.coils.steps_per_second = 0.0f;
+    int col, row, lives = w.lives;
+    grid_cell_at(w.pruner.pos, &col, &row);
+    CoilSegment *h = &w.coils.segs[w.coils.coils[0].first];
+    h->col = h->prev_col = col;
+    h->row = h->prev_row = row;
+    run_ticks(&w, &in, 5);
+    CHECK(w.pruner.alive && w.lives == lives);
+    world_cheat_set_immortal(&w, false);
+    run_ticks(&w, &in, 1);
+    CHECK(!w.pruner.alive);                           /* and off again, it can */
+
+    /* The lance and a moth, on demand. */
+    start_game(&w, 8, DIFFICULTY_NORMAL);
+    world_cheat_charge_lance(&w);
+    CHECK(w.lance_charge == tune.lance_crystals && w.cheated);
+    world_cheat_spawn_moth(&w);
+    CHECK(moth_count(&w.moths) == 1);
+}
+
 static void test_speed_and_demo(void)
 {
     start_game(&w, 7, DIFFICULTY_EASY);
@@ -109,6 +148,7 @@ int main(void)
     test_lives_per_difficulty();
     test_intro_then_playing();
     test_cheats_mark_the_run();
+    test_dev_cheats();
     test_speed_and_demo();
     test_autofire();
     test_difficulty_curve();

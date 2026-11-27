@@ -382,6 +382,11 @@ static void rootline_sprout(World *w)
     }
 }
 
+bool world_pruner_hittable(const World *w)
+{
+    return pruner_vulnerable(&w->pruner) && !w->cheat_immortal;
+}
+
 void world_kill_pruner(World *w)
 {
     Pruner *p = &w->pruner;
@@ -508,7 +513,7 @@ static void update_playing(World *w, const Input *in, float dt)
     if (w->guardian) guardian_update(w);   /* armour for new heads, crumbling, phases */
 
     Pruner *p = &w->pruner;
-    if (pruner_vulnerable(p) && coil_segment_at(&w->coils, p->pos, tune.pruner_hit_radius) >= 0) {
+    if (world_pruner_hittable(w) && coil_segment_at(&w->coils, p->pos, tune.pruner_hit_radius) >= 0) {
         world_kill_pruner(w);
     }
     update_dead_pruner(w);
@@ -623,4 +628,39 @@ void world_cheat_skip_wave(World *w)
 {
     w->cheated = true;
     world_start_wave(w, w->wave + 1);
+}
+
+void world_cheat_set_immortal(World *w, bool on)
+{
+    w->cheat_immortal = on;
+    if (on) w->cheated = true;
+}
+
+void world_cheat_to_guardian(World *w)
+{
+    w->cheated = true;
+    int wave = w->wave + 1;
+    while (!guardian_wave(wave)) wave++;
+    world_start_wave(w, wave);
+}
+
+void world_cheat_clear_wave(World *w)
+{
+    if (w->phase != PHASE_PLAYING && w->phase != PHASE_WAVE_INTRO) return;
+    w->cheated = true;
+    for (int k = 0; k < COIL_MAX; k++) w->coils.coils[k].active = false;   /* every Coil (or Wyrm piece) gone */
+    w->spawn_next = w->spawn_count;                                         /* and none still to come */
+    if (w->phase == PHASE_WAVE_INTRO) world_set_phase(w, PHASE_PLAYING);    /* the clear happens next tick */
+}
+
+void world_cheat_charge_lance(World *w)
+{
+    w->cheated = true;
+    w->lance_charge = tune.lance_crystals;
+}
+
+void world_cheat_spawn_moth(World *w)
+{
+    w->cheated = true;
+    creatures_spawn_moth(w);
 }

@@ -525,7 +525,7 @@ void app_start_game(App *app)
                                            : SDL_GetTicksNS() ^ (Uint64)SDL_GetPerformanceCounter(),
         /* With the F9 dev cheat on, the World is created already cheated, so
          * the "game started" events dispatched below are marked cheated too. */
-        .infinite_lives = app->dev_infinite_lives,
+        .infinite_lives = false,   /* (the immortal dev cheat is applied by the play screen every tick) */
         .speed_percent  = save_speed_percent(app->save.settings.game_speed),
     };
     if (mode == MODE_DAILY) scores_set_today(&app->scores, app_today());   /* a new day: a fresh Daily table */

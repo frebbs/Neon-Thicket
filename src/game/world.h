@@ -95,6 +95,7 @@ typedef struct World {
 
     bool       cheated;              /* a dev cheat was used: nothing counts */
     bool       cheat_infinite_lives;
+    bool       cheat_immortal;       /* nothing can kill the Pruner (dev cheat, F9) */
     bool       demo;
     int        speed_percent;        /* < 100: a slowed game, no hi-score (accessibility) */
     float      shake_strength;       /* 0..1 from the settings (accessibility) */
@@ -140,6 +141,13 @@ void world_apply_autofire(const World *w, Input *in);
 /* Dev cheats (Debug builds bind keys to them; the tests call them directly). */
 void world_cheat_set_infinite_lives(World *w, bool on);
 void world_cheat_skip_wave(World *w);
+/* More dev cheats (Debug builds, states/play.c). Each marks the run cheated:
+ * it never enters the tables or counts for achievements. */
+void world_cheat_set_immortal(World *w, bool on);   /* nothing can kill the Pruner */
+void world_cheat_to_guardian(World *w);             /* skip to the next guardian wave */
+void world_cheat_clear_wave(World *w);              /* every Coil (or the Wyrm) gone: the wave ends */
+void world_cheat_charge_lance(World *w);            /* the lance, ready */
+void world_cheat_spawn_moth(World *w);              /* a Lantern Moth, now */
 
 /* How many Coils wave 'wave' brings and how long the first one is (the
  * others are half as long). Used by the wave set-up and the tests. */

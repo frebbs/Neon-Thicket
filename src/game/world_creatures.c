@@ -29,6 +29,12 @@ static float root_zone_middle(void)
     return ((float)grid_root_row() + (float)GRID_ROWS) * 0.5f * GRID_CELL;
 }
 
+void creatures_spawn_moth(World *w)
+{
+    const Moth *m = moth_spawn(&w->moths, &w->rng, root_zone_middle(), false);
+    if (m != NULL) world_emit(w, EVT_MOTH_ARRIVED, 0, m->pos.x);
+}
+
 static void spawn_moths(World *w, float dt)
 {
     if (w->wave < tune.moth_first_wave || w->guardian) return;
@@ -36,8 +42,7 @@ static void spawn_moths(World *w, float dt)
     if (w->moth_timer > 0.0f) return;
     w->moth_timer = tune.moth_gap_min + (tune.moth_gap_max - tune.moth_gap_min) * rng_float01(&w->rng);
     if (moth_count(&w->moths) >= tune.moth_max_alive) return;
-    const Moth *m = moth_spawn(&w->moths, &w->rng, root_zone_middle(), false);
-    if (m != NULL) world_emit(w, EVT_MOTH_ARRIVED, 0, m->pos.x);
+    creatures_spawn_moth(w);
 }
 
 /* A hungry moth eats the crystal in the cell under it. */
@@ -62,7 +67,7 @@ void creatures_update(World *w, float dt)
         Moth *m = &w->moths.moths[i];
         if (!m->alive) continue;
         eat(w, m);
-        if (w->phase != PHASE_PLAYING || m->harmless || !pruner_vulnerable(&w->pruner)) continue;
+        if (w->phase != PHASE_PLAYING || m->harmless || !world_pruner_hittable(w)) continue;
         Vec2 d = vec2_sub(m->pos, w->pruner.pos);
         if (d.x * d.x + d.y * d.y <= tune.moth_touch_radius * tune.moth_touch_radius) world_kill_pruner(w);
     }

@@ -76,7 +76,19 @@ cmake --build build --target neon_sfx_dump && ./build/neon_sfx_dump review/2-sou
 
 - **Tuning:** every number (speeds, timers, sizes, layout, effects) is in [data/tuning.cfg](data/tuning.cfg) with
   what it means. Change a value and rebuild; in a Debug build **F7** re-reads it while playing.
-- **Debug-only keys:** F9 infinite lives, F10 skip a wave (a cheated game shows "DEV" and never counts).
+- **Debug-only cheat keys** (a cheated game shows "DEV" and never counts; **F1** shows the list in game):
+
+  | Key | Cheat |
+  |---|---|
+  | F1 | show / hide the cheat list |
+  | F4 | game speed: 1x, 2x, 4x, 1/2x |
+  | F5 | a Lantern Moth now |
+  | F6 | clear the wave (every Coil, or the Wyrm, gone; a guardian wave goes on to the Harvest Run) |
+  | F7 | reload `data/tuning.cfg` |
+  | F8 | charge the lance |
+  | F9 | immortal: nothing can kill the Pruner (stays on for the next game) |
+  | F10 | skip to the next wave |
+  | F11 | skip to the next guardian wave |
 - **`NEON_SCENE=play ./build/neon_thicket`** (Debug): opens straight into a game; **`NEON_SCENE=bot`** opens the
   attract-mode demo (a simple scripted player; nothing it does counts). Leaving the title alone for 25 seconds
   starts the same demo.
