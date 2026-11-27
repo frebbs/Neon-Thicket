@@ -68,7 +68,7 @@ Update docs **as part of the change**, not afterwards:
 ## Assets
 - Graphics, audio and video are generated with the local ComfyUI (`~/ai/ComfyUI`; the `tools/` scripts read `COMFYUI_DIR`):
   Z-Image Turbo and Qwen-Image-Edit for sprites, BiRefNet for cut-outs, the upscaler for 4K, ACE-Step 1.5 for music,
-  optionally Stable Audio Open for organic sound layers, and a video model (to be chosen) for loops and motion reference.
+  optionally Stable Audio Open for organic sound layers, and **Wan 2.2 TI2V-5B** for video loops and motion reference (never MiniMax H3: its licence excludes the UK; LEGAL.md 5.1).
   Video is baked into frame atlases at asset time; the game ships no video decoder.
 - **Check a model's licence before its first asset ships** (LEGAL.md 4 and 5) and pin the text in `assets/licenses/`.
 - Record the prompt, seed and model for every asset in `assets/SOURCES.md` so it can be regenerated. artkit projects

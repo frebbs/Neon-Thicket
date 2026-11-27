@@ -70,7 +70,7 @@ A shared library between the two games is not worth it yet (TD-001).
     intro cards and boss entrances, and reference motion for sprite animation (moth wings, Coil
     head jaws), which is cut into frames and processed like any sprite. Video is **baked into frame
     atlases at asset time**, so the game ships no video decoder. Each use has to earn its memory
-    cost (see M9). The model is still to be chosen (licence check first, see LEGAL.md).
+    cost (see M9). **Model: Wan 2.2 TI2V-5B** (Apache 2.0, installed; decided 2026-11-27, see 8).
 - **Groves** (biomes), each with its own palette, crystal mix, backdrop and music:
   1. **Glasswood**: cyan and magenta, plain and lumen crystals. The tutorial grove.
   2. **Ember Hollow**: orange and red, bloom crystals that burst in chains.
@@ -96,11 +96,15 @@ rows) and shoots upwards. A shot segment becomes a **crystal** and the Coil **sp
 the piece behind gets a new head. Clearing every Coil segment clears the wave. A Coil that reaches
 the root zone stays there, turning inside it, and keeps the pressure on.
 
-**Play area:** a grid of square cells. Coil movement is cell-based, so it is deterministic and easy
-to test, but drawn smoothly: segments follow the head's path through a ring buffer of positions
-and interpolate between cells. Proposed field: **40 x 30 cells of 36 px** (1440 x 1080),
-centred in the 1920 x 1080 logical screen, with the HUD and special slots in the side panels.
-Root zone: the bottom 6 rows (open question 1).
+**Play area: full width** (decided 2026-11-27: a modern take fills the screen). A grid of
+**48 x 27 square cells of 40 px**, exactly the 1920 x 1080 logical screen (80 px a cell in 4K).
+Coil movement is cell-based, so it is deterministic and easy to test, but drawn smoothly: segments
+follow the head's path through a ring buffer of positions and interpolate between cells. The HUD
+(score, lives, combo, special slots, weapon timer) is a thin translucent overlay along the top and
+bottom edges, not side panels; Coils enter below the top HUD row. Root zone: the bottom 6 rows
+(tunable). A wide field means long horizontal sweeps, so Coils are longer and faster across than
+in the classic portrait layout, and several Coils can enter at once from different columns.
+Ultrawide screens keep the 16:9 field (letterboxed), so nobody gets more room than anyone else.
 
 ### The Pruner (player)
 - Moves freely in 8 directions inside the root zone (analogue on a stick). Crystals block it.
@@ -287,15 +291,24 @@ every file starts with a comment block; files at most 800 lines, functions at mo
   later (2026-11-27).
 - Video generation is used at **asset time only**: frames are baked into atlases, no video decoder
   ships (2026-11-27).
+- Play area: **full width**, 48 x 27 cells of 40 px, HUD as an overlay (2026-11-27).
+- Lives: **fixed lives** per difficulty, as in Neon Bulwark, no continues (2026-11-27). More modes
+  (with their own rules) come later as the game grows.
+- Video model: **Wan 2.2 TI2V-5B** (2026-11-27). Apache 2.0, already installed, runs in ComfyUI's own
+  nodes; text-to-video and image-to-video (motion from an approved sprite). A test clip of the
+  thicket at 832 x 480, 49 frames, took 60 s and was on style (neon facets on black, slow drift).
+  It has no first/last-frame mode, so loops are closed in post with a crossfade (TD-005).
+  Fallbacks: **Wan 2.2 14B** with first/last frame (Apache 2.0, ~28 GB to download) for truly
+  seamless loops, or **Kandinsky 6** (MIT, Lite installed, needs its encoders and VAEs) if Wan's
+  quality falls short. **Not MiniMax H3**: its licence excludes the UK, the EU, the US and South
+  Korea (LEGAL.md 5.1).
+- Sample SFX: **Stable Audio Open 1.0** approved for the organic layer (2026-11-27; installed). The
+  synth stays the default and the fallback; "Powered by Stability AI" goes in the credits if a
+  sample ships.
 - **One sprite atlas per grove from M5** (Neon Bulwark's TD-017: every texture change cost a draw
   call). A full field is up to ~1,200 crystals plus segments, so batching matters from the start.
 - Guardrails from M0: size limits, `tuning.cfg`, `tidy`, replay fingerprint (lessons from Neon
   Bulwark M14 to M16).
 
 ## 9. Open questions
-1. **Field shape:** 40 x 30 cells centred with side panels (recommended), or full-width 53 x 30?
-   Root zone of 6 rows?
-2. **Lives and continues:** fixed lives as in Neon Bulwark, or continues in Classic?
-3. **Video model:** which ComfyUI video model (Wan 2.x, LTX-Video, HunyuanVideo...)? Pick after
-   the licence check in LEGAL.md.
-4. **Sample SFX:** is Stable Audio Open's community licence acceptable for this game (LEGAL.md)?
+- None from the planning round. The name still needs the trademark registers searched by hand (LEGAL.md 9).

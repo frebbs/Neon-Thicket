@@ -47,8 +47,8 @@ Not third-party: the engine is the same author's own code from Neon Bulwark
 | Cut-outs | BiRefNet | to be verified | Planned, if needed |
 | 4K upscaling | 4xNomosWebPhoto_RealPLKSR by Philip Hofmann (github.com/Phhofm/models) | CC BY 4.0 (attribution: this line) | Planned |
 | Music | ACE-Step 1.5 | MIT | Planned |
-| Organic sound layers (optional) | Stable Audio Open 1.0, Stability AI | Stability AI Community Licence ("Powered by Stability AI") | Undecided |
-| Video loops and motion reference | to be chosen | to be verified | Planned (M9) |
+| Organic sound layers (optional) | Stable Audio Open 1.0, Stability AI | Stability AI Community Licence ("Powered by Stability AI") | Approved; only if a sample beats the synth |
+| Video loops and motion reference | Wan 2.2 TI2V-5B (Wan-AI, Alibaba) | Apache 2.0 | Planned (M9) |
 
 ## Build tools (not distributed)
 glslc (shaderc, Apache 2.0), CMake, Ninja, Python 3 (the tuning baker and asset scripts).
