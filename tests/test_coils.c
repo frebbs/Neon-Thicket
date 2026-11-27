@@ -5,6 +5,8 @@
 
 #include "test_common.h"
 #include "game/coil.h"
+#include "game/demo_bot.h"
+#include "game/layout.h"
 #include "game/tuning.h"
 
 static CoilField f;
@@ -49,6 +51,72 @@ static void test_turns_at_crystal_and_edge(void)
     CHECK(f.segs[1].col == 0 && f.segs[1].row == 2);
 }
 
+/* A crystal in the entry cell: the head moves one row down OUTSIDE the
+ * field, still facing in, and enters on the row below. */
+static void test_entry_cell_blocked(void)
+{
+    grid_clear(&g);
+    coil_field_clear(&f, 10.0f);
+    const int row = tune.coil_entry_row;
+    grid_set_crystal(&g, 0, row);
+    grid_set_crystal(&g, GRID_COLS - 1, row);
+    coil_spawn(&f, 3, row, +1);
+    coil_spawn(&f, 3, row, -1);
+    step(1);
+    CHECK(f.segs[0].col == -1 && f.segs[0].row == row + 1 && f.segs[0].dir_x == 1);
+    CHECK(f.segs[3].col == GRID_COLS && f.segs[3].row == row + 1 && f.segs[3].dir_x == -1);
+    step(1);
+    CHECK(f.segs[0].col == 0 && f.segs[0].row == row + 1);
+    CHECK(f.segs[3].col == GRID_COLS - 1 && f.segs[3].row == row + 1);
+    CHECK(grid_has_crystal(&g, 0, row));   /* walked round it, not through it */
+}
+
+static void test_turns_early(void)
+{
+    grid_clear(&g);
+    coil_field_clear(&f, 10.0f);
+    const int row = tune.coil_entry_row + 2;
+    grid_set_crystal(&g, 6, row);        /* the wall ahead */
+    grid_set_crystal(&g, 5, row + 1);    /* and a crystal where it would drop */
+    coil_spawn(&f, 3, row, +1);
+    step(6);                             /* cols -1 -> 5 */
+    CHECK(f.segs[0].col == 5 && f.segs[0].row == row);
+    step(1);                             /* turns early: down AND one back, under its neck */
+    CHECK(f.segs[0].col == 4 && f.segs[0].row == row + 1 && f.segs[0].dir_x == -1);
+}
+
+/* The bug the author saw: a Coil circling in one place. Above the root zone
+ * a head must only ever go down, and so never visit the same cell twice,
+ * whatever the field looks like. A dense random field, several seeds. */
+static void test_never_circles(void)
+{
+    for (Uint64 seed = 1; seed <= 20; seed++) {
+        Rng rng;
+        rng_seed(&rng, seed, 7u);
+        grid_clear(&g);
+        for (int row = tune.coil_entry_row + 1; row < grid_root_row(); row++) {
+            for (int col = 0; col < GRID_COLS; col++) {
+                if (rng_float01(&rng) < 0.35f) grid_set_crystal(&g, col, row);
+            }
+        }
+        coil_field_clear(&f, 10.0f);
+        coil_spawn(&f, 6, tune.coil_entry_row, (seed % 2) ? 1 : -1);
+        static bool seen[GRID_ROWS][GRID_COLS];
+        SDL_memset(seen, 0, sizeof seen);
+        int last_row = 0;
+        bool ok = true;
+        for (int i = 0; i < 4000 && f.segs[0].row < grid_root_row(); i++) {
+            step(1);
+            const CoilSegment *h = &f.segs[0];
+            if (h->col < 0 || h->col >= GRID_COLS || h->row >= grid_root_row()) continue;
+            if (h->row < last_row || seen[h->row][h->col]) ok = false;
+            seen[h->row][h->col] = true;
+            last_row = h->row;
+        }
+        CHECK(ok && f.segs[0].row >= grid_root_row());   /* and it got down */
+    }
+}
+
 static void test_stays_in_root_zone(void)
 {
     grid_clear(&g);
@@ -64,6 +132,24 @@ static void test_stays_in_root_zone(void)
     CHECK(max_row == GRID_ROWS - 1);
     CHECK(min_row == grid_root_row());         /* and never climbed out of the root zone */
     CHECK(coil_in_root_zone(&f));
+}
+
+/* Each Coil has its own clock: one at double speed covers twice the cells. */
+static void test_own_speed(void)
+{
+    grid_clear(&g);
+    coil_field_clear(&f, 10.0f);
+    coil_spawn(&f, 3, tune.coil_entry_row, +1);
+    coil_spawn(&f, 3, tune.coil_entry_row + 4, +1);
+    f.coils[1].speed = 2.0f;
+    for (int t = 0; t < 60; t++) coil_update(&f, &g, GAME_TICK_DT);   /* one second: 10 steps, and 20 */
+    CHECK(f.segs[f.coils[0].first].col == 9 && f.segs[f.coils[1].first].col == 19);
+    /* A cut keeps the pace: the piece behind is just as fast. */
+    CoilHit hit = coil_shoot(&f, f.coils[1].first + 1);
+    CHECK(hit.split);
+    for (int k = 0; k < COIL_MAX; k++) {
+        if (f.coils[k].active && f.coils[k].first == f.coils[1].first + 2) CHECK(f.coils[k].speed == 2.0f);
+    }
 }
 
 static void test_split(void)
@@ -124,7 +210,7 @@ static void test_shot_cuts_coil(void)
     int before = coil_segments_alive(&w.coils);
     CHECK(before == world_wave_coil_length(1));
     /* Put a shot right under the third segment and let the rules run. */
-    Vec2 target = coil_segment_pos(&w.coils, 2, w.coils.progress);
+    Vec2 target = coil_segment_pos(&w.coils, 2, w.coils.coils[0].progress);
     w.pruner.shots[0] = (Shot){ .pos = vec2(target.x, target.y + 30.0f), .prev_pos = vec2(target.x, target.y + 30.0f), .active = true };
     int score = w.score;
     bool shot = false, split = false;
@@ -138,7 +224,7 @@ static void test_shot_cuts_coil(void)
     CHECK(coil_segments_alive(&w.coils) == before - 1);
     CHECK(w.score == score + tune.score_segment && w.combo == 1);
     /* A second segment straight after: the combo goes to x2 and doubles its points. */
-    target = coil_segment_pos(&w.coils, 0, w.coils.progress);
+    target = coil_segment_pos(&w.coils, 0, w.coils.coils[0].progress);
     w.pruner.shots[0] = (Shot){ .pos = vec2(target.x, target.y + 30.0f), .prev_pos = vec2(target.x, target.y + 30.0f), .active = true };
     score = w.score;
     bool combo_up = false;
@@ -335,6 +421,207 @@ static void test_harvest(void)
     CHECK(grid_count_kind(&w.grid, CELL_LUMEN) == 2);                /* they stay for the next wave */
 }
 
+/* The bug the author saw: shooting a segment in a cell the Pruner's edge
+ * overlaps grew a crystal on top of it and froze it in place. */
+static void test_close_kill_never_traps(void)
+{
+    to_playing(55);
+    grid_clear(&w.grid);
+    w.coils.steps_per_second = 0.0f;
+    w.pruner.invuln = 5.0f;
+    const int col = 20, row = grid_root_row() + 2;
+    /* Near the TOP of its cell: its square pokes 3 px into the cell above. */
+    w.pruner.pos = w.pruner.prev_pos = vec2(grid_cell_center(col, row).x, (float)row * GRID_CELL + tune.pruner_size * 0.5f - 3.0f);
+    CoilSegment *h = &w.coils.segs[w.coils.coils[0].first];
+    h->col = h->prev_col = col;
+    h->row = h->prev_row = row - 1;
+    int alive = coil_segments_alive(&w.coils);
+    fake_input(&in, true, 0.0f);
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(coil_segments_alive(&w.coils) == alive - 1);    /* shot point-blank */
+    CHECK(!grid_has_crystal(&w.grid, col, row - 1));      /* no crystal on the Pruner */
+    /* And even if one were there, it could still move out. */
+    grid_set_crystal(&w.grid, col, row - 1);
+    float x0 = w.pruner.pos.x;
+    for (int t = 0; t < 10; t++) {
+        fake_input(&in, false, 1.0f);
+        world_update(&w, &in, GAME_TICK_DT);
+    }
+    CHECK(w.pruner.pos.x > x0 + 10.0f);
+}
+
+/* A very fast shot (it crosses several cells a tick) still can't skip over a
+ * crystal: it looks for hits along its whole path. */
+static void test_fast_shot_never_skips(void)
+{
+    to_playing(56);
+    grid_clear(&w.grid);
+    w.coils.steps_per_second = 0.0f;
+    for (int k = 0; k < COIL_MAX; k++) w.coils.coils[k].active = false;   /* no segments in the way */
+    float saved = tune.shot_speed;
+    tune.shot_speed = 8000.0f;                       /* 133 px, over three cells, a tick */
+    int col, row;
+    grid_cell_at(w.pruner.pos, &col, &row);
+    grid_set_crystal(&w.grid, col, row - 6);
+    fake_input(&in, true, 0.0f);
+    world_update(&w, &in, GAME_TICK_DT);
+    run_ticks(&w, &in, 4);
+    CHECK(w.grid.hp[row - 6][col] == tune.crystal_hp - 1);
+    tune.shot_speed = saved;
+}
+
+/* The bug the author saw: crystals in the bottom rows, which the Pruner can't
+ * get under, could never be destroyed. None may grow there: not in the
+ * starting field, not from shot segments, not from the Rootline. */
+static bool nothing_too_low(const World *wp)
+{
+    for (int row = pruner_lowest_shootable_row() + 1; row < GRID_ROWS; row++) {
+        for (int col = 0; col < GRID_COLS; col++) {
+            if (wp->grid.cells[row][col] != CELL_EMPTY) return false;
+        }
+    }
+    return true;
+}
+
+static void test_nothing_grows_too_low(void)
+{
+    CHECK(pruner_lowest_shootable_row() < GRID_ROWS - 1);
+    /* A Pruner as low as it goes has its top edge below that row: it can shoot it. */
+    for (Uint64 seed = 1; seed <= 20; seed++) {
+        start_game(&w, seed, DIFFICULTY_NORMAL);
+        CHECK(nothing_too_low(&w));
+    }
+    /* Five minutes of the bot (which hugs the bottom, so Coils bounce and are
+     * shot down there all the time), with infinite lives. */
+    world_cheat_set_infinite_lives(&w, true);
+    SDL_memset(&in, 0, sizeof in);
+    bool ok = true;
+    for (int t = 0; t < 5 * 60 * GAME_TICK_RATE; t++) {
+        demo_bot_input(&w, &in, (Uint64)t);
+        world_update(&w, &in, GAME_TICK_DT);
+        if (t % 30 == 0) ok = ok && nothing_too_low(&w);
+    }
+    CHECK(ok && w.wave > 2);
+}
+
+/* Every layout keeps crystals inside the rows they may grow in, with a
+ * sensible amount of them. */
+static void test_layouts(void)
+{
+    const int cells = GRID_COLS * (grid_root_row() - tune.coil_entry_row - 1);
+    for (int kind = 0; kind < LAYOUT_COUNT; kind++) {
+        Rng rng;
+        rng_seed(&rng, 99u + (Uint64)kind, 3u);
+        layout_grow(&g, &rng, (LayoutKind)kind);
+        int above = grid_count_crystals(&g, 0, grid_root_row() - 1);
+        CHECK(grid_count_crystals(&g, 0, tune.coil_entry_row) == 0);                         /* the entry row stays open */
+        CHECK(grid_count_crystals(&g, pruner_lowest_shootable_row() + 1, GRID_ROWS - 1) == 0);
+        CHECK(above > cells / 50 && above < cells * 2 / 5);
+    }
+}
+
+/* A new wave: a new layout and palette (never the same as the last), and
+ * the bright lumens come along; a dimmed one doesn't. */
+static void test_new_field_each_wave(void)
+{
+    start_game(&w, 61, DIFFICULTY_NORMAL);
+    CHECK(w.layout == LAYOUT_SCATTER && w.palette == 0);
+    grid_set(&w.grid, 5, 8, CELL_LUMEN);
+    grid_set(&w.grid, 30, 12, CELL_LUMEN);
+    w.grid.dimmed[12][30] = true;
+    int layout = w.layout, palette = w.palette;
+    world_cheat_skip_wave(&w);
+    CHECK(w.wave == 2 && w.layout != layout && w.palette != palette);
+    CHECK(w.grid.cells[8][5] == CELL_LUMEN);          /* carried over */
+    CHECK(!w.grid.dimmed[8][5]);
+    for (int i = 0; i < 20; i++) {                    /* and never the same twice in a row */
+        layout = w.layout;
+        palette = w.palette;
+        world_cheat_skip_wave(&w);
+        CHECK(w.layout != layout && w.palette != palette);
+    }
+}
+
+/* A Coil head beside a lumen dims it, and a dimmed lumen pays nothing. */
+static void test_lumen_dims(void)
+{
+    to_playing(52);
+    grid_clear(&w.grid);
+    w.coils.steps_per_second = 0.0f;                  /* hold the Coils still */
+    CoilSegment *h = &w.coils.segs[w.coils.coils[0].first];
+    h->col = h->prev_col = 10;                          /* (it may still be outside the field) */
+    h->row = h->prev_row = 8;
+    grid_set(&w.grid, 10, 9, CELL_LUMEN);               /* right under the head */
+    grid_set(&w.grid, 20, 15, CELL_LUMEN);              /* far away */
+    fake_input(&in, false, 0.0f);
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(saw_event(&w, EVT_LUMEN_DIMMED, -1) && grid_count_bright_lumens(&w.grid) == 1);
+    for (int i = 0; i < COIL_SEG_MAX; i++) coil_shoot(&w.coils, i);
+    fake_input(&in, false, 0.0f);
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(w.phase == PHASE_WAVE_CLEAR && w.harvest == 1);   /* only the bright one */
+}
+
+/* Breaking crystals charges the lance; a fresh FIRE press releases it: every
+ * segment and crystal in the Pruner's column goes, and the charge is spent. */
+static void test_lance(void)
+{
+    to_playing(53);
+    grid_clear(&w.grid);
+    w.coils.steps_per_second = 0.0f;
+    int col, row;
+    grid_cell_at(w.pruner.pos, &col, &row);
+    grid_set(&w.grid, col, 6, CELL_CRYSTAL);
+    grid_set(&w.grid, col, 16, CELL_CRYSTAL);
+    CoilSegment *h = &w.coils.segs[w.coils.coils[0].first];
+    h->col = h->prev_col = col;
+    h->row = h->prev_row = 10;
+    int alive = coil_segments_alive(&w.coils);
+    w.lance_charge = tune.lance_crystals - 1;
+    w.grid.hp[16][col] = 1;                          /* one shot breaks it: the charge is full */
+    bool ready = false;
+    for (int t = 0; t < 60 && !ready; t++) {
+        fake_input(&in, (t % 2) == 0, 0.0f);
+        world_update(&w, &in, GAME_TICK_DT);
+        ready = saw_event(&w, EVT_LANCE_READY, -1);
+    }
+    CHECK(ready && w.lance_charge == tune.lance_crystals);
+    fake_input(&in, false, 0.0f);
+    world_update(&w, &in, GAME_TICK_DT);
+    fake_input(&in, true, 0.0f);                     /* a fresh press */
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(saw_event(&w, EVT_LANCE_FIRED, -1));
+    CHECK(coil_segments_alive(&w.coils) < alive && !grid_has_crystal(&w.grid, col, 10));   /* cleanly: no crystal left */
+    CHECK(!grid_has_crystal(&w.grid, col, 6) && w.lance_charge == 0);
+}
+
+/* The slip dash: fast, untouchable while it lasts, then a cooldown. */
+static void test_dash(void)
+{
+    to_playing(54);
+    w.coils.steps_per_second = 0.0f;
+    grid_clear(&w.grid);
+    float x0 = w.pruner.pos.x;
+    fake_input(&in, false, 1.0f);
+    in.down[ACTION_DASH] = in.pressed[ACTION_DASH] = true;
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(w.pruner.dash_time > 0.0f && saw_event(&w, EVT_DASHED, -1));
+    CHECK(w.pruner.pos.x - x0 > tune.pruner_speed * GAME_TICK_DT * 1.5f);
+    head_onto_pruner();
+    fake_input(&in, false, 0.0f);
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(w.pruner.alive);                           /* it slipped through */
+    run_ticks(&w, &in, (int)(tune.dash_duration * (float)GAME_TICK_RATE) + 2);
+    fake_input(&in, false, 0.0f);
+    in.down[ACTION_DASH] = in.pressed[ACTION_DASH] = true;
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(w.pruner.dash_time <= 0.0f);               /* still cooling down: no second dash */
+    head_onto_pruner();
+    fake_input(&in, false, 0.0f);
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(!w.pruner.alive);
+}
+
 /* The same seed and inputs always play the same game. */
 static void test_determinism(void)
 {
@@ -360,7 +647,11 @@ int main(void)
 {
     test_enters_and_follows();
     test_turns_at_crystal_and_edge();
+    test_entry_cell_blocked();
+    test_turns_early();
+    test_never_circles();
     test_stays_in_root_zone();
+    test_own_speed();
     test_split();
     test_pool_limits();
     test_shot_cuts_coil();
@@ -369,6 +660,14 @@ int main(void)
     test_coil_kills_and_game_over();
     test_wave_clear_and_next();
     test_bloom_chain();
+    test_close_kill_never_traps();
+    test_nothing_grows_too_low();
+    test_fast_shot_never_skips();
+    test_layouts();
+    test_new_field_each_wave();
+    test_lumen_dims();
+    test_lance();
+    test_dash();
     test_harvest();
     test_determinism();
     return test_finish();

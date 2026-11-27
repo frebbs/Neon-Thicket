@@ -169,6 +169,26 @@ One at the end of every grove (every 5th wave in Classic), with phases, a health
 and a generated sprite with vector fallback:
 1. **Lattice Wyrm** (Glasswood): a giant armoured Coil with weak points on alternate segments.
    Splitting it makes smaller wyrms.
+   **DRAFT for the author (2026-11-27), not approved, nothing built:**
+   - **When:** after Glasswood's four waves (wave 5). The vertical slice is waves 1-4, the Wyrm, the Harvest Run,
+     then (until grove 2 exists) Glasswood again, harder.
+   - **Body:** one long Coil of 24 segments that moves by the normal Coil rules (enters at the top, turns at crystals
+     and edges, turns early, the Rootline), slower than a Coil (`speed` 0.7, from NT-01's per-Coil clock). Touching
+     it costs a life, as any Coil.
+   - **Armour:** the head is armoured (6 hits). Segments alternate **plate** and **core**: a shot on a plate glances
+     off (a chip spark and sound, no damage, the shot is spent); a **core** breaks with one shot and cuts the Wyrm
+     there, exactly like cutting a Coil. Each piece behind a cut grows an armoured head (3 hits) and goes on as a
+     smaller Wyrm. A piece with no cores left crumbles into crystals. **The lance pierces plates**: that is its moment.
+   - **Phases** (by cores left): above 60% it walks; 60-30% it **moults**, shedding plates as crystals around it
+     (the thicket thickens) and speeding up to 1.0; under 30% it is **frenzied** (1.3) and its heads make for the
+     root zone.
+   - **Win:** every core broken. A health bar at the top counts the cores. Then the Harvest Run (30 s, nothing can hurt
+     you), its own music, and the next round of waves.
+   - **What it needs in code:** a per-segment kind (plate / core) and head hit points: the fields REVIEW NT-02 asked
+     for, arriving now with the rule that uses them; a boss phase in `World`; a health bar in the HUD; three sprites
+     (armoured head, plate, core) with vector shapes; a boss music loop.
+   - **Author's answers (2026-11-27):** 24 segments is right; the Harvest Run is part of the Glasswood slice. Still to
+     decide: the head, plate and core art (`review/1-wyrm-guardian/`), and whether plates spend the shot (my default).
 2. **Bloom Matriarch** (Ember Hollow): a huge flower at the top. Petal shields open and close,
    and it launches Coils and seed volleys.
 3. **Abyss Lantern** (Tidelight Reef): a deep-sea creature with a lure that hides in the dark and
@@ -262,11 +282,11 @@ every file starts with a comment block; files at most 800 lines, functions at mo
 
 | # | Milestone | Outcome |
 |---|---|---|
-| 0 ✅ | **Project setup and engine port** BUILT 2026-11-27, waiting for approval | git and GitLab, CMake, warnings, sanitizers, `tidy`, `sizes`, `tuning.cfg` baker, the Neon Bulwark engine copied and renamed, a window that shows an empty neon grid with bloom, menus working. |
-| 1 ✅ | **Grid and Pruner** BUILT 2026-11-27 (waiting for a playtest) | The cell grid, a static field of plain crystals, the Pruner moving in the root zone, the shot, crystals taking damage. Vector shapes. |
-| 2 ✅ | **Coils** BUILT 2026-11-27 (waiting for a playtest) | Coil movement and turning, splitting into crystals, path-following segments, root-zone behaviour, Rootline. Tests for every movement rule. |
-| 3 ✅ | **Core loop** BUILT 2026-11-27 (waiting for a playtest) | Lives, score, wave clear, harvest, game over, restart, high score. Playable end to end. Replay fingerprint from here on. |
-| 4 (part) | **Juice** particles, screen shake and reviewed synth sounds are in; hit-stop, the charge lance and the slip dash are not | Hit-stop, shake, particles, split and harvest effects, first synth SFX, charge lance and slip dash. |
+| 0 ✅ | **Project setup and engine port** approved 2026-11-27 | git and GitLab, CMake, warnings, sanitizers, `tidy`, `sizes`, `tuning.cfg` baker, the Neon Bulwark engine copied and renamed, a window that shows an empty neon grid with bloom, menus working. |
+| 1 ✅ | **Grid and Pruner** approved 2026-11-27 | The cell grid, a static field of plain crystals, the Pruner moving in the root zone, the shot, crystals taking damage. Vector shapes. |
+| 2 ✅ | **Coils** approved 2026-11-27 | Coil movement and turning, splitting into crystals, path-following segments, root-zone behaviour, Rootline. Tests for every movement rule. |
+| 3 ✅ | **Core loop** approved 2026-11-27 | Lives, score, wave clear, harvest, game over, restart, high score. Playable end to end. Replay fingerprint from here on. |
+| 4 (part) | **Juice** particles, shake, hit-stop, the charge lance, the slip dash, the head's glow, entry warnings, the root vine and the combo ring are in (on `feature/m4-feel`); the real sound set is not | Hit-stop, shake, particles, split and harvest effects, first synth SFX, charge lance and slip dash. |
 | 5 (part) | **Assets pass 1** reviewed sprites (Pruner, Coil head and segment, crystal), Glasswood backdrop in 1080p and 4K, menu and game music, sprites / vectors switch are in (reviewed by the author); the atlas is not |
 | 6 (part) | **The living thicket** regrowth, lumen crystals with the harvest, and bloom crystals with chain bursts are in (all groves share one field mix for now); mirror and thorn crystals and blight are not | Regrowth, lumen, bloom, mirror and thorn crystals, blight. |
 | 7 | **Creatures** | Lantern Moth, Sower, Blight Wisp, Weaver, Coil variants, ships and unlocks. |
@@ -296,6 +316,27 @@ every file starts with a comment block; files at most 800 lines, functions at mo
   (with their own rules) come later as the game grows.
 - After a death the surviving **Coils go back to the top** (2026-11-27): the pieces join up and
   re-enter at the entry row, the crystals stay, the Pruner reappears at bottom centre.
+- **A Coil turns early at a crystal below it** (2026-11-27): it drops diagonally into the cell one
+  column back instead, so the thicket shapes its path; with that blocked too it pushes past. (A
+  first try bounced it one row up, which made Coils circle in one place: replaced the same day.)
+- **The lance is charged by breaking crystals** (2026-11-27): no button of its own; a fresh FIRE
+  press releases it when full (holding FIRE keeps shooting). **The slip dash** has its own button
+  (Shift / X, pad X or LB), a cooldown, and is untouchable while it lasts.
+- **A Coil touching a lumen dims it** for the rest of the wave: dimmed lumens aren't harvested.
+- Up / down movement is **rebindable** (2026-11-27).
+- **A new layout and palette every wave** (2026-11-27, the author: "vary the stages with different layouts and
+  colour per wave"): wave 1 is Glasswood's scatter; later waves pick at random, never repeating the last. Bright
+  lumens carry over. Groves (M9) will choose their own palettes and layout mix.
+- **Faster fire** (2026-11-27, the author): two shots in flight at 3600 (was one at 2100).
+- **Coils may overlap** (2026-11-27, REVIEW NT-04): they don't see each other, so two Coils or two
+  pieces of one may pass through the same cell. Only crystals and the edges block a Coil. Making
+  them avoid each other would cost a segment query per step; revisit only if it reads badly.
+- **A crystal in a Coil's entry cell** (2026-11-27, NT-05): the entering head moves one row down,
+  still outside the field and facing in, and enters below it (never through the crystal).
+- **Each Coil has its own clock and speed** (2026-11-27, NT-01), ready for frenzy and grove pacing.
+- Order of work (2026-11-27): **feel first** (M4), then **a vertical slice**: Glasswood complete
+  with its guardian boss before the other groves. **Normal should be generous**: most players
+  should see the second grove.
 - Video model: **Wan 2.2 TI2V-5B** (2026-11-27). Apache 2.0, already installed, runs in ComfyUI's own
   nodes; text-to-video and image-to-video (motion from an approved sprite). A test clip of the
   thicket at 832 x 480, 49 frames, took 60 s and was on style (neon facets on black, slow drift).

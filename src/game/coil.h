@@ -3,7 +3,11 @@
  *
  * A Coil is a chain of SEGMENTS led by a HEAD. It moves one cell at a time:
  * sideways along its row until the next cell is blocked (a crystal or the
- * edge of the field), then one row down and back the other way. In the root
+ * edge of the field), then one row down and back the other way. If the cell
+ * it would drop into holds a crystal, it TURNS EARLY: diagonally down into
+ * the cell one column back (if that is free), so the thicket shapes its
+ * path. Above the root zone it only ever goes down, so it never circles in
+ * one place. In the root
  * zone it bounces between the zone's top and the bottom row instead of
  * leaving. Every segment simply moves into the cell the one in front of it
  * just left, so the body follows the head's path exactly.
@@ -15,9 +19,13 @@
  * first segment is now a head. Indices instead of pointers, a fixed array
  * instead of malloc.
  *
- * TIMING: every Coil steps on the same clock. 'progress' runs 0..1 between
- * two steps; drawing interpolates each segment from its last cell to its
+ * TIMING: each Coil has its own clock. Its 'progress' runs 0..1 between two
+ * of its steps; drawing interpolates each segment from its last cell to its
  * current one, so the motion is smooth although the rules are cell-based.
+ *
+ * OVERLAP: Coils don't see each other. Two Coils (or the two pieces of a
+ * split one) may pass through the same cell; only crystals and the field's
+ * edges block a Coil (DESIGN.md 8).
  * ============================================================================= */
 #pragma once
 
@@ -39,16 +47,20 @@ typedef struct CoilSegment {
 } CoilSegment;
 
 typedef struct Coil {
-    int  first, count;        /* its slice of CoilField.segs; segs[first] is the head */
-    bool active;
+    int   first, count;       /* its slice of CoilField.segs; segs[first] is the head */
+    bool  active;
+    /* Each Coil keeps its OWN clock, so one can be faster than the others
+     * (frenzied, a grove's pace). Both pieces of a split keep the clock and
+     * speed the Coil had. */
+    float progress;           /* 0..1 towards this Coil's next step */
+    float speed;              /* times the field's steps_per_second (1 = normal) */
 } Coil;
 
 typedef struct CoilField {
     CoilSegment segs[COIL_SEG_MAX];
     int         seg_used;     /* slots handed out this wave */
     Coil        coils[COIL_MAX];
-    float       progress;     /* 0..1 towards the next step */
-    float       steps_per_second;
+    float       steps_per_second;   /* the base pace; each Coil's 'speed' multiplies it */
 } CoilField;
 
 /* What happened when a segment was shot (coil_shoot). */
@@ -78,8 +90,9 @@ int  coil_segments_alive(const CoilField *f);
 /* True if any living segment is inside the root zone. */
 bool coil_in_root_zone(const CoilField *f);
 
-/* Where segment 'index' is drawn: between its last cell and its current one. */
-Vec2 coil_segment_pos(const CoilField *f, int index, float alpha_progress);
+/* Where segment 'index' is: between its last cell and its current one,
+ * 'progress' (0..1, its Coil's progress) of the way. */
+Vec2 coil_segment_pos(const CoilField *f, int index, float progress);
 
 /* The first living segment whose centre is within 'radius' of 'p', or -1. */
 int  coil_segment_at(const CoilField *f, Vec2 p, float radius);

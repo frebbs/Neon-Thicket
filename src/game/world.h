@@ -77,6 +77,12 @@ typedef struct World {
     int        harvest;         /* lumen crystals harvested when the last wave was cleared (for the HUD) */
     int        combo;           /* the multiplier for segment points: 1, or more after quick cuts */
     float      combo_time;      /* seconds left to shoot another segment before it drops back to 1 */
+    int        lance_charge;    /* crystals broken towards the next lance (full at tune.lance_crystals) */
+    float      lance_flash;     /* seconds the last lance's beam is still drawn (drawing only) */
+    float      lance_x, lance_y;/* where it was fired from */
+    float      root_alarm;      /* 0..1: eases towards 1 while a Coil is in the root zone (drawing only) */
+    int        layout;          /* this wave's LayoutKind (game/layout.h) */
+    int        palette;         /* this wave's palette (palette_get) */
 
     bool       cheated;              /* a dev cheat was used: nothing counts */
     bool       cheat_infinite_lives;

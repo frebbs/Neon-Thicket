@@ -12,6 +12,7 @@
 
 #include <SDL3/SDL.h>
 #include "core/config.h"
+#include "game/layout.h"
 #include "game/tuning.h"
 
 /* Effect colours (art direction: colours stay in code). */
@@ -78,6 +79,15 @@ static void add_score(World *w, int points, float x)
     }
 }
 
+/* A crystal was destroyed (by a shot, a burst or the lance): the event,
+ * and one more towards charging the lance. */
+static void crystal_broken(World *w, float x)
+{
+    emit(w, EVT_CRYSTAL_BROKEN, 0, x);
+    if (w->lance_charge >= tune.lance_crystals) return;
+    if (++w->lance_charge == tune.lance_crystals) emit(w, EVT_LANCE_READY, 0, w->pruner.pos.x);
+}
+
 int world_wave_coils(int wave)
 {
     int extra = (SDL_max(wave, 1) - 1) / SDL_max(tune.coil_waves_per_extra, 1);
@@ -110,11 +120,15 @@ static void plan_wave(World *w)
     w->wave_time = 0.0f;
 }
 
+static void new_field(World *w);   /* below: a new layout and palette for a wave */
+
 static void start_wave(World *w, int wave)
 {
     w->wave = wave;
     w->wave_life_lost = false;
     w->wave_misses = 0;
+    if (wave > 1) new_field(w);    /* a new layout and palette every wave */
+    grid_clear_dimmed(&w->grid);   /* every lumen shines again */
     plan_wave(w);
     set_phase(w, PHASE_WAVE_INTRO);
     emit(w, EVT_WAVE_STARTED, 0, (float)GAME_WIDTH * 0.5f);
@@ -133,22 +147,25 @@ static void clear_spawn_area(World *w)
     }
 }
 
-/* The field a game starts with: crystals scattered at random, thinner in
- * the root zone, none on the HUD rows, the Coils' entry row or the bottom row. */
-static void grow_field(World *w)
+/* A wave after the first gets a NEW field: another layout and palette
+ * (layout.h). The lumen crystals still standing and bright come with it, in
+ * the same cells: protecting them keeps paying, wave after wave. */
+static void new_field(World *w)
 {
-    grid_clear(&w->grid);
-    for (int row = tune.coil_entry_row + 1; row < GRID_ROWS - 1; row++) {
-        float density = grid_in_root_zone(row) ? tune.field_density_root : tune.field_density;
-        for (int col = 0; col < GRID_COLS; col++) {
-            if (rng_float01(&w->rng) >= density) continue;
-            /* Most are plain; some glow (lumen), a few are blooms. One roll
-             * decides: 0..lumen = lumen, the next slice = bloom, the rest plain. */
-            float kind = rng_float01(&w->rng);
-            grid_set(&w->grid, col, row, kind < tune.field_lumen_chance ? CELL_LUMEN
-                                       : kind < tune.field_lumen_chance + tune.field_bloom_chance ? CELL_BLOOM : CELL_CRYSTAL);
+    struct { Uint8 col, row; } keep[GRID_ROWS * GRID_COLS / 4];
+    int kept = 0;
+    for (int row = 0; row < GRID_ROWS; row++) {
+        for (int col = 0; col < GRID_COLS && kept < (int)SDL_arraysize(keep); col++) {
+            if (w->grid.cells[row][col] != CELL_LUMEN || w->grid.dimmed[row][col]) continue;
+            keep[kept].col = (Uint8)col;
+            keep[kept++].row = (Uint8)row;
         }
     }
+    w->layout  = layout_pick(&w->rng, w->layout);
+    w->palette = palette_pick(&w->rng, w->palette);
+    layout_grow(&w->grid, &w->rng, w->layout);
+    for (int i = 0; i < kept; i++) grid_set(&w->grid, keep[i].col, keep[i].row, CELL_LUMEN);
+    clear_spawn_area(w);   /* never grow a crystal on the Pruner */
 }
 
 void world_start(World *w, const GameSetup *setup)
@@ -171,7 +188,9 @@ void world_start(World *w, const GameSetup *setup)
     w->shake_strength = 1.0f;
     rng_seed(&w->rng, s.seed, 1u);
     particles_init(&w->particles, s.seed ^ 0x5EEDull);
-    grow_field(w);
+    w->layout  = LAYOUT_SCATTER;   /* wave 1: Glasswood's own look */
+    w->palette = 0;
+    layout_grow(&w->grid, &w->rng, w->layout);
     pruner_spawn(&w->pruner, 0.0f);
     clear_spawn_area(w);
     emit(w, EVT_GAME_STARTED, 0, (float)GAME_WIDTH * 0.5f);
@@ -179,12 +198,14 @@ void world_start(World *w, const GameSetup *setup)
 }
 
 /* A shot segment leaves a crystal where it was (unless something is there,
- * it is off the field, or the Pruner is standing on that cell). */
+ * it is off the field, or the Pruner overlaps that cell at all: checking
+ * only the cell under its CENTRE once let a crystal grow on its edge and
+ * trap it). */
 static void grow_crystal_at(World *w, int col, int row)
 {
     if (!grid_in_bounds(col, row) || w->grid.cells[row][col] != CELL_EMPTY) return;
-    int pc, pr;
-    if (w->pruner.alive && grid_cell_at(w->pruner.pos, &pc, &pr) && pc == col && pr == row) return;
+    if (row > pruner_lowest_shootable_row()) return;   /* too low to ever be shot (the author's playtest) */
+    if (w->pruner.alive && pruner_touches_cell(&w->pruner, col, row)) return;
     grid_set_crystal(&w->grid, col, row);
 }
 
@@ -230,7 +251,7 @@ static void bloom_burst(World *w, int col, int row)
                 if ((r == br && c == bc) || !grid_has_crystal(&w->grid, c, r)) continue;
                 bool bloom = w->grid.cells[r][c] == CELL_BLOOM;
                 if (!grid_damage(&w->grid, c, r)) continue;
-                emit(w, EVT_CRYSTAL_BROKEN, 0, grid_cell_center(c, r).x);
+                crystal_broken(w, grid_cell_center(c, r).x);
                 if (bloom && count < PENDING_MAX) {
                     pending[count].col = c;
                     pending[count++].row = r;
@@ -257,7 +278,7 @@ static bool shot_hits(World *w, Vec2 p)
         bool bloom = w->grid.cells[row][col] == CELL_BLOOM;
         if (grid_damage(&w->grid, col, row)) {
             particles_debris(&w->particles, at, bloom ? BLOOM_SPARK : CRYSTAL_SPARK, 6);
-            emit(w, EVT_CRYSTAL_BROKEN, 0, at.x);
+            crystal_broken(w, at.x);
             add_score(w, tune.score_crystal, at.x);
             if (bloom) bloom_burst(w, col, row);
         } else {
@@ -279,11 +300,59 @@ static void update_shots(World *w, float dt)
     for (int i = 0; i < PRUNER_SHOT_MAX; i++) {
         Shot *s = &w->pruner.shots[i];
         if (!s->active) continue;
-        /* Two looks per tick (half way and at the end): the shot moves
-         * almost a cell a tick, and must not skip over a thin target. */
-        Vec2 mid = vec2_lerp(s->prev_pos, s->pos, 0.5f);
-        if (shot_hits(w, mid) || shot_hits(w, s->pos)) s->active = false;
+        /* A fast shot moves more than a cell a tick. It looks for a hit
+         * every SHOT_STEP px along its path, so it can never skip over a
+         * segment or a crystal, however fast it is tuned. */
+        enum { SHOT_STEP = 16 };
+        float dist = vec2_length(vec2_sub(s->pos, s->prev_pos));
+        int steps = SDL_max(1, (int)SDL_ceilf(dist / (float)SHOT_STEP));
+        for (int k = 1; k <= steps && s->active; k++) {
+            if (shot_hits(w, vec2_lerp(s->prev_pos, s->pos, (float)k / (float)steps))) s->active = false;
+        }
     }
+}
+
+/* The LANCE: a beam straight up from the Pruner. Every Coil segment in its
+ * column is destroyed (cleanly: no crystals left behind) and every crystal
+ * in it takes tune.lance_crystal_damage hits (blooms it breaks still burst).
+ * Segments are collected first and destroyed after: destroying one can
+ * split its Coil, which changes the Coil list we would be walking. */
+static void fire_lance(World *w)
+{
+    const Pruner *p = &w->pruner;
+    const float x = p->pos.x, half = tune.lance_half_width;
+    int hit[COIL_SEG_MAX], count = 0;
+    for (int k = 0; k < COIL_MAX; k++) {
+        const Coil *c = &w->coils.coils[k];
+        if (!c->active) continue;
+        for (int s = c->first; s < c->first + c->count && count < COIL_SEG_MAX; s++) {
+            Vec2 at = coil_segment_pos(&w->coils, s, c->progress);
+            if (SDL_fabsf(at.x - x) <= half + tune.coil_hit_radius && at.y < p->pos.y) hit[count++] = s;
+        }
+    }
+    for (int i = 0; i < count; i++) destroy_segment(w, hit[i], false);
+    int col0, col1, row, unused;
+    grid_cell_at(vec2(x - half, p->pos.y), &col0, &unused);
+    grid_cell_at(vec2(x + half, p->pos.y), &col1, &row);
+    for (int r = row - 1; r >= 0; r--) {
+        for (int c = SDL_max(col0, 0); c <= SDL_min(col1, GRID_COLS - 1); c++) {
+            for (int d = 0; d < tune.lance_crystal_damage && grid_has_crystal(&w->grid, c, r); d++) {
+                bool bloom = w->grid.cells[r][c] == CELL_BLOOM;
+                if (!grid_damage(&w->grid, c, r)) continue;
+                Vec2 at = grid_cell_center(c, r);
+                particles_debris(&w->particles, at, bloom ? BLOOM_SPARK : CRYSTAL_SPARK, 4);
+                crystal_broken(w, at.x);
+                add_score(w, tune.score_crystal, at.x);
+                if (bloom) bloom_burst(w, c, r);
+            }
+        }
+    }
+    w->lance_charge = 0;   /* after the crystals: what the lance breaks doesn't recharge it */
+    w->lance_flash  = tune.lance_flash_time;
+    w->lance_x = x;
+    w->lance_y = p->pos.y - tune.pruner_size * 0.5f;
+    add_trauma(w, tune.trauma_lance);
+    emit(w, EVT_LANCE_FIRED, count, x);
 }
 
 /* The Rootline: a Coil that turns back at the bottom row makes the thicket
@@ -296,7 +365,7 @@ static void rootline_sprout(World *w)
     grid_cell_at(w->pruner.pos, &pc, &pr);
     for (int tries = 0; tries < 12; tries++) {
         int col = rng_range(&w->rng, 0, GRID_COLS);
-        int row = rng_range(&w->rng, root, GRID_ROWS - 1);   /* never the bottom row */
+        int row = rng_range(&w->rng, root, pruner_lowest_shootable_row() + 1);   /* never too low to shoot */
         if (w->grid.cells[row][col] != CELL_EMPTY) continue;
         if (SDL_abs(col - pc) <= 2 && SDL_abs(row - pr) <= 2) continue;
         if (coil_segment_at(&w->coils, grid_cell_center(col, row), GRID_CELL) >= 0) continue;
@@ -334,7 +403,7 @@ static void regroup_coils(World *w)
         const Coil *c = &w->coils.coils[k];
         if (!c->active) continue;
         for (int s = c->first; s < c->first + c->count; s++) {
-            particles_sparks(&w->particles, coil_segment_pos(&w->coils, s, w->coils.progress), COIL_SPARK, 3, -1.0f);
+            particles_sparks(&w->particles, coil_segment_pos(&w->coils, s, c->progress), COIL_SPARK, 3, -1.0f);
         }
     }
     /* 'plan' is a local copy: we read the old schedule's tail while writing
@@ -379,11 +448,37 @@ static void update_dead_pruner(World *w)
 
 static void update_player(World *w, const Input *in, float dt)
 {
-    if (pruner_update(&w->pruner, in, &w->grid, dt)) {
-        particles_muzzle_flash(&w->particles, vec2(w->pruner.pos.x, w->pruner.pos.y - tune.pruner_size * 0.5f), CRYSTAL_SPARK);
-        emit(w, EVT_SHOT_FIRED, 0, w->pruner.pos.x);
+    Pruner *p = &w->pruner;
+    if (pruner_update(p, in, &w->grid, dt)) {
+        particles_muzzle_flash(&w->particles, vec2(p->pos.x, p->pos.y - tune.pruner_size * 0.5f), CRYSTAL_SPARK);
+        emit(w, EVT_SHOT_FIRED, 0, p->pos.x);
     }
+    if (p->dashed) emit(w, EVT_DASHED, 0, p->pos.x);
+    if (p->dash_time > 0.0f) {   /* an after-image: sparks left behind along the dash */
+        particles_trail(&w->particles, p->pos, vec2_scale(p->dash_dir, -tune.dash_speed * 0.1f), CRYSTAL_SPARK, tune.dash_trail_life);
+    }
+    /* A FRESH press of FIRE with the lance charged releases it (holding FIRE
+     * keeps shooting as usual). */
+    if (p->alive && w->lance_charge >= tune.lance_crystals && input_pressed(in, ACTION_FIRE)) fire_lance(w);
     update_shots(w, dt);
+}
+
+/* A Coil head beside a lumen crystal dims it: that lumen pays nothing at
+ * this wave's harvest. Keeping Coils away from them is the job. */
+static void dim_touched_lumens(World *w)
+{
+    static const int NEAR[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+    for (int k = 0; k < COIL_MAX; k++) {
+        const Coil *c = &w->coils.coils[k];
+        if (!c->active) continue;
+        const CoilSegment *h = &w->coils.segs[c->first];
+        for (int i = 0; i < 4; i++) {
+            int col = h->col + NEAR[i][0], row = h->row + NEAR[i][1];
+            if (!grid_in_bounds(col, row) || w->grid.cells[row][col] != CELL_LUMEN || w->grid.dimmed[row][col]) continue;
+            w->grid.dimmed[row][col] = true;
+            emit(w, EVT_LUMEN_DIMMED, 0, grid_cell_center(col, row).x);
+        }
+    }
 }
 
 static void update_playing(World *w, const Input *in, float dt)
@@ -399,9 +494,10 @@ static void update_playing(World *w, const Input *in, float dt)
 
     int bounces = coil_update(&w->coils, &w->grid, dt);
     for (int i = 0; i < bounces; i++) rootline_sprout(w);
+    dim_touched_lumens(w);
 
     Pruner *p = &w->pruner;
-    if (p->alive && p->invuln <= 0.0f && coil_segment_at(&w->coils, p->pos, tune.pruner_hit_radius) >= 0) {
+    if (pruner_vulnerable(p) && coil_segment_at(&w->coils, p->pos, tune.pruner_hit_radius) >= 0) {
         kill_pruner(w);
     }
     update_dead_pruner(w);
@@ -410,9 +506,9 @@ static void update_playing(World *w, const Input *in, float dt)
     if (p->alive && w->spawn_next >= w->spawn_count && coil_segments_alive(&w->coils) == 0) {
         emit(w, EVT_WAVE_CLEARED, 0, (float)GAME_WIDTH * 0.5f);
         add_score(w, tune.wave_clear_bonus * w->wave, (float)GAME_WIDTH * 0.5f);
-        /* The HARVEST: every lumen crystal still standing pays out (they
-         * stay: protect them and they pay again next wave). */
-        w->harvest = grid_count_kind(&w->grid, CELL_LUMEN);
+        /* The HARVEST: every lumen crystal still standing and still bright
+         * pays out (they stay: protect them and they pay again next wave). */
+        w->harvest = grid_count_bright_lumens(&w->grid);   /* the ones no Coil touched */
         if (w->harvest > 0) {
             emit(w, EVT_HARVEST, w->harvest, (float)GAME_WIDTH * 0.5f);
             add_score(w, tune.score_lumen * w->harvest, (float)GAME_WIDTH * 0.5f);
@@ -439,6 +535,9 @@ void world_update(World *w, const Input *in, float dt)
     }
     grid_update(&w->grid);
     particles_update(&w->particles, dt);
+    w->lance_flash = SDL_max(0.0f, w->lance_flash - dt);
+    float alarm = (w->phase == PHASE_PLAYING && coil_in_root_zone(&w->coils)) ? 1.0f : 0.0f;
+    w->root_alarm += (alarm - w->root_alarm) * SDL_min(1.0f, tune.root_alarm_rate * dt);
 
     switch (w->phase) {
     case PHASE_WAVE_INTRO:

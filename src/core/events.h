@@ -47,6 +47,10 @@ typedef enum EventType {
     EVT_CRYSTAL_SPROUTED, /* the Rootline grew a crystal in the root zone */
     EVT_BLOOM_BURST,     /* a bloom crystal burst (one event per bloom of a chain) */
     EVT_HARVEST,         /* a wave was cleared with lumen crystals standing; value = how many */
+    EVT_DASHED,          /* the Pruner started a slip dash */
+    EVT_LANCE_READY,     /* the lance is charged (enough crystals broken) */
+    EVT_LANCE_FIRED,     /* the lance was released; value = Coil segments it destroyed */
+    EVT_LUMEN_DIMMED,    /* a Coil touched a lumen crystal: it won't pay at this wave's harvest */
     /* New events are added here as each milestone builds its rules
      * (crystal types in M6, creatures in M7...), each with a name in
      * events.c, a sound row in audio/sound_events.c if it makes one, and

@@ -13,6 +13,11 @@
  *
  * A real rule change is allowed to change it (that's the point: it shows
  * the change did something). From Neon Bulwark M14.
+ *
+ * ./build/neon_replay --density   prints the FIELD DENSITY instead: the bot
+ * plays long Normal games (with infinite lives, so it keeps going) and the
+ * crystal count is printed every 15 seconds, above the root zone and in it.
+ * It answers "does the thicket fill up over a game?" (REVIEW NT-03).
  * ============================================================================= */
 
 #include <stdio.h>
@@ -73,8 +78,38 @@ static void play(Uint64 seed, Difficulty d, GameMode mode, int seconds)
            w.wave, w.score, w.lives, w.phase == PHASE_GAME_OVER ? "OVER" : "    ", events, (unsigned long long)h);
 }
 
-int main(void)
+/* One long game, printing the crystal count every 'every' seconds. */
+static void density(Uint64 seed, int seconds, int every)
 {
+    static World w;
+    GameSetup setup = { .mode = MODE_CLASSIC, .difficulty = DIFFICULTY_NORMAL, .seed = seed, .infinite_lives = true };
+    world_start(&w, &setup);
+    Input in;
+    memset(&in, 0, sizeof in);
+    printf("seed %-6llu  time:  ", (unsigned long long)seed);
+    for (int s = 0; s <= seconds; s += every) printf("%5d", s);
+    printf("\n");
+    char field[512] = "", root[512] = "";
+    size_t fl = 0, rl = 0;
+    for (int t = 0; t <= seconds * GAME_TICK_RATE; t++) {
+        if (t % (every * GAME_TICK_RATE) == 0) {
+            int r0 = grid_root_row();
+            fl += (size_t)snprintf(field + fl, sizeof field - fl, "%5d", grid_count_crystals(&w.grid, 0, r0 - 1));
+            rl += (size_t)snprintf(root + rl, sizeof root - rl, "%5d", grid_count_crystals(&w.grid, r0, GRID_ROWS - 1));
+        }
+        demo_bot_input(&w, &in, (Uint64)t);
+        world_update(&w, &in, GAME_TICK_DT);
+    }
+    printf("  field (above root zone): %s\n  root zone:               %s\n  (wave %d at the end)\n", field, root, w.wave);
+}
+
+int main(int argc, char **argv)
+{
+    if (argc > 1 && strcmp(argv[1], "--density") == 0) {
+        static const Uint64 SEEDS[] = { 1, 2027, 31337 };
+        for (size_t s = 0; s < sizeof SEEDS / sizeof SEEDS[0]; s++) density(SEEDS[s], 300, 15);
+        return 0;
+    }
     static const Uint64 SEEDS[] = { 1, 2027, 31337 };
     for (size_t s = 0; s < sizeof SEEDS / sizeof SEEDS[0]; s++) {
         for (int d = 0; d < DIFFICULTY_COUNT; d++) {

@@ -60,9 +60,9 @@ static const char *bind_name(Action a)
     case ACTION_MOVE_LEFT:  return "move_left";
     case ACTION_MOVE_RIGHT: return "move_right";
     case ACTION_FIRE:       return "fire";
-    case ACTION_USE:        return "use";
-    case ACTION_SLOT_PREV:  return "slot_prev";
-    case ACTION_SLOT_NEXT:  return "slot_next";
+    case ACTION_MOVE_UP:    return "move_up";
+    case ACTION_MOVE_DOWN:  return "move_down";
+    case ACTION_DASH:       return "dash";
     case ACTION_MENU:       return "pause";
     default:                return NULL;   /* not rebindable: never saved */
     }

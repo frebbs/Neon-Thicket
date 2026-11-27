@@ -15,6 +15,38 @@ void pruner_spawn(Pruner *p, float invuln)
     p->pos = p->prev_pos = vec2((float)GAME_WIDTH * 0.5f, (float)GAME_HEIGHT - GRID_CELL * 1.5f);
     p->alive  = true;
     p->invuln = invuln;
+    p->facing_x = 1.0f;
+}
+
+bool pruner_vulnerable(const Pruner *p)
+{
+    return p->alive && p->invuln <= 0.0f && p->dash_time <= 0.0f;
+}
+
+bool pruner_touches_cell(const Pruner *p, int col, int row)
+{
+    const float half = tune.pruner_size * 0.5f + tune.pruner_cell_margin;
+    const float x0 = (float)col * GRID_CELL, y0 = (float)row * GRID_CELL;
+    return p->pos.x + half > x0 && p->pos.x - half < x0 + GRID_CELL &&
+           p->pos.y + half > y0 && p->pos.y - half < y0 + GRID_CELL;
+}
+
+int pruner_lowest_shootable_row(void)
+{
+    const float half = tune.pruner_size * 0.5f;
+    const float lowest_top = (float)GAME_HEIGHT - SDL_max(tune.pruner_edge_margin, half) - half;   /* its top edge, as low as it goes */
+    return (int)SDL_floorf(lowest_top / GRID_CELL) - 1;
+}
+
+/* DASH pressed: off it goes the way the stick or keys point (or, with
+ * nothing pushed, the way it last moved sideways). */
+static void start_dash(Pruner *p, Vec2 move)
+{
+    float len = vec2_length(move);
+    p->dash_dir      = len > 0.1f ? vec2_scale(move, 1.0f / len) : vec2(p->facing_x, 0.0f);
+    p->dash_time     = tune.dash_duration;
+    p->dash_cooldown = tune.dash_cooldown;
+    p->dashed        = true;
 }
 
 /* True if a square of half-size 'half' centred on 'pos' touches a crystal.
@@ -44,7 +76,9 @@ static void move_axis(Pruner *p, const Grid *g, Vec2 delta)
     const float edge = SDL_max(tune.pruner_edge_margin, half);
     to.x = clampf(to.x, edge, (float)GAME_WIDTH - edge);
     to.y = clampf(to.y, (float)grid_root_row() * GRID_CELL + half, (float)GAME_HEIGHT - edge);
-    if (!touches_crystal(g, to, half)) p->pos = to;
+    /* A safety net: if it is ALREADY inside a crystal (which the rules try
+     * never to allow), any move is allowed, so it can always get out. */
+    if (!touches_crystal(g, to, half) || touches_crystal(g, p->pos, half)) p->pos = to;
 }
 
 bool pruner_update(Pruner *p, const Input *in, const Grid *g, float dt)
@@ -54,15 +88,25 @@ bool pruner_update(Pruner *p, const Input *in, const Grid *g, float dt)
         p->dead_time += dt;
         return false;
     }
+    p->dashed = false;
     if (p->invuln > 0.0f) p->invuln -= dt;
     if (p->fire_cooldown > 0.0f) p->fire_cooldown -= dt;
+    if (p->dash_cooldown > 0.0f) p->dash_cooldown -= dt;
 
     /* Diagonals aren't faster: a (1, 1) push is scaled back to length 1. */
     Vec2 move = vec2(in->move_x, in->move_y);
     float len = vec2_length(move);
     if (len > 1.0f) move = vec2_scale(move, 1.0f / len);
-    move_axis(p, g, vec2(move.x * tune.pruner_speed * dt, 0.0f));
-    move_axis(p, g, vec2(0.0f, move.y * tune.pruner_speed * dt));
+    if (move.x > 0.1f || move.x < -0.1f) p->facing_x = move.x > 0.0f ? 1.0f : -1.0f;
+    if (input_pressed(in, ACTION_DASH) && p->dash_cooldown <= 0.0f) start_dash(p, move);
+    float speed = tune.pruner_speed;
+    if (p->dash_time > 0.0f) {   /* dashing: the dash's way at dash speed, whatever is pushed */
+        p->dash_time -= dt;
+        move  = p->dash_dir;
+        speed = tune.dash_speed;
+    }
+    move_axis(p, g, vec2(move.x * speed * dt, 0.0f));
+    move_axis(p, g, vec2(0.0f, move.y * speed * dt));
     p->tilt += (move.x - p->tilt) * SDL_min(1.0f, tune.pruner_tilt_rate * dt);
 
     /* FIRE held: a shot leaves whenever one is allowed to. */

@@ -17,8 +17,13 @@ SDL_COMPILE_TIME_ASSERT(grid_height, GRID_ROWS * 40 == GAME_HEIGHT);
 
 /* The lattice and root zone colours: Glasswood's cyan, art direction rather
  * than tuning (TD-038's rule: colours stay in code). */
-static const Color LATTICE_COLOR = { 0.25f, 0.85f, 1.0f, 1.0f };
-static const Color ROOT_COLOR    = { 1.0f, 0.3f, 0.85f, 1.0f };
+static const Color ROOT_ALARM_COLOR = { 1.0f, 0.25f, 0.4f, 1.0f };   /* a Coil is in the root zone */
+
+/* Part way from colour a (t = 0) to colour b (t = 1). */
+static Color color_lerp(Color a, Color b, float t)
+{
+    return (Color){ a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t };
+}
 
 void grid_clear(Grid *g)
 {
@@ -53,6 +58,7 @@ void grid_set(Grid *g, int col, int row, CellKind kind)
     g->hp[row][col]    = (Uint8)SDL_clamp(tune.crystal_hp, 1, 255);
     g->flash[row][col] = 0;
     g->regrow[row][col] = 0;
+    g->dimmed[row][col] = false;
 }
 
 bool grid_blocked(const Grid *g, int col, int row)
@@ -71,7 +77,22 @@ bool grid_damage(Grid *g, int col, int row)
     }
     g->cells[row][col] = CELL_EMPTY;
     g->hp[row][col]    = 0;
+    g->dimmed[row][col] = false;
     return true;
+}
+
+int grid_count_bright_lumens(const Grid *g)
+{
+    int n = 0;
+    for (int row = 0; row < GRID_ROWS; row++) {
+        for (int col = 0; col < GRID_COLS; col++) n += g->cells[row][col] == CELL_LUMEN && !g->dimmed[row][col];
+    }
+    return n;
+}
+
+void grid_clear_dimmed(Grid *g)
+{
+    SDL_memset(g->dimmed, 0, sizeof g->dimmed);   /* sizeof an ARRAY member: all of it */
 }
 
 int grid_count_crystals(const Grid *g, int row_from, int row_to)
@@ -132,14 +153,14 @@ bool grid_in_root_zone(int row)
     return row >= grid_root_row() && row < GRID_ROWS;
 }
 
-void grid_draw(const Grid *g, Renderer *r, float time, float dim)
+void grid_draw(const Grid *g, Renderer *r, float time, float dim, float alarm, Color lattice_color, Color root_color)
 {
     (void)g;   /* the crystals are drawn by world_draw.c (sprites or vectors) */
     const float w = (float)GAME_WIDTH, h = (float)GAME_HEIGHT;
 
     /* The lattice: one faint line per cell edge. Plain lines (not neon):
      * they should sit far behind everything, barely there. */
-    Color lattice = color_with_alpha(LATTICE_COLOR, tune.grid_line_alpha * dim);
+    Color lattice = color_with_alpha(lattice_color, tune.grid_line_alpha * dim);
     for (int c = 1; c < GRID_COLS; c++) {
         float x = (float)c * GRID_CELL;
         renderer_line(r, vec2(x, 0.0f), vec2(x, h), tune.grid_line_width, lattice);
@@ -154,7 +175,22 @@ void grid_draw(const Grid *g, Renderer *r, float time, float dim)
     float top = (float)grid_root_row() * GRID_CELL;
     float zone_h = h - top;
     renderer_rect(r, vec2(w * 0.5f, top + zone_h * 0.5f), w, zone_h,
-                  color_with_alpha(ROOT_COLOR, tune.root_zone_fill_alpha * dim));
+                  color_with_alpha(root_color, tune.root_zone_fill_alpha * dim));
     float breathe = tune.root_line_glow_base + tune.root_line_glow_amp * SDL_sinf(time * tune.root_line_glow_speed);
-    neon_line(r, vec2(0.0f, top), vec2(w, top), tune.root_line_width, color_scale(ROOT_COLOR, breathe * dim));
+    breathe *= 1.0f + alarm * tune.root_alarm_bright;
+    neon_line(r, vec2(0.0f, top), vec2(w, top), tune.root_line_width * 0.5f, color_scale(root_color, breathe * dim * 0.5f));
+    /* The VINE: a wavy line along the boundary, made of short straight
+     * pieces. Two slow waves added together look less regular than one. It
+     * sways faster and turns hot pink while a Coil is in the root zone. */
+    enum { VINE_PIECES = 96 };
+    Color vine = color_lerp(root_color, ROOT_ALARM_COLOR, alarm);
+    float sway = time * (1.0f + alarm * tune.root_alarm_sway);
+    Vec2 last = vec2(0.0f, top);
+    for (int i = 1; i <= VINE_PIECES; i++) {
+        float x = w * (float)i / (float)VINE_PIECES;
+        float y = top + tune.root_vine_amp * (SDL_sinf(x * 0.011f + sway * 1.3f) * 0.7f + SDL_sinf(x * 0.027f - sway * 0.8f) * 0.3f);
+        Vec2 next = vec2(x, y);
+        neon_line(r, last, next, tune.root_line_width, color_scale(vine, breathe * dim));
+        last = next;
+    }
 }

@@ -65,6 +65,10 @@ typedef enum SfxId {
     SFX_CRYSTAL_CHIP,     /* a shot chips a crystal: a tiny glass "tink" */
     SFX_CRYSTAL_SHATTER,  /* a crystal breaks: falling glass notes in a hiss */
     SFX_CRYSTAL_SPROUT,   /* the Rootline grows a crystal: three soft rising notes */
+    SFX_DASH,             /* the slip dash: a quick airy whoosh with a rising glint */
+    SFX_LANCE_READY,      /* the lance is charged: three bright notes a fourth apart */
+    SFX_LANCE_FIRE,       /* the lance: a bright piercing beam over a falling shimmer */
+    SFX_LUMEN_DIM,        /* a Coil dimmed a lumen: two soft glass notes falling */
     SFX_COUNT
 } SfxId;
 

@@ -70,6 +70,10 @@ static const char *const EVENT_NAMES[EVT_COUNT] = {
     [EVT_CRYSTAL_SPROUTED] = "crystal_sprouted",
     [EVT_BLOOM_BURST]   = "bloom_burst",
     [EVT_HARVEST]       = "harvest",
+    [EVT_DASHED]        = "dashed",
+    [EVT_LANCE_READY]   = "lance_ready",
+    [EVT_LANCE_FIRED]   = "lance_fired",
+    [EVT_LUMEN_DIMMED]  = "lumen_dimmed",
 };
 
 const char *event_type_name(EventType type)

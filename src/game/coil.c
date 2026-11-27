@@ -4,6 +4,8 @@
 
 #include "game/coil.h"
 
+#include "game/tuning.h"
+
 #include <SDL3/SDL.h>
 
 void coil_field_clear(CoilField *f, float steps_per_second)
@@ -28,6 +30,8 @@ bool coil_spawn(CoilField *f, int length, int row, int side)
     c->first  = f->seg_used;
     c->count  = length;
     c->active = true;
+    c->progress = 0.0f;
+    c->speed    = 1.0f;
     f->seg_used += length;
     /* The head starts one cell outside the field and the body queues up
      * behind it, further out: the first steps bring them in one by one. */
@@ -43,6 +47,21 @@ bool coil_spawn(CoilField *f, int length, int row, int side)
     return true;
 }
 
+/* Above the root zone, a crystal in the cell a head would drop into makes it
+ * TURN EARLY: it drops diagonally, one row down and one column back the way
+ * it is now going (under its own neck), if that cell is free. Returns true
+ * if it did. It always goes DOWN, so it can never circle in one place. */
+static bool turn_early(CoilSegment *h, const Grid *g)
+{
+    int below = h->row + 1;
+    if (below >= grid_root_row() || !grid_has_crystal(g, h->col, below)) return false;
+    int col = h->col + h->dir_x;   /* dir_x has already been turned round */
+    if (grid_blocked(g, col, below)) return false;
+    h->col = col;
+    h->row = below;
+    return true;
+}
+
 /* Moves a head one cell on, by the rules at the top of coil.h. Returns true
  * if it turned back up at the bottom row (the Rootline rule). */
 static bool step_head(CoilSegment *h, const Grid *g)
@@ -52,9 +71,21 @@ static bool step_head(CoilSegment *h, const Grid *g)
     h->prev_row = h->row;
     int next = h->col + h->dir_x;
     /* Still entering from outside: the cells out there aren't "blocked",
-     * the Coil just keeps coming until it is on the field. */
+     * the Coil just keeps coming until it is on the field. If the cell it
+     * would enter holds a crystal, it moves one row DOWN outside the field,
+     * still facing in, and tries again: turning round out there would send
+     * it away for ever. */
     bool outside = h->col < 0 || h->col >= GRID_COLS;
-    if (outside || !grid_blocked(g, next, h->row)) {
+    if (outside) {
+        bool entering = next >= 0 && next < GRID_COLS;
+        if (entering && grid_blocked(g, next, h->row) && h->row < GRID_ROWS - 1) {
+            h->row++;
+        } else {
+            h->col = next;
+        }
+        return false;
+    }
+    if (!grid_blocked(g, next, h->row)) {
         h->col = next;
         return false;
     }
@@ -66,36 +97,43 @@ static bool step_head(CoilSegment *h, const Grid *g)
     } else if (h->dir_y < 0 && h->row <= grid_root_row()) {
         h->dir_y = 1;             /* the top of the root zone: back down, never out of it */
     }
-    h->row  += h->dir_y;
     h->dir_x = -h->dir_x;
-    /* (A crystal in the cell below doesn't stop the drop: the Coil pushes
-     * past it, as a turning Coil with nowhere else to go must.) */
+    if (h->dir_y > 0 && turn_early(h, g)) return bounced;
+    /* Otherwise straight down (or up). A crystal there doesn't stop it: with
+     * nowhere else to go, it pushes past. */
+    h->row += h->dir_y;
     return bounced;
+}
+
+/* One step of Coil 'c': from the tail forwards, each segment takes over the
+ * cell (and the directions) of the one in front; then the head moves.
+ * Going backwards means every segment is read BEFORE it is overwritten.
+ * Returns true if the head turned back up at the bottom row. */
+static bool step_coil(CoilField *f, const Coil *c, const Grid *g)
+{
+    for (int i = c->first + c->count - 1; i > c->first; i--) {
+        CoilSegment *s = &f->segs[i], *front = &f->segs[i - 1];
+        s->prev_col = s->col;
+        s->prev_row = s->row;
+        s->col   = front->col;
+        s->row   = front->row;
+        s->dir_x = front->dir_x;
+        s->dir_y = front->dir_y;
+    }
+    return step_head(&f->segs[c->first], g);
 }
 
 int coil_update(CoilField *f, const Grid *g, float dt)
 {
     int bounces = 0;
-    f->progress += dt * f->steps_per_second;
-    /* 'while', not 'if': a very fast Coil could owe more than one step. */
-    while (f->progress >= 1.0f) {
-        f->progress -= 1.0f;
-        for (int k = 0; k < COIL_MAX; k++) {
-            Coil *c = &f->coils[k];
-            if (!c->active) continue;
-            /* From the tail forwards, each segment takes over the cell (and
-             * the directions) of the one in front. Going backwards means
-             * every segment is read BEFORE it is overwritten. */
-            for (int i = c->first + c->count - 1; i > c->first; i--) {
-                CoilSegment *s = &f->segs[i], *front = &f->segs[i - 1];
-                s->prev_col = s->col;
-                s->prev_row = s->row;
-                s->col   = front->col;
-                s->row   = front->row;
-                s->dir_x = front->dir_x;
-                s->dir_y = front->dir_y;
-            }
-            if (step_head(&f->segs[c->first], g)) bounces++;
+    for (int k = 0; k < COIL_MAX; k++) {
+        Coil *c = &f->coils[k];
+        if (!c->active) continue;
+        c->progress += dt * f->steps_per_second * c->speed;
+        /* 'while', not 'if': a very fast Coil could owe more than one step. */
+        while (c->progress >= 1.0f) {
+            c->progress -= 1.0f;
+            if (step_coil(f, c, g)) bounces++;
         }
     }
     return bounces;
@@ -122,12 +160,12 @@ bool coil_in_root_zone(const CoilField *f)
     return false;
 }
 
-Vec2 coil_segment_pos(const CoilField *f, int index, float alpha_progress)
+Vec2 coil_segment_pos(const CoilField *f, int index, float progress)
 {
     const CoilSegment *s = &f->segs[index];
     Vec2 from = grid_cell_center(s->prev_col, s->prev_row);
     Vec2 to   = grid_cell_center(s->col, s->row);
-    return vec2_lerp(from, to, clampf(alpha_progress, 0.0f, 1.0f));
+    return vec2_lerp(from, to, clampf(progress, 0.0f, 1.0f));
 }
 
 int coil_segment_at(const CoilField *f, Vec2 p, float radius)
@@ -136,7 +174,7 @@ int coil_segment_at(const CoilField *f, Vec2 p, float radius)
         const Coil *c = &f->coils[k];
         if (!c->active) continue;
         for (int i = c->first; i < c->first + c->count; i++) {
-            Vec2 d = vec2_sub(coil_segment_pos(f, i, f->progress), p);
+            Vec2 d = vec2_sub(coil_segment_pos(f, i, c->progress), p);
             if (d.x * d.x + d.y * d.y <= radius * radius) return i;
         }
     }
@@ -162,7 +200,7 @@ CoilHit coil_shoot(CoilField *f, int index)
         hit.head = index == c->first;
         hit.col  = s->col;
         hit.row  = s->row;
-        hit.pos  = coil_segment_pos(f, index, f->progress);
+        hit.pos  = coil_segment_pos(f, index, c->progress);
         s->alive = false;
         /* The piece BEHIND the hole becomes a Coil of its own. Nothing is
          * copied: it is the same segments, seen through a new slice. */
@@ -173,6 +211,8 @@ CoilHit coil_shoot(CoilField *f, int index)
                 tail->first  = index + 1;
                 tail->count  = behind;
                 tail->active = true;
+                tail->progress = c->progress;   /* the same clock and pace as before the cut */
+                tail->speed    = c->speed;
                 hit.split = !hit.head;
             }
             /* (No free slot: the piece behind is lost with the segment.

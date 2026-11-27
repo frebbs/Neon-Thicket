@@ -30,8 +30,8 @@ void menu_init(Menu *m, int count, int selected)
 /* Which direction is pushed this tick (vertical wins over horizontal). */
 static int read_direction(const Input *in)
 {
-    if (in->move_y < -tune.menu_stick_threshold) return DIR_UP;
-    if (in->move_y >  tune.menu_stick_threshold) return DIR_DOWN;
+    if (in->menu_y < -tune.menu_stick_threshold) return DIR_UP;     /* fixed menu keys too */
+    if (in->menu_y >  tune.menu_stick_threshold) return DIR_DOWN;
     if (in->menu_x < -tune.menu_stick_threshold) return DIR_LEFT;    /* fixed menu keys (M10): never rebound */
     if (in->menu_x >  tune.menu_stick_threshold) return DIR_RIGHT;
     return DIR_NONE;
