@@ -81,6 +81,8 @@ typedef struct World {
     float      lance_flash;     /* seconds the last lance's beam is still drawn (drawing only) */
     float      lance_x, lance_y;/* where it was fired from */
     float      root_alarm;      /* 0..1: eases towards 1 while a Coil is in the root zone (drawing only) */
+    int        layout;          /* this wave's LayoutKind (game/layout.h) */
+    int        palette;         /* this wave's palette (palette_get) */
 
     bool       cheated;              /* a dev cheat was used: nothing counts */
     bool       cheat_infinite_lives;

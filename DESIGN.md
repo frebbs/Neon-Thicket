@@ -187,9 +187,8 @@ and a generated sprite with vector fallback:
    - **What it needs in code:** a per-segment kind (plate / core) and head hit points: the fields REVIEW NT-02 asked
      for, arriving now with the rule that uses them; a boss phase in `World`; a health bar in the HUD; three sprites
      (armoured head, plate, core) with vector shapes; a boss music loop.
-   - **Questions for the author:** 24 segments too many or too few? Plates glance off (shot spent) or let the shot
-     through? Should the Harvest Run be in the slice, or come after the Wyrm plays well? Concept candidates:
-     `review/m4-art/wyrm_*`.
+   - **Author's answers (2026-11-27):** 24 segments is right; the Harvest Run is part of the Glasswood slice. Still to
+     decide: the head, plate and core art (`review/1-wyrm-guardian/`), and whether plates spend the shot (my default).
 2. **Bloom Matriarch** (Ember Hollow): a huge flower at the top. Petal shields open and close,
    and it launches Coils and seed volleys.
 3. **Abyss Lantern** (Tidelight Reef): a deep-sea creature with a lure that hides in the dark and
@@ -325,6 +324,10 @@ every file starts with a comment block; files at most 800 lines, functions at mo
   (Shift / X, pad X or LB), a cooldown, and is untouchable while it lasts.
 - **A Coil touching a lumen dims it** for the rest of the wave: dimmed lumens aren't harvested.
 - Up / down movement is **rebindable** (2026-11-27).
+- **A new layout and palette every wave** (2026-11-27, the author: "vary the stages with different layouts and
+  colour per wave"): wave 1 is Glasswood's scatter; later waves pick at random, never repeating the last. Bright
+  lumens carry over. Groves (M9) will choose their own palettes and layout mix.
+- **Faster fire** (2026-11-27, the author): two shots in flight at 3600 (was one at 2100).
 - **Coils may overlap** (2026-11-27, REVIEW NT-04): they don't see each other, so two Coils or two
   pieces of one may pass through the same cell. Only crystals and the edges block a Coil. Making
   them avoid each other would cost a segment query per step; revisit only if it reads badly.

@@ -12,6 +12,7 @@
 
 #include <SDL3/SDL.h>
 #include "core/config.h"
+#include "game/layout.h"
 #include "game/tuning.h"
 
 /* Effect colours (art direction: colours stay in code). */
@@ -119,11 +120,14 @@ static void plan_wave(World *w)
     w->wave_time = 0.0f;
 }
 
+static void new_field(World *w);   /* below: a new layout and palette for a wave */
+
 static void start_wave(World *w, int wave)
 {
     w->wave = wave;
     w->wave_life_lost = false;
     w->wave_misses = 0;
+    if (wave > 1) new_field(w);    /* a new layout and palette every wave */
     grid_clear_dimmed(&w->grid);   /* every lumen shines again */
     plan_wave(w);
     set_phase(w, PHASE_WAVE_INTRO);
@@ -143,23 +147,25 @@ static void clear_spawn_area(World *w)
     }
 }
 
-/* The field a game starts with: crystals scattered at random, thinner in
- * the root zone, none on the HUD rows, the Coils' entry row, or the rows too
- * low for the Pruner to get under (pruner_lowest_shootable_row). */
-static void grow_field(World *w)
+/* A wave after the first gets a NEW field: another layout and palette
+ * (layout.h). The lumen crystals still standing and bright come with it, in
+ * the same cells: protecting them keeps paying, wave after wave. */
+static void new_field(World *w)
 {
-    grid_clear(&w->grid);
-    for (int row = tune.coil_entry_row + 1; row <= pruner_lowest_shootable_row(); row++) {
-        float density = grid_in_root_zone(row) ? tune.field_density_root : tune.field_density;
-        for (int col = 0; col < GRID_COLS; col++) {
-            if (rng_float01(&w->rng) >= density) continue;
-            /* Most are plain; some glow (lumen), a few are blooms. One roll
-             * decides: 0..lumen = lumen, the next slice = bloom, the rest plain. */
-            float kind = rng_float01(&w->rng);
-            grid_set(&w->grid, col, row, kind < tune.field_lumen_chance ? CELL_LUMEN
-                                       : kind < tune.field_lumen_chance + tune.field_bloom_chance ? CELL_BLOOM : CELL_CRYSTAL);
+    struct { Uint8 col, row; } keep[GRID_ROWS * GRID_COLS / 4];
+    int kept = 0;
+    for (int row = 0; row < GRID_ROWS; row++) {
+        for (int col = 0; col < GRID_COLS && kept < (int)SDL_arraysize(keep); col++) {
+            if (w->grid.cells[row][col] != CELL_LUMEN || w->grid.dimmed[row][col]) continue;
+            keep[kept].col = (Uint8)col;
+            keep[kept++].row = (Uint8)row;
         }
     }
+    w->layout  = layout_pick(&w->rng, w->layout);
+    w->palette = palette_pick(&w->rng, w->palette);
+    layout_grow(&w->grid, &w->rng, w->layout);
+    for (int i = 0; i < kept; i++) grid_set(&w->grid, keep[i].col, keep[i].row, CELL_LUMEN);
+    clear_spawn_area(w);   /* never grow a crystal on the Pruner */
 }
 
 void world_start(World *w, const GameSetup *setup)
@@ -182,7 +188,9 @@ void world_start(World *w, const GameSetup *setup)
     w->shake_strength = 1.0f;
     rng_seed(&w->rng, s.seed, 1u);
     particles_init(&w->particles, s.seed ^ 0x5EEDull);
-    grow_field(w);
+    w->layout  = LAYOUT_SCATTER;   /* wave 1: Glasswood's own look */
+    w->palette = 0;
+    layout_grow(&w->grid, &w->rng, w->layout);
     pruner_spawn(&w->pruner, 0.0f);
     clear_spawn_area(w);
     emit(w, EVT_GAME_STARTED, 0, (float)GAME_WIDTH * 0.5f);
@@ -292,10 +300,15 @@ static void update_shots(World *w, float dt)
     for (int i = 0; i < PRUNER_SHOT_MAX; i++) {
         Shot *s = &w->pruner.shots[i];
         if (!s->active) continue;
-        /* Two looks per tick (half way and at the end): the shot moves
-         * almost a cell a tick, and must not skip over a thin target. */
-        Vec2 mid = vec2_lerp(s->prev_pos, s->pos, 0.5f);
-        if (shot_hits(w, mid) || shot_hits(w, s->pos)) s->active = false;
+        /* A fast shot moves more than a cell a tick. It looks for a hit
+         * every SHOT_STEP px along its path, so it can never skip over a
+         * segment or a crystal, however fast it is tuned. */
+        enum { SHOT_STEP = 16 };
+        float dist = vec2_length(vec2_sub(s->pos, s->prev_pos));
+        int steps = SDL_max(1, (int)SDL_ceilf(dist / (float)SHOT_STEP));
+        for (int k = 1; k <= steps && s->active; k++) {
+            if (shot_hits(w, vec2_lerp(s->prev_pos, s->pos, (float)k / (float)steps))) s->active = false;
+        }
     }
 }
 

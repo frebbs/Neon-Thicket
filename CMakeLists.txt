@@ -75,6 +75,7 @@ add_library(neon_core STATIC
         src/game/difficulty.c
         src/game/mode.c
         src/game/grid.c
+        src/game/layout.c
         src/game/world.c
         src/game/world_draw.c
         src/game/coil.c
@@ -147,6 +148,9 @@ endforeach()
 # file). Not built by default: cmake --build build --target neon_replay
 add_executable(neon_replay EXCLUDE_FROM_ALL tools/replay.c src/core/sanitizer_suppressions.c)
 target_link_libraries(neon_replay PRIVATE neon_core)
+# The game's own synth sounds as WAV files, to listen to (review/sounds).
+add_executable(neon_sfx_dump EXCLUDE_FROM_ALL tools/sfx_dump.c src/core/sanitizer_suppressions.c)
+target_link_libraries(neon_sfx_dump PRIVATE neon_core)
 
 # M14: no file or function may grow past the limits in CLAUDE.md
 # (tools/check_sizes.py prints any that do and fails).
@@ -177,7 +181,7 @@ if(CLANG_TIDY)
 endif()
 
 # The warning and sanitizer settings below apply to every target in this list.
-set(NEON_TARGETS neon_core neon_thicket neon_replay test_world test_grid test_coils test_audio test_systems test_achievements)
+set(NEON_TARGETS neon_core neon_thicket neon_replay neon_sfx_dump test_world test_grid test_coils test_audio test_systems test_achievements)
 
 # --- Shaders -----------------------------------------------------------------
 # GPU shaders are written in GLSL (assets/shaders/*.vert, *.frag) and compiled

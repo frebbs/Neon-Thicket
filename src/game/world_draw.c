@@ -16,6 +16,7 @@
 #include "core/config.h"
 #include "game/backdrop.h"
 #include "game/hud.h"
+#include "game/layout.h"
 #include "game/tuning.h"
 #include "render/neon.h"
 
@@ -42,14 +43,23 @@ static const CrystalLook CRYSTAL_LOOKS[CELL_KIND_COUNT] = {
  * hit. Lumen crystals glow with a slow pulse; blooms throb faster. */
 static void draw_crystals(const World *w, Renderer *r, const Art *art, float dim)
 {
+    const Palette *pal = palette_get(w->palette);
     const float size = GRID_CELL * tune.crystal_draw_scale;
     const float full = (float)SDL_max(tune.crystal_hp, 1);
     for (int row = 0; row < GRID_ROWS; row++) {
         for (int col = 0; col < GRID_COLS; col++) {
             int kind = w->grid.cells[row][col];
             if (kind == CELL_EMPTY) continue;
-            const CrystalLook *look = &CRYSTAL_LOOKS[kind];
-            const Texture *tex = art_get(art, look->art);
+            CrystalLook look = CRYSTAL_LOOKS[kind];   /* a copy: plain crystals take the wave's palette */
+            Color tint_base = WHITE;
+            if (kind == CELL_CRYSTAL && !pal->original) {
+                look.art   = ART_CRYSTAL_MONO;     /* grey, tinted to the palette */
+                look.outer = pal->crystal;
+                look.inner = pal->inner;
+                tint_base  = pal->crystal;
+            }
+            const Texture *tex = art_get(art, look.art);
+            if (tex == NULL && look.art == ART_CRYSTAL_MONO) tex = art_get(art, ART_CRYSTAL);   /* (a missing file: the cyan one) */
             Vec2 c = grid_cell_center(col, row);
             float health = (float)w->grid.hp[row][col] / full;                  /* 1 = fresh */
             float lit = (tune.crystal_dim_min + (1.0f - tune.crystal_dim_min) * health) * dim;
@@ -60,19 +70,19 @@ static void draw_crystals(const World *w, Renderer *r, const Art *art, float dim
             /* Each crystal pulses a little out of step with its neighbours
              * (the cell's position sets its phase), so the field shimmers. */
             float pulse = 0.5f + 0.5f * SDL_sinf(w->time * (kind == CELL_BLOOM ? tune.bloom_pulse_speed : tune.lumen_pulse_speed) + (float)(col * 7 + row * 13));
-            if (look->halo.a > 0.0f && !dimmed) {
-                renderer_glow(r, c, s * tune.crystal_halo_scale, color_with_alpha(look->halo, look->halo.a * (0.5f + 0.5f * pulse) * lit));
+            if (look.halo.a > 0.0f && !dimmed) {
+                renderer_glow(r, c, s * tune.crystal_halo_scale, color_with_alpha(look.halo, look.halo.a * (0.5f + 0.5f * pulse) * lit));
             }
             if (tex != NULL) {
-                Color tint = flash ? color_scale(WHITE, tune.crystal_flash_bright) : color_scale(WHITE, lit);
+                Color tint = flash ? color_scale(WHITE, tune.crystal_flash_bright) : color_scale(tint_base, lit);
                 renderer_sprite(r, tex, c, s, s * (float)tex->height / (float)tex->width, 0.0f, tint);
             } else {
                 /* Vector: a diamond with a smaller one inside. */
                 float h = s * 0.5f, k = h * 0.45f;
                 const Vec2 outer[4] = { { 0, -h }, { h, 0 }, { 0, h }, { -h, 0 } };
                 const Vec2 inner[4] = { { 0, -k }, { k, 0 }, { 0, k }, { -k, 0 } };
-                neon_poly(r, outer, 4, c, tune.vector_line_width, color_scale(flash ? WHITE : look->outer, lit));
-                neon_poly(r, inner, 4, c, tune.vector_line_width * 0.7f, color_scale(look->inner, lit * 0.8f));
+                neon_poly(r, outer, 4, c, tune.vector_line_width, color_scale(flash ? WHITE : look.outer, lit));
+                neon_poly(r, inner, 4, c, tune.vector_line_width * 0.7f, color_scale(look.inner, lit * 0.8f));
             }
         }
     }
@@ -238,8 +248,8 @@ static Vec2 shake_offset(const World *w)
 
 void world_draw(const World *w, Renderer *r, const Art *art, Uint64 ui_tick, float alpha)
 {
-    /* The field fades up during the first wave's intro. */
-    float dim = (w->phase == PHASE_WAVE_INTRO && w->wave == 1)
+    /* Each wave's new field fades up during its intro. */
+    float dim = (w->phase == PHASE_WAVE_INTRO)
               ? SDL_min(1.0f, 0.35f + w->phase_time / SDL_max(tune.wave_intro_time, 0.01f)) : 1.0f;
 
     const Texture *bg = (art != NULL && art->background_enabled) ? art_get(art, ART_BG_GLASSWOOD) : NULL;
@@ -250,7 +260,8 @@ void world_draw(const World *w, Renderer *r, const Art *art, Uint64 ui_tick, flo
     backdrop_draw(r, art, ui_tick, alpha, tune.backdrop_field_strength);
 
     renderer_set_offset(r, shake_offset(w));
-    grid_draw(&w->grid, r, w->time, dim, w->root_alarm);
+    const Palette *pal = palette_get(w->palette);
+    grid_draw(&w->grid, r, w->time, dim, w->root_alarm, pal->lattice, pal->root);
     draw_crystals(w, r, art, dim);
     draw_entry_warning(w, r);
     draw_coils(w, r, art, alpha);

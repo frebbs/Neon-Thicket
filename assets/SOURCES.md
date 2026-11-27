@@ -6,7 +6,7 @@ re-running the same `artkit gen <project> <key> --prompt ...` reproduces the ima
 `~/projects/<project>/out/<key>_<seed>.json`.
 
 **All picks below were viewed in the game and approved by the author**: made on 2026-11-27, by eye from contact sheets. Every
-candidate (a / b / c) is in the git-ignored `review/m1-art/` for the author to confirm or change.
+candidate (a / b / c) is in the git-ignored `review/decided/m1-art/` for the author to confirm or change.
 
 ## Sprites (`assets/sprites/`)
 
@@ -28,18 +28,21 @@ and every sprite prompt ends with:
 | `crystal_lumen.png` | `crystal_lumen_b` | 6739032693514059549 | a small cluster of faceted crystal shards arranged like a compact star with a large brightly glowing round core in the centre, warm golden yellow neon outlines with white highlights |
 | `crystal_bloom.png` | `crystal_bloom_a` | 4941230013155548919 | a small crystal flower bud, layered pointed crystal petals closed tightly around a glowing core like a spiky seed pod, hot orange and red neon outlines |
 
+`crystal_mono.png` (2026-11-27): `crystal.png` in grey, for the wave palettes to tint:
+`magick crystal.png -modulate 100,0 -channel RGB -level 0%,62% +channel PNG32:crystal_mono.png`.
+
 **Processing:** `~/ai/ComfyUI/.venv/bin/python -I tools/process_sprite.py <generated.png> assets/sprites/<name>.png --size N`
 (alpha from brightness, trimmed, longest side N: pruner 256, coil_head 192, coil_segment 160, the three crystals 192).
 
 **The head (2026-11-27, replaces the first pick):** text-to-image drew whole serpents in two rounds (keys
 `coil_head_a/b/c`, `coil_headonly_a/b/c`; the first head was cropped off `coil_head_c`, kept as
-`review/m4-art/coil_head_OLD_cropped.png`). The new head is an EDIT of the approved segment bead with
+`review/decided/coil-head/coil_head_OLD_cropped.png`). The new head is an EDIT of the approved segment bead with
 **Qwen-Image-Edit-2509** (`qwen_image_edit_2509_fp8mixed`, Apache 2.0, pinned in `licenses/`), so it shares its style:
 `artkit edit neon_thicket coil_head_edit_b --ref out/coil_segment_c_7741575987675481478.png --instruction "replace this
 bead with a faceted crystal head shaped like a downward-pointing shield or arrowhead, with two bright orange glowing
 eyes and small swept-back crystal horns; keep the same magenta neon line style, glow, framing and pure black
 background; a single object only, nothing attached behind it"`, then `process_sprite.py ... --size 192` (141 x 192).
-Candidates a, b, c are in `review/m4-art/` (a: rounded with white eyes and curved horns; c: a scaled dragon head).
+Candidates a, b, c are in `review/decided/coil-head/` (a: rounded with white eyes and curved horns; c: a scaled dragon head).
 APPROVED, picked while the author was at work on something else.
 
 ## Backgrounds (`assets/backgrounds/`)
@@ -59,14 +62,14 @@ artkit project `neon_thicket_bg` (Z-Image-Turbo, project seed 82, 1280x720), sty
 (`tools/process_background.py`, when there is a second grove to match).
 
 **A second head round** (keys `coil_headonly_a/b/c`, prompt "the head only of a serpent made of light, facing the
-viewer... no body, no neck, no tail") still drew whole coiled snakes: not used; in `review/m1-art/`.
+viewer... no body, no neck, no tail") still drew whole coiled snakes: not used; in `review/decided/m1-art/`.
 
 ## Music (`assets/music/`)
 
 **ACE-Step 1.5** turbo (`acestep_v1.5_turbo`, text encoders `qwen_0.6b_ace15` + `qwen_4b_ace15`, VAE `ace_1.5_vae`;
 8 steps, euler/simple, cfg 1), via `/usr/bin/python3 tools/gen_music.py NAME --bpm BPM --bars 32 --seed SEED --key KEY --tags TAGS`.
 Instrumental, 4/4, 32 bars. **heard and approved by the author** (generated and looped while they were away): the source
-FLACs are in the git-ignored `review/m1-music/`.
+FLACs are in the git-ignored `review/decided/m1-music/`.
 
 | File | Name | BPM | Key | Seed | Generated length |
 |---|---|---|---|---|---|

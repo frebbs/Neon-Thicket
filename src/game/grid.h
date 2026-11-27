@@ -104,5 +104,5 @@ void grid_update(Grid *g);
  * world_draw.c draws those, as sprites or vectors). 'time' (seconds) makes
  * the root line's vine sway and breathe; 'dim' (0..1) fades the whole thing
  * (the wave intro); 'alarm' (0..1) lights the vine up while a Coil is in the
- * root zone. */
-void grid_draw(const Grid *g, Renderer *r, float time, float dim, float alarm);
+ * root zone. 'lattice' and 'root' are the wave's palette colours. */
+void grid_draw(const Grid *g, Renderer *r, float time, float dim, float alarm, Color lattice, Color root);

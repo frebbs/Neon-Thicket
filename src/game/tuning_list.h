@@ -571,9 +571,9 @@ TF(pruner_hit_radius, 1.0f, 80.0f,
 TF(pruner_fire_cooldown, 0.0f, 2.0f,
    "least seconds between two shots")
 TI(pruner_shots, 1, 8,
-   "shots that may be in flight at once (1 = a close hit fires faster)")
-TF(shot_speed, 100.0f, 2390.0f,
-   "shot speed, units per second (below 2400: a shot must not cross a whole cell in one tick)")
+   "shots that may be in flight at once (each one back sooner = a close hit fires faster)")
+TF(shot_speed, 100.0f, 8000.0f,
+   "shot speed, units per second (a shot checks for hits every 16 units of its path, so any speed is safe)")
 TF(pruner_dead_time, 0.0f, 6.0f,
    "seconds between the Pruner blowing up and the next one (or game over)")
 TF(pruner_tilt_rate, 0.0f, 60.0f,
@@ -607,6 +607,16 @@ TI(coil_waves_per_extra, 1, 50,
    "one more (half-length) Coil every this many waves")
 TI(coil_count_max, 1, 8,
    "most Coils a wave brings")
+TF(layout_fill, 0.0f, 1.0f,
+   "chance of a crystal in a cell ON a layout's shape (a cluster, a column, a diagonal band)")
+TF(layout_background, 0.0f, 1.0f,
+   "outside a layout's shapes: this times field_density (a few stray crystals between them)")
+TI(layout_clusters, 0, 32,
+   "how many clumps the CLUSTERS layout grows")
+TF(layout_cluster_radius, 0.5f, 10.0f,
+   "radius of each clump in the CLUSTERS layout, in cells")
+TI(layout_line_gap, 2, 24,
+   "cells from one line to the next in the COLUMNS and DIAGONALS layouts")
 TI(coil_entry_row, 1, 20,
    "the row Coils enter on (0 is the top; the HUD covers rows 0 and 1); the field starts with no crystals on or above it")
 TF(pruner_cell_margin, 0.0f, 20.0f,

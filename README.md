@@ -70,6 +70,7 @@ ctest --test-dir build --output-on-failure   # headless rule tests + the size ch
 cmake --build build --target tidy            # clang-tidy with the project's .clang-tidy (must print no warnings)
 cmake --build build --target neon_replay && ./build/neon_replay   # a fingerprint of the rules, for refactoring
 ./build/neon_replay --density                # how full the crystal field gets over a long game
+cmake --build build --target neon_sfx_dump && ./build/neon_sfx_dump review/2-sounds   # the synth sounds as WAV
 ```
 
 - **Tuning:** every number (speeds, timers, sizes, layout, effects) is in [data/tuning.cfg](data/tuning.cfg) with

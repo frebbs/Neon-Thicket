@@ -26,6 +26,7 @@ typedef enum ArtId {
     ART_COIL_HEAD,
     ART_COIL_SEGMENT,
     ART_CRYSTAL,
+    ART_CRYSTAL_MONO,    /* the plain crystal in grey, tinted by the wave's palette (game/layout.h) */
     ART_CRYSTAL_LUMEN,   /* the glowing kind that is harvested */
     ART_CRYSTAL_BLOOM,   /* the kind that bursts */
     ART_BG_GLASSWOOD,    /* the first grove's backdrop (opaque, full screen) */

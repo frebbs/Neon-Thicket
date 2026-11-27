@@ -6,6 +6,7 @@
 #include "test_common.h"
 #include "game/coil.h"
 #include "game/demo_bot.h"
+#include "game/layout.h"
 #include "game/tuning.h"
 
 static CoilField f;
@@ -449,6 +450,26 @@ static void test_close_kill_never_traps(void)
     CHECK(w.pruner.pos.x > x0 + 10.0f);
 }
 
+/* A very fast shot (it crosses several cells a tick) still can't skip over a
+ * crystal: it looks for hits along its whole path. */
+static void test_fast_shot_never_skips(void)
+{
+    to_playing(56);
+    grid_clear(&w.grid);
+    w.coils.steps_per_second = 0.0f;
+    for (int k = 0; k < COIL_MAX; k++) w.coils.coils[k].active = false;   /* no segments in the way */
+    float saved = tune.shot_speed;
+    tune.shot_speed = 8000.0f;                       /* 133 px, over three cells, a tick */
+    int col, row;
+    grid_cell_at(w.pruner.pos, &col, &row);
+    grid_set_crystal(&w.grid, col, row - 6);
+    fake_input(&in, true, 0.0f);
+    world_update(&w, &in, GAME_TICK_DT);
+    run_ticks(&w, &in, 4);
+    CHECK(w.grid.hp[row - 6][col] == tune.crystal_hp - 1);
+    tune.shot_speed = saved;
+}
+
 /* The bug the author saw: crystals in the bottom rows, which the Pruner can't
  * get under, could never be destroyed. None may grow there: not in the
  * starting field, not from shot segments, not from the Rootline. */
@@ -481,6 +502,44 @@ static void test_nothing_grows_too_low(void)
         if (t % 30 == 0) ok = ok && nothing_too_low(&w);
     }
     CHECK(ok && w.wave > 2);
+}
+
+/* Every layout keeps crystals inside the rows they may grow in, with a
+ * sensible amount of them. */
+static void test_layouts(void)
+{
+    const int cells = GRID_COLS * (grid_root_row() - tune.coil_entry_row - 1);
+    for (int kind = 0; kind < LAYOUT_COUNT; kind++) {
+        Rng rng;
+        rng_seed(&rng, 99u + (Uint64)kind, 3u);
+        layout_grow(&g, &rng, (LayoutKind)kind);
+        int above = grid_count_crystals(&g, 0, grid_root_row() - 1);
+        CHECK(grid_count_crystals(&g, 0, tune.coil_entry_row) == 0);                         /* the entry row stays open */
+        CHECK(grid_count_crystals(&g, pruner_lowest_shootable_row() + 1, GRID_ROWS - 1) == 0);
+        CHECK(above > cells / 50 && above < cells * 2 / 5);
+    }
+}
+
+/* A new wave: a new layout and palette (never the same as the last), and
+ * the bright lumens come along; a dimmed one doesn't. */
+static void test_new_field_each_wave(void)
+{
+    start_game(&w, 61, DIFFICULTY_NORMAL);
+    CHECK(w.layout == LAYOUT_SCATTER && w.palette == 0);
+    grid_set(&w.grid, 5, 8, CELL_LUMEN);
+    grid_set(&w.grid, 30, 12, CELL_LUMEN);
+    w.grid.dimmed[12][30] = true;
+    int layout = w.layout, palette = w.palette;
+    world_cheat_skip_wave(&w);
+    CHECK(w.wave == 2 && w.layout != layout && w.palette != palette);
+    CHECK(w.grid.cells[8][5] == CELL_LUMEN);          /* carried over */
+    CHECK(!w.grid.dimmed[8][5]);
+    for (int i = 0; i < 20; i++) {                    /* and never the same twice in a row */
+        layout = w.layout;
+        palette = w.palette;
+        world_cheat_skip_wave(&w);
+        CHECK(w.layout != layout && w.palette != palette);
+    }
 }
 
 /* A Coil head beside a lumen dims it, and a dimmed lumen pays nothing. */
@@ -603,6 +662,9 @@ int main(void)
     test_bloom_chain();
     test_close_kill_never_traps();
     test_nothing_grows_too_low();
+    test_fast_shot_never_skips();
+    test_layouts();
+    test_new_field_each_wave();
     test_lumen_dims();
     test_lance();
     test_dash();

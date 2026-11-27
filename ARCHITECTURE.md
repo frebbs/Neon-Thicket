@@ -39,6 +39,7 @@ src/
     mode.h/.c               Classic / Endless / Daily and their names
     grid.h/.c               the 48 x 27 cell grid: crystals (kind, hit points, hit flash), cell <-> point, the root zone
     coil.h/.c               the Coils: one segment array, Coils as slices of it, stepping, following, splitting
+    layout.h/.c             each wave's field: layouts (scatter, clusters, columns, diagonals) and palettes
     pruner.h/.c             the player's craft (movement in the root zone, sliding along crystals) and its shot pool
     world.h/.c              one play session: the rules (phases, waves, shots, hits, the Rootline, lives, score, events)
     world_draw.c            drawing a World: backdrop, grid, crystals, Coils, Pruner, particles (sprites or vectors)
@@ -74,6 +75,18 @@ case in the Coil rules). `flash` counts down a few ticks after a hit, for drawin
 thicket): `regrow` counts the ticks a damaged crystal has been left alone; every `tune.crystal_regrow_seconds` (9)
 it gets a hit point back, up to full, and a new hit starts the count again.
 
+## Wave layouts and palettes (`game/layout.c`)
+Every wave grows a new field (`new_field` in `world.c`, called by `start_wave` from wave 2 on; the author's wish).
+`layout_grow` fills the rows from under the entry row down to `pruner_lowest_shootable_row()` by a **layout**:
+SCATTER (wave 1: `field_density`), CLUSTERS (`layout_clusters` clumps of `layout_cluster_radius`), COLUMNS and
+DIAGONALS (lines every `layout_line_gap` cells); on a shape a cell has a crystal with chance `layout_fill`, off it
+`field_density * layout_background`; the root zone always gets `field_density_root`; then the lumen / bloom roll.
+Each wave after the first picks a layout and a **palette** at random, never the previous one (`layout_pick`,
+`palette_pick`; `World.layout`, `World.palette`). A palette (6, colours in code) recolours plain crystals (the grey
+sprite `crystal_mono.png`, tinted; palette 0 Glasswood uses the original cyan sprite), the lattice and the root
+zone; lumen and bloom keep their colours. Lumens still standing and bright are carried into the new field, in the
+same cells; the cells round the Pruner are cleared. The field fades in during every wave's intro.
+
 ## Coils (`game/coil.c`)
 - **One array, slices, no copies.** Every segment of a wave is in `CoilField.segs` (256). A `Coil` is `first` +
   `count` into it; `segs[first]` is its head. `coil_shoot(index)` shortens the Coil to the slice before the hole and
@@ -107,7 +120,9 @@ square (30) is smaller than a cell, so it fits one-cell gaps. No crystal may gro
 crystal, any move is allowed so it can get out. **No crystal grows below `pruner_lowest_shootable_row()`** (the
 lowest row the Pruner can get under; 24 with today's numbers): not in the starting field, not from a shot segment,
 not from the Rootline. Shots only fly up, so a crystal lower than that could never be destroyed. Shots are a pool of 8; `tune.pruner_shots` (1) may
-fly at once, and FIRE held sends the next as soon as one is allowed. **Slip dash** (DASH, a fresh press, when
+fly at once (2 since 2026-11-27, at `shot_speed` 3600: the author wanted faster fire), and FIRE held sends the next
+as soon as one is allowed. A shot looks for hits every 16 px along its path each tick, so no speed can make it skip
+a target. **Slip dash** (DASH, a fresh press, when
 `dash_cooldown` has run out): `dash_duration` seconds at `dash_speed` the way the stick or keys point (or the way it
 last moved sideways), untouchable while it lasts (`pruner_vulnerable`); `dashed` tells the World a dash began.
 Input: up and down are gameplay actions of their own (`ACTION_MOVE_UP` / `MOVE_DOWN`, rebindable, giving `move_y`),
