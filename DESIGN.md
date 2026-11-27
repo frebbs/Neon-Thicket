@@ -262,7 +262,7 @@ every file starts with a comment block; files at most 800 lines, functions at mo
 
 | # | Milestone | Outcome |
 |---|---|---|
-| 0 | **Project setup and engine port** | git and GitLab, CMake, warnings, sanitizers, `tidy`, `sizes`, `tuning.cfg` baker, the Neon Bulwark engine copied and renamed, a window that shows an empty neon grid with bloom, menus working. |
+| 0 ✅ | **Project setup and engine port** BUILT 2026-11-27, waiting for approval | git and GitLab, CMake, warnings, sanitizers, `tidy`, `sizes`, `tuning.cfg` baker, the Neon Bulwark engine copied and renamed, a window that shows an empty neon grid with bloom, menus working. |
 | 1 | **Grid and Pruner** | The cell grid, a static field of plain crystals, the Pruner moving in the root zone, the shot, crystals taking damage. Vector shapes. |
 | 2 | **Coils** | Coil movement and turning, splitting into crystals, path-following segments, root-zone behaviour, Rootline. Tests for every movement rule. |
 | 3 | **Core loop** | Lives, score, wave clear, harvest, game over, restart, high score. Playable end to end. Replay fingerprint from here on. |

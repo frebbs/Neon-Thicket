@@ -1,0 +1,54 @@
+/* =============================================================================
+ * game/art.h: the game's images (sprites, backgrounds, icons)
+ *
+ * Art is a small "asset table": one Texture per ArtId. Any image that is
+ * missing stays empty, and the drawing code falls back to the hand-made
+ * vector shapes, so the game always runs, even with no asset files at all.
+ *
+ * M0 has no generated art yet: only the soft DOT, made in code at start-up
+ * (motes, sparks, glows). The sprites, the per-grove atlases and the
+ * streamed 1080p / 4K backgrounds (Neon Bulwark's worker-thread streamer)
+ * arrive in M5 (TECH_DEBT TD-006).
+ *
+ * Ownership: the App owns the Art struct (embedded) and therefore every GPU
+ * texture in it. art_release() must run before the GPU device is destroyed.
+ * The game only BORROWS the Art through a const pointer while drawing, and
+ * may be given NULL (the headless tests do that).
+ * ============================================================================= */
+#pragma once
+
+#include <stdbool.h>
+#include <SDL3/SDL.h>
+#include "render/texture.h"
+
+typedef enum ArtId {
+    /* Achievement icons (M11 art round), one per AchIcon, IN AchIcon ORDER:
+     * the achievements screen finds one as ART_ICON_KILL + icon. No files
+     * yet, so they stay empty and the screen draws no icon. */
+    ART_ICON_KILL, ART_ICON_WAVE, ART_ICON_SKILL, ART_ICON_SCORE, ART_ICON_HARD,
+    ART_ICON_BOSS, ART_ICON_POWER, ART_ICON_BONUS, ART_ICON_COSMOS, ART_ICON_SHIP,
+    /* A soft round dot made in code at start-up (motes, sparks); not a
+     * file, and drawn even with GRAPHICS = VECTOR. */
+    ART_DOT,
+    ART_COUNT
+} ArtId;
+
+typedef struct Art {
+    Texture textures[ART_COUNT];   /* OWNED GPU textures; empty if not loaded */
+    bool    sprites_enabled;       /* false: draw everything as vectors (Settings > Graphics) */
+    bool    background_enabled;    /* false: no backdrop image (M5+) */
+} Art;
+
+/* Loads what it can and makes the dot. Missing files are logged and skipped. */
+void art_load(Art *art, SDL_GPUDevice *gpu);
+
+/* Releases all textures. Safe on a partly loaded or zeroed Art. */
+void art_release(Art *art, SDL_GPUDevice *gpu);
+
+/* The texture for 'id', or NULL when the caller should draw its fallback:
+ * 'art' is NULL, sprites are switched off, or the image didn't load. */
+const Texture *art_get(const Art *art, ArtId id);
+
+/* The soft dot (never NULL once art_load has run, whatever the graphics
+ * setting), or NULL for a NULL art. */
+const Texture *art_dot(const Art *art);
