@@ -88,6 +88,7 @@ typedef struct World {
     int        wyrm_cores_total, wyrm_cores_alive;   /* its weak points: the health bar */
     int        wyrm_phase;      /* 0 walks, 1 moults, 2 frenzied (by the cores left) */
     int        run_lumens;      /* lumens shot in this Harvest Run */
+    Grid       run_saved;       /* the field as it was before the Harvest Run (it comes back after) */
     int        palette;         /* this wave's palette (palette_get) */
 
     bool       cheated;              /* a dev cheat was used: nothing counts */

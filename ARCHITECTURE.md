@@ -79,16 +79,20 @@ thicket): `regrow` counts the ticks a damaged crystal has been left alone; every
 it gets a hit point back, up to full, and a new hit starts the count again.
 
 ## Wave layouts and palettes (`game/layout.c`)
-Every wave grows a new field (`new_field` in `world.c`, called by `start_wave` from wave 2 on; the author's wish).
-`layout_grow` fills the rows from under the entry row down to `pruner_lowest_shootable_row()` by a **layout**:
-SCATTER (wave 1: `field_density`), CLUSTERS (`layout_clusters` clumps of `layout_cluster_radius`), COLUMNS and
-DIAGONALS (lines every `layout_line_gap` cells); on a shape a cell has a crystal with chance `layout_fill`, off it
-`field_density * layout_background`; the root zone always gets `field_density_root`; then the lumen / bloom roll.
-Each wave after the first picks a layout and a **palette** at random, never the previous one (`layout_pick`,
-`palette_pick`; `World.layout`, `World.palette`). A palette (6, colours in code) recolours plain crystals (the grey
-sprite `crystal_mono.png`, tinted; palette 0 Glasswood uses the original cyan sprite), the lattice and the root
-zone; lumen and bloom keep their colours. Lumens still standing and bright are carried into the new field, in the
-same cells; the cells round the Pruner are cleared. The field fades in during every wave's intro.
+The **field stays** from wave to wave, as in the classic games (crystals from shot segments, sprouts, damage: it
+builds up over a game). What changes each wave (`new_field` in `world.c`, from wave 2) is the **palette** and a light
+**top-up**: each empty cell above the root zone gets a crystal with the wave's layout chance times `layout_top_up`
+(0 = colours only), never in a cell the Pruner touches. (A first version grew a whole new field every wave; replaced
+the same day: it lost the build-up.) A layout's shape (`layout_shape`: cluster centres, where the lines fall) is
+asked cell by cell (`layout_chance`): SCATTER (`field_density`), CLUSTERS (`layout_clusters` clumps of
+`layout_cluster_radius`), COLUMNS and DIAGONALS (lines every `layout_line_gap` cells); on a shape `layout_fill`,
+off it `field_density * layout_background`. A new game grows its whole field as SCATTER (`layout_grow`).
+Each wave after the first picks a layout and a palette at random, never the previous one (`layout_pick`,
+`palette_pick`; `World.layout`, `World.palette`; a guardian wave is always Glasswood's scatter and palette 0, and the
+wave before it avoids them). A palette (6, colours in code) recolours plain crystals (the grey sprite
+`crystal_mono.png`, tinted; palette 0 uses the original cyan sprite), the lattice and the root zone; lumen and bloom
+keep their colours. The field fades up during every wave's intro. Density with the bot (`neon_replay --density`,
+2026-11-27): about 55-75 crystals above the root zone at the start, 100-160 by wave 11.
 
 ## The guardian and the Harvest Run (`game/world_guardian.c`)
 Every `wyrm_every`-th wave (5) is a **guardian wave** (`guardian_wave`): `plan_wave` schedules one spawn flagged
@@ -103,7 +107,7 @@ piece's `speed` from `wyrm_speed`. A death in a guardian wave does NOT send the 
 skips it). The wave's field is Glasswood's own (scatter, palette 0). When every piece is gone, `guardian_defeated`:
 `score_wyrm_defeat`, then **PHASE_HARVEST_RUN**: a field of one-hit lumens above the root zone
 (`harvest_run_density`), `harvest_run_score` each, no Coils, for `harvest_run_time` or until none is left; then the
-grid is cleared and the next wave starts. The HUD shows the Wyrm's health in the top strip (in place of HI) and the
+field from before the run comes back (`World.run_saved`) and the next wave starts. The HUD shows the Wyrm's health in the top strip (in place of HI) and the
 run's count and clock.
 
 ## Coils (`game/coil.c`)

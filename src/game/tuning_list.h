@@ -643,6 +643,8 @@ TF(hud_boss_bar_width, 10.0f, 1900.0f,
    "width of the guardian's health bar, px")
 TF(hud_boss_bar_y, 0.0f, 1080.0f,
    "height of the guardian's health bar on the screen, px")
+TF(layout_top_up, 0.0f, 2.0f,
+   "each new wave adds crystals to the field in the wave's layout: this times the layout's chance (0 = colours only)")
 TF(layout_fill, 0.0f, 1.0f,
    "chance of a crystal in a cell ON a layout's shape (a cluster, a column, a diagonal band)")
 TF(layout_background, 0.0f, 1.0f,

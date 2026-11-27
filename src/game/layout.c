@@ -50,23 +50,38 @@ int palette_pick(Rng *rng, int previous)
     return pick_other(rng, PALETTE_COUNT, previous);
 }
 
-/* How likely a crystal is in (col, row) for this layout. 'centres' are the
- * cluster centres (CLUSTERS), 'offset' / 'dir' place the lines. */
-static float chance_at(LayoutKind kind, int col, int row, const Vec2 *centres, int centre_count, int offset, int dir)
+void layout_shape(LayoutShape *s, Rng *rng, LayoutKind kind)
+{
+    SDL_zero(*s);
+    s->kind = kind;
+    s->dir = 1;
+    /* Only the layouts that need them draw these random numbers, so the
+     * scatter (wave 1) uses the random stream exactly as it always has. */
+    if (kind == LAYOUT_CLUSTERS) {
+        s->centre_count = SDL_clamp(tune.layout_clusters, 0, (int)SDL_arraysize(s->centres));
+        for (int i = 0; i < s->centre_count; i++) {
+            s->centres[i] = vec2((float)rng_range(rng, 0, GRID_COLS), (float)rng_range(rng, tune.coil_entry_row + 1, grid_root_row()));
+        }
+    }
+    if (kind == LAYOUT_COLUMNS || kind == LAYOUT_DIAGONALS) s->offset = rng_range(rng, 0, 64);
+    if (kind == LAYOUT_DIAGONALS && rng_range(rng, 0, 2) == 0) s->dir = -1;
+}
+
+float layout_chance(const LayoutShape *s, int col, int row)
 {
     const float background = tune.field_density * tune.layout_background;
-    switch (kind) {
+    const int gap = SDL_max(tune.layout_line_gap, 2);
+    switch (s->kind) {
     case LAYOUT_CLUSTERS:
-        for (int i = 0; i < centre_count; i++) {
-            float dx = (float)col - centres[i].x, dy = (float)row - centres[i].y;
+        for (int i = 0; i < s->centre_count; i++) {
+            float dx = (float)col - s->centres[i].x, dy = (float)row - s->centres[i].y;
             if (dx * dx + dy * dy <= tune.layout_cluster_radius * tune.layout_cluster_radius) return tune.layout_fill;
         }
         return background;
     case LAYOUT_COLUMNS:
-        return ((col + offset) % SDL_max(tune.layout_line_gap, 2) == 0) ? tune.layout_fill : background;
+        return ((col + s->offset) % gap == 0) ? tune.layout_fill : background;
     case LAYOUT_DIAGONALS: {
-        int gap = SDL_max(tune.layout_line_gap, 2);
-        int k = ((col + dir * row + offset) % gap + gap) % gap;   /* % of a negative number is negative in C: fold it back */
+        int k = ((col + s->dir * row + s->offset) % gap + gap) % gap;   /* % of a negative number is negative in C: fold it back */
         return k == 0 ? tune.layout_fill : background;
     }
     case LAYOUT_SCATTER:
@@ -75,30 +90,24 @@ static float chance_at(LayoutKind kind, int col, int row, const Vec2 *centres, i
     }
 }
 
+CellKind layout_roll_kind(Rng *rng)
+{
+    /* One roll decides: 0..lumen = lumen, the next slice = bloom, the rest plain. */
+    float roll = rng_float01(rng);
+    return roll < tune.field_lumen_chance ? CELL_LUMEN
+         : roll < tune.field_lumen_chance + tune.field_bloom_chance ? CELL_BLOOM : CELL_CRYSTAL;
+}
+
 void layout_grow(Grid *g, Rng *rng, LayoutKind kind)
 {
     grid_clear(g);
-    enum { CENTRES_MAX = 32 };
-    Vec2 centres[CENTRES_MAX];
-    /* Only the layouts that need them draw these random numbers, so the
-     * scatter (wave 1) uses the random stream exactly as it always has. */
-    int centre_count = kind == LAYOUT_CLUSTERS ? SDL_clamp(tune.layout_clusters, 0, CENTRES_MAX) : 0;
-    for (int i = 0; i < centre_count; i++) {
-        centres[i] = vec2((float)rng_range(rng, 0, GRID_COLS), (float)rng_range(rng, tune.coil_entry_row + 1, grid_root_row()));
-    }
-    bool lines = kind == LAYOUT_COLUMNS || kind == LAYOUT_DIAGONALS;
-    int offset = lines ? rng_range(rng, 0, 64) : 0;
-    int dir = (kind == LAYOUT_DIAGONALS && rng_range(rng, 0, 2) == 0) ? -1 : 1;
+    LayoutShape shape;
+    layout_shape(&shape, rng, kind);
     for (int row = tune.coil_entry_row + 1; row <= pruner_lowest_shootable_row(); row++) {
         for (int col = 0; col < GRID_COLS; col++) {
-            float chance = grid_in_root_zone(row) ? tune.field_density_root
-                                                  : chance_at(kind, col, row, centres, centre_count, offset, dir);
+            float chance = grid_in_root_zone(row) ? tune.field_density_root : layout_chance(&shape, col, row);
             if (rng_float01(rng) >= chance) continue;
-            /* Most are plain; some glow (lumen), a few are blooms. One roll
-             * decides: 0..lumen = lumen, the next slice = bloom, the rest plain. */
-            float roll = rng_float01(rng);
-            grid_set(g, col, row, roll < tune.field_lumen_chance ? CELL_LUMEN
-                                : roll < tune.field_lumen_chance + tune.field_bloom_chance ? CELL_BLOOM : CELL_CRYSTAL);
+            grid_set(g, col, row, layout_roll_kind(rng));
         }
     }
 }

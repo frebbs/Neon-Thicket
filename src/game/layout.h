@@ -1,10 +1,13 @@
 /* =============================================================================
  * game/layout.h: how each wave's crystal field is laid out, and its colours
  *
- * Every wave grows a NEW field (the author's wish: "different layouts and
- * colour per wave, changing between waves at random"). Wave 1 is always the
- * plain scatter in Glasswood's own colours; after that each wave picks a
- * layout and a palette at random, never the same as the wave before.
+ * The FIELD STAYS from wave to wave (crystals left by shot segments, sprouts,
+ * damage: the field builds up over a game, as in the classic games). What
+ * changes each wave (the author's wish) is the PALETTE, and a light TOP-UP:
+ * a few new crystals grow into empty cells in the shape of the wave's
+ * layout. Wave 1 grows the whole field as Glasswood's scatter; after that
+ * each wave picks a layout and a palette at random, never the same as the
+ * wave before.
  *
  * A LAYOUT is a pattern for the plain crystals above the root zone; the
  * root zone always gets a light scatter. Then some crystals become lumen or
@@ -39,9 +42,26 @@ typedef struct Palette {
 
 enum { PALETTE_COUNT = 6 };
 
+/* A layout's shape, with its random parts (cluster centres, where the lines
+ * fall) drawn once, so the same shape can be asked about cell by cell. */
+typedef struct LayoutShape {
+    LayoutKind kind;
+    Vec2 centres[32];
+    int  centre_count;
+    int  offset, dir;
+} LayoutShape;
+
+void  layout_shape(LayoutShape *s, Rng *rng, LayoutKind kind);
+
+/* The chance of a crystal in (col, row) ABOVE the root zone for this shape. */
+float layout_chance(const LayoutShape *s, int col, int row);
+
 /* Empties the grid and grows a field of 'kind' from the row under the Coils'
- * entry row down to the lowest row the Pruner can shoot. */
+ * entry row down to the lowest row the Pruner can shoot (a new game). */
 void layout_grow(Grid *g, Rng *rng, LayoutKind kind);
+
+/* A crystal of the usual mix (mostly plain, some lumen, a few bloom). */
+CellKind layout_roll_kind(Rng *rng);
 
 /* A random layout / palette for the next wave, never 'previous'. */
 LayoutKind layout_pick(Rng *rng, LayoutKind previous);

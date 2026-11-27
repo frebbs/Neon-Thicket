@@ -12,7 +12,7 @@
  * As its cores go it MOULTS (sheds plates as crystals, speeds up), then goes
  * FRENZIED. When every piece is gone: a bonus, and the HARVEST RUN: the field
  * fills with lumens to shoot for tune.harvest_run_time seconds, with nothing
- * that can hurt the Pruner; then the next wave.
+ * that can hurt the Pruner; then the field as it was before, and the next wave.
  * ============================================================================= */
 
 #include "game/world_internal.h"
@@ -152,7 +152,9 @@ void guardian_defeated(World *w)
     world_add_trauma(w, tune.trauma_death);
     world_emit(w, EVT_WYRM_DEFEATED, w->wave, (float)GAME_WIDTH * 0.5f);
     world_add_score(w, tune.score_wyrm_defeat, (float)GAME_WIDTH * 0.5f);
-    /* The Harvest Run: a field of one-hit lumens above the root zone. */
+    /* The Harvest Run: a field of one-hit lumens above the root zone. The
+     * real field is kept aside and comes back after it. */
+    w->run_saved = w->grid;   /* struct assignment: copies every array in the Grid */
     grid_clear(&w->grid);
     for (int row = tune.coil_entry_row + 1; row < grid_root_row(); row++) {
         for (int col = 0; col < GRID_COLS; col++) {
@@ -179,6 +181,6 @@ void harvest_run_update(World *w, const Input *in, float dt)
     bool done = w->phase_time >= tune.harvest_run_time || grid_count_kind(&w->grid, CELL_LUMEN) == 0;
     if (!done) return;
     world_emit(w, EVT_HARVEST_RUN_ENDED, w->run_lumens, (float)GAME_WIDTH * 0.5f);
-    grid_clear(&w->grid);              /* nothing of the run carries into the next field */
+    w->grid = w->run_saved;            /* the field as it was: nothing of the run carries over */
     world_start_wave(w, w->wave + 1);
 }

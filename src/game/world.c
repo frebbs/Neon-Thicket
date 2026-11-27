@@ -155,20 +155,13 @@ void world_clear_spawn_area(World *w)
     }
 }
 
-/* A wave after the first gets a NEW field: another layout and palette
- * (layout.h). The lumen crystals still standing and bright come with it, in
- * the same cells: protecting them keeps paying, wave after wave. */
+/* A wave after the first: the field STAYS (as in the classic games), in a
+ * new palette, with a light TOP-UP in the shape of a new layout (layout.h):
+ * each empty cell above the root zone gets a crystal with the layout's
+ * chance times tune.layout_top_up (0 = colours only). Never next to the
+ * Pruner, so nothing grows on it. */
 static void new_field(World *w)
 {
-    struct { Uint8 col, row; } keep[GRID_ROWS * GRID_COLS / 4];
-    int kept = 0;
-    for (int row = 0; row < GRID_ROWS; row++) {
-        for (int col = 0; col < GRID_COLS && kept < (int)SDL_arraysize(keep); col++) {
-            if (w->grid.cells[row][col] != CELL_LUMEN || w->grid.dimmed[row][col]) continue;
-            keep[kept].col = (Uint8)col;
-            keep[kept++].row = (Uint8)row;
-        }
-    }
     if (guardian_wave(w->wave)) {      /* the guardian meets you in Glasswood's own look */
         w->layout  = LAYOUT_SCATTER;
         w->palette = 0;
@@ -180,9 +173,16 @@ static void new_field(World *w)
         do { w->layout = layout_pick(&w->rng, (LayoutKind)layout); } while (before_guardian && w->layout == LAYOUT_SCATTER);
         do { w->palette = palette_pick(&w->rng, palette); } while (before_guardian && w->palette == 0);
     }
-    layout_grow(&w->grid, &w->rng, w->layout);
-    for (int i = 0; i < kept; i++) grid_set(&w->grid, keep[i].col, keep[i].row, CELL_LUMEN);
-    world_clear_spawn_area(w);   /* never grow a crystal on the Pruner */
+    LayoutShape shape;
+    layout_shape(&shape, &w->rng, (LayoutKind)w->layout);
+    for (int row = tune.coil_entry_row + 1; row < grid_root_row(); row++) {
+        for (int col = 0; col < GRID_COLS; col++) {
+            if (w->grid.cells[row][col] != CELL_EMPTY) continue;
+            if (rng_float01(&w->rng) >= layout_chance(&shape, col, row) * tune.layout_top_up) continue;
+            if (w->pruner.alive && pruner_touches_cell(&w->pruner, col, row)) continue;
+            grid_set(&w->grid, col, row, layout_roll_kind(&w->rng));
+        }
+    }
 }
 
 void world_start(World *w, const GameSetup *setup)

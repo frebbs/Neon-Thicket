@@ -520,20 +520,35 @@ static void test_layouts(void)
     }
 }
 
-/* A new wave: a new layout and palette (never the same as the last), and
- * the bright lumens come along; a dimmed one doesn't. */
+/* A new wave: the field STAYS (crystals, damage), in a new palette and
+ * layout (never the same as the last), with a few crystals added in empty
+ * cells, never next to the Pruner. */
 static void test_new_field_each_wave(void)
 {
     start_game(&w, 61, DIFFICULTY_NORMAL);
     CHECK(w.layout == LAYOUT_SCATTER && w.palette == 0);
     grid_set(&w.grid, 5, 8, CELL_LUMEN);
-    grid_set(&w.grid, 30, 12, CELL_LUMEN);
-    w.grid.dimmed[12][30] = true;
+    grid_set(&w.grid, 30, 12, CELL_CRYSTAL);
+    w.grid.hp[12][30] = 1;                            /* damaged */
+    w.grid.dimmed[8][5] = true;
+    static Grid before;
+    before = w.grid;
     int layout = w.layout, palette = w.palette;
     world_cheat_skip_wave(&w);
     CHECK(w.wave == 2 && w.layout != layout && w.palette != palette);
-    CHECK(w.grid.cells[8][5] == CELL_LUMEN);          /* carried over */
-    CHECK(!w.grid.dimmed[8][5]);
+    CHECK(w.grid.cells[8][5] == CELL_LUMEN && !w.grid.dimmed[8][5]);   /* still there, shining again */
+    CHECK(w.grid.cells[12][30] == CELL_CRYSTAL && w.grid.hp[12][30] == 1);
+    int kept = 0, added = 0;
+    for (int row = 0; row < GRID_ROWS; row++) {
+        for (int col = 0; col < GRID_COLS; col++) {
+            if (before.cells[row][col] != CELL_EMPTY) kept += w.grid.cells[row][col] == before.cells[row][col];
+            else added += w.grid.cells[row][col] != CELL_EMPTY;
+            if (w.grid.cells[row][col] != CELL_EMPTY && before.cells[row][col] == CELL_EMPTY) {
+                CHECK(!pruner_touches_cell(&w.pruner, col, row) && row < grid_root_row());
+            }
+        }
+    }
+    CHECK(kept == grid_count_crystals(&before, 0, GRID_ROWS - 1) && added > 0);
     for (int i = 0; i < 20; i++) {                    /* and never the same twice in a row */
         layout = w.layout;
         palette = w.palette;

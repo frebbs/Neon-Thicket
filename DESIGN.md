@@ -325,9 +325,10 @@ every file starts with a comment block; files at most 800 lines, functions at mo
   (Shift / X, pad X or LB), a cooldown, and is untouchable while it lasts.
 - **A Coil touching a lumen dims it** for the rest of the wave: dimmed lumens aren't harvested.
 - Up / down movement is **rebindable** (2026-11-27).
-- **A new layout and palette every wave** (2026-11-27, the author: "vary the stages with different layouts and
-  colour per wave"): wave 1 is Glasswood's scatter; later waves pick at random, never repeating the last. Bright
-  lumens carry over. Groves (M9) will choose their own palettes and layout mix.
+- **A new palette and a layout top-up every wave; the field stays** (2026-11-27, the author: "vary the stages with
+  different layouts and colour per wave", then, on hearing that a fresh field each wave loses the build-up, agreeing
+  to keep the field as the classic games did): every wave a new palette and a light top-up of crystals in the shape
+  of a random layout; crystals, damage and sprouts carry over. Groves (M9) will choose their own palettes and mix.
 - **Faster fire** (2026-11-27, the author): two shots in flight at 3600 (was one at 2100).
 - **Coils may overlap** (2026-11-27, REVIEW NT-04): they don't see each other, so two Coils or two
   pieces of one may pass through the same cell. Only crystals and the edges block a Coil. Making
