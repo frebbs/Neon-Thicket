@@ -136,9 +136,23 @@ static void test_shot_cuts_coil(void)
     }
     CHECK(shot && split);
     CHECK(coil_segments_alive(&w.coils) == before - 1);
-    CHECK(w.score == score + tune.score_segment);
+    CHECK(w.score == score + tune.score_segment && w.combo == 1);
+    /* A second segment straight after: the combo goes to x2 and doubles its points. */
+    target = coil_segment_pos(&w.coils, 0, w.coils.progress);
+    w.pruner.shots[0] = (Shot){ .pos = vec2(target.x, target.y + 30.0f), .prev_pos = vec2(target.x, target.y + 30.0f), .active = true };
+    score = w.score;
+    bool combo_up = false;
+    for (int t = 0; t < 5 && w.score == score; t++) {
+        fake_input(&in, false, 0.0f);
+        world_update(&w, &in, GAME_TICK_DT);
+        combo_up = combo_up || saw_event(&w, EVT_COMBO_CHANGED, 2);
+    }
+    CHECK(combo_up && w.combo == 2 && w.score == score + tune.score_head * 2);
+    /* Left alone, it runs out and drops back to 1. */
+    run_ticks(&w, &in, (int)(tune.combo_window * (float)GAME_TICK_RATE) + 2);
+    CHECK(w.combo == 1);
     CHECK(!w.pruner.shots[0].active);
-    CHECK(grid_count_crystals(&w.grid, 0, tune.coil_entry_row) == 1);   /* it left a crystal on the entry row */
+    CHECK(grid_count_crystals(&w.grid, 0, tune.coil_entry_row) == 2);   /* each left a crystal on the entry row */
 }
 
 static void test_shot_chips_crystal(void)
@@ -172,7 +186,7 @@ static void test_pruner_stays_in_root_zone(void)
         world_update(&w, &in, GAME_TICK_DT);
     }
     float half = tune.pruner_size * 0.5f;
-    CHECK(SDL_fabsf(w.pruner.pos.x - half) < 0.01f);
+    CHECK(SDL_fabsf(w.pruner.pos.x - SDL_max(tune.pruner_edge_margin, half)) < 0.01f);   /* stays fully on screen */
     CHECK(SDL_fabsf(w.pruner.pos.y - ((float)grid_root_row() * GRID_CELL + half)) < 0.01f);
     /* A crystal stops it: it can't be pushed through. */
     grid_set_crystal(&w.grid, 6, grid_root_row());

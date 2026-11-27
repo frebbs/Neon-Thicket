@@ -99,7 +99,9 @@ starts wave 1. Every tick, in this order:
    segment within `pruner_hit_radius` of a vulnerable Pruner destroys it; a dead Pruner respawns (invulnerable, its
    cell and neighbours cleared) or the game ends; no segments and no Coils still to come = wave cleared.
 A shot segment leaves a crystal in its cell (unless something is there or the Pruner stands on it). Score: head 300,
-segment 20, crystal 5, wave bonus 100 x wave, all times the difficulty's multiplier; an extra life every 12,000.
+segment 20 (both times the **combo**: each segment shot within `combo_window` of the last raises it by one, up to
+`combo_max`; it drops to 1 when the window runs out or a life is lost), crystal 5, wave bonus 100 x wave, all times
+the difficulty's multiplier; an extra life every 30,000.
 Later waves: Coils one segment longer each wave (10 to 18), one more half-length Coil every two waves (up to 5),
 faster along `wave_pressure`, times `difficulty_coil_speed`.
 A run is **marked** (never enters the tables, achievements ignore it) if a dev cheat was used, if it's a bot / demo

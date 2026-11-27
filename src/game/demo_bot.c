@@ -26,5 +26,9 @@ void demo_bot_input(const World *w, Input *in, Uint64 tick)
     }
     float dx = target - w->pruner.pos.x;
     in->move_x = dx > 8.0f ? 1.0f : dx < -8.0f ? -1.0f : 0.0f;
-    in->move_y = 1.0f;
+    /* Normally it hugs the bottom. If it wanted to move sideways last tick
+     * and didn't (a crystal in the way), it climbs instead, and slides over
+     * the top of the crystal. */
+    bool stuck = in->move_x != 0.0f && w->pruner.pos.x == w->pruner.prev_pos.x && w->pruner.alive;
+    in->move_y = stuck ? -1.0f : 1.0f;
 }

@@ -37,6 +37,13 @@ static void draw_top_strip(const World *w, Renderer *r)
     snprintf(text, sizeof text, "WAVE %d   LIVES %d", w->wave, w->lives);
     font_draw_text(r, text, vec2((float)GAME_WIDTH - m, y), size, FONT_ALIGN_RIGHT, HUD_COLOR);
 
+    if (w->combo > 1) {   /* the combo, beside the score, with a bar running down its time */
+        snprintf(text, sizeof text, "X%d", w->combo);
+        float x = m + font_text_width("0000000", size) + size;
+        font_draw_text(r, text, vec2(x, y), size, FONT_ALIGN_LEFT, TITLE_COLOR);
+        float bar = font_text_width(text, size) * SDL_max(0.0f, w->combo_time / SDL_max(tune.combo_window, 0.01f));
+        renderer_rect(r, vec2(x + bar * 0.5f, y + size * 1.25f), bar, 3.0f, TITLE_COLOR);
+    }
     if (w->cheated && !w->demo) {   /* Neon Bulwark's rule: a cheated run says so */
         font_draw_text(r, "DEV", vec2(m, y + size * 1.6f), size * 0.7f, FONT_ALIGN_LEFT, (Color){ 1.0f, 0.55f, 0.1f, 1.0f });
     }

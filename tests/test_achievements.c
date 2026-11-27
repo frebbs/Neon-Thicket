@@ -79,7 +79,7 @@ static void test_sound_mapping(void)
     float vol, pan;
     GameEvent e = ev(EVT_SHOT_FIRED);
     e.x = 0.0f;
-    CHECK(sound_for_event(&e, &id, &vol, &pan) && id == SFX_PLAYER_SHOT && pan == -1.0f);
+    CHECK(sound_for_event(&e, &id, &vol, &pan) && id == SFX_PRUNER_SHOT && pan == -1.0f);
     e = ev(EVT_SHOT_FIRED);
     CHECK(sound_for_event(&e, &id, &vol, &pan) && pan == 0.0f);
     e = ev(EVT_PLAYER_HIT);
@@ -88,6 +88,10 @@ static void test_sound_mapping(void)
     CHECK(sound_for_event(&e, &id, &vol, &pan) && id == SFX_WAVE_START);
     e = ev(EVT_SCORE_CHANGED);
     CHECK(!sound_for_event(&e, &id, &vol, &pan));   /* silent */
+    e = ev(EVT_SEGMENT_SHOT);
+    CHECK(sound_for_event(&e, &id, &vol, &pan) && id == SFX_SEGMENT_POP);
+    e.value = 1;                                   /* a head has its own sound */
+    CHECK(sound_for_event(&e, &id, &vol, &pan) && id == SFX_HEAD_BURST);
     e = ev(EVT_COMBO_CHANGED);
     e.value = 1;
     CHECK(!sound_for_event(&e, &id, &vol, &pan));   /* a broken chain is silent */

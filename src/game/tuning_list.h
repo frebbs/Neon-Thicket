@@ -536,6 +536,8 @@ TF(pruner_speed, 0.0f, 3000.0f,
    "the Pruner's top speed, units per second")
 TF(pruner_size, 8.0f, 80.0f,
    "the Pruner's collision square against crystals, units (under a cell, so it fits one-cell gaps)")
+TF(pruner_edge_margin, 0.0f, 200.0f,
+   "how close the Pruner's centre may get to the left, right and bottom edges, units (its drawn half-size, so it stays on screen)")
 TF(pruner_hit_radius, 1.0f, 80.0f,
    "a Coil segment whose centre is this close to the Pruner destroys it, units")
 TF(pruner_fire_cooldown, 0.0f, 2.0f,
@@ -623,6 +625,10 @@ TI(score_segment, 0, 100000,
    "points for a body segment")
 TI(score_crystal, 0, 100000,
    "points for destroying a crystal")
+TF(combo_window, 0.0f, 10.0f,
+   "seconds after shooting a segment in which the next one raises the combo")
+TI(combo_max, 1, 99,
+   "highest combo multiplier (segment and head points are multiplied by it)")
 TI(wave_clear_bonus, 0, 100000,
    "points for clearing a wave, times the wave number")
 TI(extra_life_every, 0, 10000000,

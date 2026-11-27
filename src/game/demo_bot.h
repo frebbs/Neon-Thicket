@@ -2,7 +2,8 @@
  * game/demo_bot.h: a simple player made of code
  *
  * Holds fire and steers under the lowest Coil segment (the most urgent one),
- * staying on the bottom row. It never dodges, so it loses in the end: good
+ * staying on the bottom row and climbing over a crystal that blocks its way.
+ * It never dodges, so it loses in the end: good
  * enough to show the game playing itself (Debug: NEON_SCENE=bot; the title's
  * attract mode in M13) and to give tools/replay.c a player that exercises
  * the rules. It only reads what a player could see, and has no randomness of

@@ -43,6 +43,24 @@ static void add_trauma(World *w, float amount)
     w->trauma = SDL_min(1.0f, w->trauma + amount);
 }
 
+/* The combo: each segment shot within tune.combo_window of the last raises
+ * the multiplier by one (up to tune.combo_max); waiting too long, or losing
+ * a life, drops it back to 1. */
+static void combo_hit(World *w, float x)
+{
+    int before = SDL_max(w->combo, 1);
+    w->combo = (w->combo_time > 0.0f) ? SDL_min(before + 1, tune.combo_max) : 1;
+    w->combo_time = tune.combo_window;
+    if (w->combo != before) emit(w, EVT_COMBO_CHANGED, w->combo, x);
+}
+
+static void combo_break(World *w)
+{
+    if (w->combo > 1) emit(w, EVT_COMBO_CHANGED, 1, w->pruner.pos.x);
+    w->combo = 1;
+    w->combo_time = 0.0f;
+}
+
 /* Points, times the difficulty's multiplier; may earn an extra life. */
 static void add_score(World *w, int points, float x)
 {
@@ -143,6 +161,7 @@ void world_start(World *w, const GameSetup *setup)
     w->cheated    = s.infinite_lives;
     w->lives      = difficulty_profile(w->difficulty)->lives;
     w->next_extra_life = tune.extra_life_every;
+    w->combo = 1;
     w->shake_strength = 1.0f;
     rng_seed(&w->rng, s.seed, 1u);
     particles_init(&w->particles, s.seed ^ 0x5EEDull);
@@ -175,7 +194,8 @@ static bool shot_hits(World *w, Vec2 p)
         add_trauma(w, hit.head ? tune.trauma_head : tune.trauma_segment);
         emit(w, EVT_SEGMENT_SHOT, hit.head ? 1 : 0, hit.pos.x);
         if (hit.split) emit(w, EVT_COIL_SPLIT, 0, hit.pos.x);
-        add_score(w, hit.head ? tune.score_head : tune.score_segment, hit.pos.x);
+        combo_hit(w, hit.pos.x);
+        add_score(w, (hit.head ? tune.score_head : tune.score_segment) * w->combo, hit.pos.x);
         return true;
     }
     int col, row;
@@ -238,6 +258,7 @@ static void kill_pruner(World *w)
     p->dead_time = 0.0f;
     for (int i = 0; i < PRUNER_SHOT_MAX; i++) p->shots[i].active = false;
     w->wave_life_lost = true;
+    combo_break(w);
     if (!w->cheat_infinite_lives) w->lives--;
     particles_player_explosion(&w->particles, p->pos);
     add_trauma(w, tune.trauma_death);
@@ -300,6 +321,10 @@ void world_update(World *w, const Input *in, float dt)
     w->time       += dt;
     w->phase_time += dt;
     w->trauma = SDL_max(0.0f, w->trauma - tune.trauma_decay * dt);
+    if (w->combo_time > 0.0f) {
+        w->combo_time -= dt;
+        if (w->combo_time <= 0.0f) combo_break(w);
+    }
     grid_update(&w->grid);
     particles_update(&w->particles, dt);
 

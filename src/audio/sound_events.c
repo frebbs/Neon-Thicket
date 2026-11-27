@@ -20,20 +20,19 @@ typedef struct EventSound {
 /* M16: which sound each event plays, and how loud: the game's mix, kept
  * with the sounds themselves rather than in data/tuning.cfg. */
 static const EventSound EVENT_SOUNDS[EVT_COUNT] = {
-    [EVT_SHOT_FIRED]    = { true, SFX_PLAYER_SHOT,    0.8f },
+    [EVT_SHOT_FIRED]    = { true, SFX_PRUNER_SHOT,    0.7f },
     [EVT_PLAYER_HIT]    = { true, SFX_PLAYER_EXPLODE, 1.0f },
     [EVT_WAVE_STARTED]  = { true, SFX_WAVE_START,     0.8f },
     [EVT_WAVE_CLEARED]  = { true, SFX_WAVE_CLEAR,     0.9f },
     [EVT_COMBO_CHANGED] = { true, SFX_COMBO_UP,       0.8f },   /* silent when it breaks (value 1): see below */
     [EVT_EXTRA_LIFE]    = { true, SFX_EXTRA_LIFE,     1.0f },
-    /* Reviewed sounds from the ported synth (the real set is designed
-     * with the sample layer, M4/M12; TECH_DEBT TD-006). */
-    [EVT_COIL_ENTERED]  = { true, SFX_DIVE,           0.7f },
-    [EVT_SEGMENT_SHOT]  = { true, SFX_ENEMY_EXPLODE,  0.9f },   /* a head: see below */
-    [EVT_COIL_SPLIT]    = { true, SFX_SHIELD_BREAK,   0.6f },
-    [EVT_CRYSTAL_HIT]   = { true, SFX_BARRIER_HIT,    0.7f },
-    [EVT_CRYSTAL_BROKEN] = { true, SFX_BARRIER_BREAK, 0.8f },
-    [EVT_CRYSTAL_SPROUTED] = { true, SFX_PICKUP_DROP, 0.5f },
+    /* Neon Thicket's own synth sounds (audio/sfx.c). */
+    [EVT_COIL_ENTERED]  = { true, SFX_COIL_ENTER,     0.9f },
+    [EVT_SEGMENT_SHOT]  = { true, SFX_SEGMENT_POP,    0.9f },   /* a head: see below */
+    [EVT_COIL_SPLIT]    = { true, SFX_COIL_SPLIT,     0.8f },
+    [EVT_CRYSTAL_HIT]   = { true, SFX_CRYSTAL_CHIP,   0.8f },
+    [EVT_CRYSTAL_BROKEN] = { true, SFX_CRYSTAL_SHATTER, 0.9f },
+    [EVT_CRYSTAL_SPROUTED] = { true, SFX_CRYSTAL_SPROUT, 0.7f },
 };
 
 bool sound_for_event(const GameEvent *e, SfxId *id, float *volume, float *pan)
@@ -47,7 +46,7 @@ bool sound_for_event(const GameEvent *e, SfxId *id, float *volume, float *pan)
     *id     = EVENT_SOUNDS[e->type].id;
     *volume = EVENT_SOUNDS[e->type].volume;
     if (e->type == EVT_SEGMENT_SHOT && e->value == 1) {
-        *id = SFX_BLAST;                 /* a head goes with a bigger bang */
+        *id = SFX_HEAD_BURST;            /* a head goes with a thump and a falling chime */
         *volume = 1.0f;
     }
     /* x 0..GAME_WIDTH -> pan -1..+1 */

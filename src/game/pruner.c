@@ -11,7 +11,7 @@
 void pruner_spawn(Pruner *p, float invuln)
 {
     SDL_memset(p, 0, sizeof *p);
-    p->pos = p->prev_pos = vec2((float)GAME_WIDTH * 0.5f, (float)GAME_HEIGHT - GRID_CELL * 1.5f);
+    p->pos = p->prev_pos = vec2((float)GAME_WIDTH * 0.5f, (float)GAME_HEIGHT - GRID_CELL * 1.5f);   /* the middle of the second row up */
     p->alive  = true;
     p->invuln = invuln;
 }
@@ -38,8 +38,11 @@ static void move_axis(Pruner *p, const Grid *g, Vec2 delta)
 {
     const float half = tune.pruner_size * 0.5f;
     Vec2 to = vec2_add(p->pos, delta);
-    to.x = clampf(to.x, half, (float)GAME_WIDTH - half);
-    to.y = clampf(to.y, (float)grid_root_row() * GRID_CELL + half, (float)GAME_HEIGHT - half);
+    /* The edge margin is the craft's DRAWN half-size (bigger than its
+     * collision square), so it is never drawn half off the screen. */
+    const float edge = SDL_max(tune.pruner_edge_margin, half);
+    to.x = clampf(to.x, edge, (float)GAME_WIDTH - edge);
+    to.y = clampf(to.y, (float)grid_root_row() * GRID_CELL + half, (float)GAME_HEIGHT - edge);
     if (!touches_crystal(g, to, half)) p->pos = to;
 }
 

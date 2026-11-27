@@ -54,6 +54,17 @@ typedef enum SfxId {
     SFX_CARRIER,          /* the carrier arrives: a warbling two-tone hum */
     SFX_TELEPORT,         /* M11: a Teleporter jumps: a quick rising shimmer */
     SFX_KAMIKAZE,         /* M11: a Kamikaze goes: a rising scream */
+    /* Neon Thicket's own sounds: glassy and organic rather than metallic.
+     * (The Bulwark sounds above that nothing plays go when the full set is
+     * designed: TECH_DEBT TD-006.) */
+    SFX_PRUNER_SHOT,      /* the Pruner's shot: a short glassy "pew" */
+    SFX_SEGMENT_POP,      /* a Coil body segment shot: a bright rising pop */
+    SFX_HEAD_BURST,       /* a Coil head shot: a thump under a falling chime */
+    SFX_COIL_SPLIT,       /* a Coil cut in two: a quick two-note snip */
+    SFX_COIL_ENTER,       /* a Coil comes onto the field: a low rising hum */
+    SFX_CRYSTAL_CHIP,     /* a shot chips a crystal: a tiny glass "tink" */
+    SFX_CRYSTAL_SHATTER,  /* a crystal breaks: falling glass notes in a hiss */
+    SFX_CRYSTAL_SPROUT,   /* the Rootline grows a crystal: three soft rising notes */
     SFX_COUNT
 } SfxId;
 
