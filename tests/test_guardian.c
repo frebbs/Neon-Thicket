@@ -115,6 +115,7 @@ static void test_harvest_run(void)
     world_update(&w, &in, GAME_TICK_DT);
     CHECK(w.phase == PHASE_HARVEST_RUN && saw_event(&w, EVT_WYRM_DEFEATED, -1) && saw_event(&w, EVT_HARVEST_RUN_STARTED, -1));
     CHECK(app_music_for_world(&w) == MUSIC_GAME);       /* back to the grove's track */
+    CHECK(world_music_intensity(&w) > 0.5f);            /* and bright, not the calm layer */
     lumens_before = grid_count_kind(&w.grid, CELL_LUMEN);
     CHECK(lumens_before > 20);
     int score = w.score, lives = w.lives;

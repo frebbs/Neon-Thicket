@@ -164,6 +164,38 @@ Each has its own behaviour, not a reskin of a classic one (see LEGAL.md, "origin
 | **Weaver** | Lands between two crystals and spins a **light thread** between them. The thread blocks shots, and Coils turn at it. Shoot an anchor crystal to cut it. |
 | **Elite** (later) | A mini-boss version of a creature: bigger, several hits, always drops a capsule. |
 
+### Living groves: DRAFT proposal (2026-11-27, for the author)
+The author: "make it come alive and make use of the HD ability... the background alive... more images that are
+animated, pretty similar to how Neon Bulwark works". Neon Bulwark's recipe, as built there: the nebula in flux (the
+`flow` shader warps its pixels slowly: gas curls and breathes), eleven backgrounds crossfading between waves, a
+"living space" layer (three star layers with parallax, shooting stars, comets, a planet drifting past every two waves,
+dust, a warp between waves), backgrounds streamed in 1080p / 4K, and sprites animated in code (flaps, pulses, turns).
+The same ideas for a crystal forest, in four steps, each playable on its own:
+
+1. **The forest breathes (no new art).** Glasswood's backdrop through the flow shader (mist curls, glow patches
+   breathe; the shader and `renderer_flow_sprite` are already in the engine, unused). The palette CROSSFADES into the
+   new wave's over the intro instead of switching. The motes become **fireflies and spores**: some wander and blink,
+   some drift down in slow streams, a few rise from the root zone. The flow shader also on the creatures that should
+   never be still (the Wisp's flame, blighted crystals' rot).
+2. **Depth (new art, 1080p + 4K).** The backdrop split into layers that move against each other: the far forest (the
+   present painting, in flux), a MID layer of giant glass trees in silhouette, and a NEAR layer of hanging tendrils and
+   glowing vines at the screen's edges that sway in code. A slight parallax with the Pruner's movement. Generated
+   "isolated on a plain background", cut out (BiRefNet on the CPU, as Neon Bulwark's planets), upscaled for 4K, and
+   streamed (bringing back Bulwark's background streamer, TD-006). Kept dim and at the edges: the field must stay
+   readable.
+3. **Things living out there (new art).** Bulwark's planets and comets become forest life: a great glowing creature
+   (a drifting sky-ray or jelly-like giant, far back) crosses every couple of waves; falling glass leaves; light shafts
+   that swing slowly; pollen bursts. Each from a hash of its time slot, like Bulwark's comets, so the rules never see
+   them (visual only, tested to change nothing).
+4. **Animated images (video, M9's plan).** Wan 2.2 TI2V-5B turns approved images into short loops, baked into frame
+   atlases (no video decoder ships: TD-004/005): a living backdrop loop (mist rolling through the trees, light
+   flickering) laid over the still, and a few hero animations (the Wyrm's head breathing, the moth's wingbeat, the
+   Weaver spinning). Measured for memory before keeping any.
+Plus the world REACTS: a ripple of light through the forest when the Wyrm arrives or a wave is cleared, the harvest
+as a sweep of light across the field, Coils leaving faint light trails in the far layer.
+**Questions for the author:** start with step 1 (fast, no art to approve)? How much motion is right (Bulwark's nebula
+needed two rounds of "faster")? Glasswood first, the other groves after the same recipe?
+
 ### Bosses ("grove guardians")
 One at the end of every grove (every 5th wave in Classic), with phases, a health bar, its own music
 and a generated sprite with vector fallback:
