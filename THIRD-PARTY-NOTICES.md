@@ -1,0 +1,54 @@
+# Third-party notices
+
+This game uses the following third-party software and AI models. Their licences are reproduced or linked below.
+
+> **Planning stage:** nothing is linked, vendored or generated yet. The rows below are the plan; each becomes final
+> when its dependency or first asset is committed, with the licence text pinned in `assets/licenses/`.
+
+## Libraries
+
+### SDL 3 (linked)
+Simple DirectMedia Layer, https://libsdl.org
+
+```
+Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org>
+
+This software is provided 'as-is', without any express or implied
+warranty.  In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+3. This notice may not be removed or altered from any source distribution.
+```
+
+### stb_image and stb_vorbis (to be included in `src/third_party/`)
+By Sean Barrett and contributors, https://github.com/nothings/stb. Available under the public domain (Unlicense) or
+the MIT licence, at your choice; the full text is at the end of each source file.
+
+### Engine code from Neon Bulwark
+Not third-party: the engine is the same author's own code from Neon Bulwark
+(https://github.com/frebbs/Neon-Bulwark), under the same MIT licence as this game.
+
+## Tools used to make the assets (not distributed)
+
+| Assets | Model | Licence | Status |
+|---|---|---|---|
+| Sprites and backgrounds | Z-Image-Turbo (Tongyi-MAI) | Apache 2.0 | Planned |
+| Sprite variants and damage states | Qwen-Image-Edit (Qwen team, Alibaba) | to be verified | Planned |
+| Cut-outs | BiRefNet | to be verified | Planned, if needed |
+| 4K upscaling | 4xNomosWebPhoto_RealPLKSR by Philip Hofmann (github.com/Phhofm/models) | CC BY 4.0 (attribution: this line) | Planned |
+| Music | ACE-Step 1.5 | MIT | Planned |
+| Organic sound layers (optional) | Stable Audio Open 1.0, Stability AI | Stability AI Community Licence ("Powered by Stability AI") | Undecided |
+| Video loops and motion reference | to be chosen | to be verified | Planned (M9) |
+
+## Build tools (not distributed)
+glslc (shaderc, Apache 2.0), CMake, Ninja, Python 3 (the tuning baker and asset scripts).

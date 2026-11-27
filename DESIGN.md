@@ -1,0 +1,301 @@
+# Neon Thicket: Design & Plan
+
+(Name chosen 2026-11-27 after a store and web check; the trademark registers are still to be searched by
+hand, see LEGAL.md. The backup is "Neon Bramble".)
+
+A grid shooter in the spirit of the golden-age arcade games where a segmented creature winds down
+through a field of obstacles towards the player. It has an HD neon look, modern effects and modern
+systems. Native Linux, written in C on SDL3. It is the sister game to **Neon Bulwark** and reuses that
+game's engine, tooling, working rules and polish bar.
+
+This is a living document. Update it as decisions change. It describes the PLAN.
+How the code is actually structured will go in ARCHITECTURE.md, starting at M0.
+
+---
+
+## 1. Goals
+
+- **Same polish as Neon Bulwark:** glowing neon on black, HDR bloom, optional CRT, sharp at any
+  resolution up to 4K, screen shake, hit-stop and particles. **Sprites and vectors together:**
+  generated sprites by default, with a pure-vector mode on the same simulation, frame for frame.
+- **A modern take, not a copy:** the genre's core (a chain that splits when shot, an obstacle
+  field that the chain bounces through, a player confined to the bottom of the screen) plus
+  systems of our own: a living thicket, the charge lance, the slip dash, groves (biomes), bosses,
+  bonus stages, power-ups, upgrades, Endless and Daily. Original names, creatures, art and music
+  throughout (see [LEGAL.md](LEGAL.md)).
+- **A learning project:** heavily commented C that explains *why*, especially memory, pointers and
+  ownership. The developer's C level is basic.
+- **Healthy from day one:** the guardrails Neon Bulwark only got at M14 to M16 (size limits,
+  `tuning.cfg`, `tidy`, the replay fingerprint) are in place from M0, not added later.
+- **Iterative:** no fixed end date. Milestones, playable at every step, a playtest after each stage.
+
+## 2. Tech stack
+
+Carried over from Neon Bulwark unless a row says otherwise.
+
+| Area | Choice | Notes |
+|---|---|---|
+| Language | C17 | `-Wall -Wextra -Wpedantic`, zero warnings; ASan + UBSan in Debug. |
+| Platform | SDL3 (3.4, system package) | Window, input, gamepads and rumble, **mouse (relative mode)**, audio, timers, paths. Wayland and X11. |
+| Rendering | SDL3 GPU API on the **Vulkan** backend | Ported batcher, neon line renderer and post chain (RGBA16F HDR scene, mip-chain bloom, ACES, CRT, aberration). |
+| Shaders | GLSL to SPIR-V at build time with `glslc` | As in Neon Bulwark. |
+| Images | stb_image (vendored) | PNG sprites and atlases. |
+| Text | Our own neon vector stroke font | Ported. |
+| Audio | Our own mixer on an SDL audio stream, sfxr-style synth, stb_vorbis for Ogg | Ported. Adds a sample layer for organic sounds (see 3). |
+| Build | CMake + Ninja, CLion | `neon_core` static library shared by the game and the tests. |
+| Simulation | Fixed 60 Hz, render at display rate with interpolation | Deterministic: same seed, same run. |
+| Tuning | `data/tuning.cfg` baked at build time, F7 reload in Debug | From M0 (M15/M16 lesson). |
+
+**Engine reuse:** at M0 the reusable parts of Neon Bulwark (core, render, audio, input, state stack,
+menus, toasts, save, kvfile, scores, stats, achievements, tuning, `tools/`) are **copied** into this
+repo and renamed where needed; game-specific code (formation, boss, walls, waves) is not.
+A shared library between the two games is not worth it yet (TD-001).
+
+## 3. Art & audio direction
+
+- **Setting:** an alien **thicket** of living neon crystal growing in the dark. Creatures of light
+  wind through it towards the **root zone** at the bottom, where the player's **Pruner** holds the
+  line. Bioluminescent rather than space-age: the same neon-on-black language as Neon Bulwark, but
+  organic shapes (facets, tendrils, spores, wings) instead of hulls.
+- **Hybrid visuals**, as in Neon Bulwark:
+  - **Sprites** (the Pruner, Coil heads and segments, creatures, crystals, bosses, capsules) are
+    generated with ComfyUI (Z-Image Turbo, Qwen-Image-Edit for consistent variants and damage
+    states, BiRefNet where a cut-out is needed), drawn neon-on-black so alpha comes from brightness,
+    and painted in a limited palette so the game can tint them per grove.
+  - **Vectors:** every entity also has a hand-made vector shape. Bullets, the lance, threads,
+    particles, trails and the UI are always vector.
+  - **Backgrounds:** one generated backdrop per grove, plus procedural parallax layers (drifting
+    spores, light motes, slow-moving fronds), streamed per grove on a worker thread.
+  - **Video (new):** ComfyUI's video models make short **seamless loops** for the title, the grove
+    intro cards and boss entrances, and reference motion for sprite animation (moth wings, Coil
+    head jaws), which is cut into frames and processed like any sprite. Video is **baked into frame
+    atlases at asset time**, so the game ships no video decoder. Each use has to earn its memory
+    cost (see M9). The model is still to be chosen (licence check first, see LEGAL.md).
+- **Groves** (biomes), each with its own palette, crystal mix, backdrop and music:
+  1. **Glasswood**: cyan and magenta, plain and lumen crystals. The tutorial grove.
+  2. **Ember Hollow**: orange and red, bloom crystals that burst in chains.
+  3. **Tidelight Reef**: teal and violet, underwater bioluminescence, mirror crystals.
+  4. **Circuit Orchard**: acid green on black, Weavers and thorn crystals.
+  5. **Duskheart**: white and gold, dark grove light rules and blight.
+- **Music:** ACE-Step 1.5 loops. Neon Bulwark's "dark and tense chiptune over synthwave"
+  direction, moved towards **organic and hypnotic**: arpeggios that wind like the Coils, with a
+  pulse that tightens as a Coil nears the root zone. One loop per grove, plus menu, boss and
+  bonus. Adaptive intensity layers as in Neon Bulwark (made without Demucs, see TD-003).
+- **Sound effects:** the ported synth for the arcade core (shots, hits, chain breaks), plus an
+  optional **sample layer** (Stable Audio Open through ComfyUI) for organic textures: crystal
+  chimes, wing flutter, blight hiss. The synth stays the fallback for everything. Like Neon
+  Bulwark M4, each sample is compared in game and only kept if it wins.
+- All generated assets live in `assets/`; prompt, seed, model and processing go in
+  `assets/SOURCES.md`.
+
+## 4. Gameplay
+
+**Core loop:** a **Coil** enters at the top and winds across the screen. When it meets a crystal or
+the edge, it drops a row and turns. The player moves freely inside the **root zone** (the bottom
+rows) and shoots upwards. A shot segment becomes a **crystal** and the Coil **splits** in two there:
+the piece behind gets a new head. Clearing every Coil segment clears the wave. A Coil that reaches
+the root zone stays there, turning inside it, and keeps the pressure on.
+
+**Play area:** a grid of square cells. Coil movement is cell-based, so it is deterministic and easy
+to test, but drawn smoothly: segments follow the head's path through a ring buffer of positions
+and interpolate between cells. Proposed field: **40 x 30 cells of 36 px** (1440 x 1080),
+centred in the 1920 x 1080 logical screen, with the HUD and special slots in the side panels.
+Root zone: the bottom 6 rows (open question 1).
+
+### The Pruner (player)
+- Moves freely in 8 directions inside the root zone (analogue on a stick). Crystals block it.
+- **Shot:** a fast single stream; one shot on screen at a time by default, so a close shot fires
+  faster. This is the genre's skill rule, and power-ups change it.
+- **Charge lance (new):** hold fire for 0.6 s to charge, release to fire a beam that pierces
+  several segments and crystals in its column. It costs the stream while charging.
+- **Slip dash (new):** a short dash with a few frames of invulnerability and a cooldown ring
+  around the ship. It does not pass through crystals.
+- **Mouse / trackball control (new, option):** relative mouse motion moves the Pruner directly,
+  for the arcade trackball feel. Keyboard, gamepad and mouse all work at once.
+- Three ships with unlocks, as in Neon Bulwark (balanced, fast, heavy), from M7.
+
+### Coils (the segmented enemy)
+| Type | From | Behaviour |
+|---|---|---|
+| **Coil** | Grove 1 | 8 to 16 segments. Splits where it is hit; each piece gets a head. Head 300, segment 20 (first numbers, deliberately not the genre's classic score table; real ones in `tuning.cfg`). |
+| **Armoured Coil** | Grove 2 | Its head has a plate that takes 2 hits; the plate cracks visibly. |
+| **Phase Coil** | Grove 3 | A light wave runs down it; ghost segments let shots through. |
+| **Root Coil** | Grove 4 | Passes **through** crystals instead of turning at them, turning them into blight as it goes. |
+| **Frenzied** (state) | any | A Coil that touches blight speeds up for a few seconds and glows hot. |
+
+**Rootline (new):** every pass a Coil makes along the bottom row sprouts a small crystal somewhere
+in the root zone, so a Coil left at the bottom slowly takes your room away.
+
+### The thicket (the obstacle field)
+A wave starts with a generated field of crystals. Crystals take several hits and dim as they are
+hit. **The thicket is alive:** a damaged crystal regrows one step if it is left alone for a while,
+and new types appear grove by grove:
+
+| Crystal | Behaviour |
+|---|---|
+| **Plain** | Blocks shots and Coils. Takes 3 hits. |
+| **Lumen** | Glows and lights the area. Worth points at the **harvest** (end of the wave). Moths feed on them. |
+| **Bloom** | Bursts when destroyed, damaging its neighbours and nearby segments. Chains of blooms can clear a lane. |
+| **Mirror** | Reflects the player's shot diagonally, for trick shots around the field. |
+| **Thorn** | Armoured (8 hits). Nothing regrows on its square. |
+| **Blighted** (state) | Spreads to a neighbour every few seconds. Shooting the first blighted crystal heals its neighbours for a bonus. |
+
+### Originality rules (see LEGAL.md section 3)
+- No mushrooms, insects or garden pests: the field is **crystal**, the enemies are **Coils** (light
+  chains) and **creatures** of light. No creature fills a classic enemy's role with a new name: each
+  has its own rule (eat light, plant seeds, spread blight, spin threads).
+- None of the original games' names, sounds, score table, layouts or sprite shapes.
+- **Keep clear of the rights holder's own neon remake** (the classic's official neon remake, 2021: neon wireframe bugs and
+  mushrooms, 16:9, power-ups dropped by the zone enemy). Our look is organic crystal and
+  bioluminescence rather than a neon outline of the classic, and our charge lance is a
+  hold-to-charge control of the ship, not a pickup.
+
+### Creatures (the rest of the roster)
+Each has its own behaviour, not a reskin of a classic one (see LEGAL.md, "originality").
+| Creature | Behaviour |
+|---|---|
+| **Lantern Moth** | Flies loops into the root zone towards the Pruner and eats the crystals it touches. Each lumen crystal it eats makes it brighter and worth more. |
+| **Sower** | Drifts diagonally and bounces off the edges, dropping **seeds** that sprout into crystals 2 s later. A seed shot before it sprouts scores. |
+| **Blight Wisp** | Weaves across the middle of the field on a sine path and infects the crystals it touches. |
+| **Weaver** | Lands between two crystals and spins a **light thread** between them. The thread blocks shots, and Coils turn at it. Shoot an anchor crystal to cut it. |
+| **Elite** (later) | A mini-boss version of a creature: bigger, several hits, always drops a capsule. |
+
+### Bosses ("grove guardians")
+One at the end of every grove (every 5th wave in Classic), with phases, a health bar, its own music
+and a generated sprite with vector fallback:
+1. **Lattice Wyrm** (Glasswood): a giant armoured Coil with weak points on alternate segments.
+   Splitting it makes smaller wyrms.
+2. **Bloom Matriarch** (Ember Hollow): a huge flower at the top. Petal shields open and close,
+   and it launches Coils and seed volleys.
+3. **Abyss Lantern** (Tidelight Reef): a deep-sea creature with a lure that hides in the dark and
+   pulls the field around.
+4. **Tanglewood** (Circuit Orchard): vines grow down lanes towards you. Cut their roots while its
+   core sinks lower.
+5. **Blight Heart** (Duskheart): a pulsing core that spreads blight in rings. Heal the field ring
+   by ring to open it up.
+
+### Scoring and rewards
+- **Severance (new):** splitting a Coil into many pieces quickly builds a multiplier; a
+  **clean cut** (taking a head) scores more than a body shot.
+- **Combo** that decays, as in Neon Bulwark.
+- **Harvest** at the end of a wave: lumen crystals still standing are collected for points,
+  shown with a sweep of light across the field.
+- **Bonus stage after every boss: "Harvest Run".** The field fills with lumen crystals and
+  harmless moths, and you have 30 s to shoot as many as you can. Nothing can hurt you.
+- **Power-up capsules** from creatures, Elites and bosses: weapons (rapid, spread, lance+) apply
+  on pickup, are timed and level up; **specials** go into 3 slots: **Prune Wave** (clears every
+  crystal in the root zone), **Seed Mine** (a Coil head that touches it loses its first segments),
+  **Stasis** (Coils freeze for 4 s), **Lumen Burst** (lights a dark grove and damages everything
+  near the Pruner), **Guardian** (an orbiting drone).
+- **Upgrades:** choose 1 of 3 after every boss, lasting the run (from Neon Bulwark's list, adapted).
+- **Extra lives** at score thresholds.
+
+### Modes and difficulty
+- **Classic:** five groves of four waves and a guardian (25 waves), hand-made in
+  `data/groves/classic.txt`.
+- **Endless:** generated groves, a new seed every game, with **modifiers** (DARK GROVE: you only
+  see near light; OVERGROWTH: regrowth twice as fast; SWARM: twice the Coils at half length;
+  BRITTLE: crystals take one hit; FRENZY: every Coil starts frenzied).
+- **Daily:** the Endless generator seeded by the date. Same run for everyone, best per difficulty.
+- **Difficulty:** Easy / Normal / Hard / Insane as one `DifficultyProfile` table (Coil speed and
+  length, creature rates, regrowth rate, lives, score multiplier).
+- Top-10 tables with initials per mode and difficulty. Cheated, slowed and demo games never count.
+
+### Achievements and stats
+Event-bus driven, as in Neon Bulwark: gameplay only emits events (`EVT_SEGMENT_SHOT`,
+`EVT_COIL_SPLIT`, `EVT_HEAD_KILLED`, `EVT_CRYSTAL_HARVESTED`, `EVT_WAVE_CLEARED`...).
+Definitions live in `data/achievements.txt`. Lifetime stats page.
+
+## 5. Systems
+Ported from Neon Bulwark: gamepad hot-plug and rumble, rebindable keys and buttons (two per action),
+settings (render **1080P / 4K**, see below; fullscreen, vsync, graphics SPRITES / VECTORS, bloom, CRT, volume),
+accessibility (reduce flashing, colour aid, game speed, auto-fire, HUD size, screen shake), pause
+on focus loss, attract-mode demo bot, `NEON_DISPLAY`, `NEON_BENCH`, `NEON_CAPTURE`.
+New: mouse sensitivity and the mouse-control option.
+
+**Two render modes, as in Neon Bulwark:** **1080P** (default: the game is drawn at 1920x1080 and
+scaled to the screen, lighter on big screens) and **4K** (drawn at the screen's own resolution, up
+to 3840x2160). The play area stays 1920x1080 logical either way, so gameplay is identical. Every
+sprite, atlas, backdrop and video loop exists in a **1080p and a 4K variant**, chosen by the
+render size and streamed per grove (Neon Bulwark's M12 pipeline: `tools/upscale.py`). Vector
+shapes, the font and the HUD are resolution-free.
+
+## 6. Architecture (planned)
+
+```
+src/
+  main.c
+  core/      app, config, math, rng (PCG32), events, paths, arena        (ported)
+  render/    shader, texture, renderer, postfx, neon, font                (ported)
+  audio/     audio (mixer), sfx (synth), music, wav, sound_events         (ported)
+  input/     input: keys, pads and now mouse -> actions                   (ported + mouse)
+  states/    title, launch, play, pause, settings, controls, access,
+             hiscores, name_entry, achievements, help, demo               (ported, re-skinned)
+  ui/        menu, toast                                                  (ported)
+  systems/   save, kvfile, scores, stats, achievements                    (ported)
+  game/
+    grid.c          the cell grid: what is in each cell, the root zone, lookups
+    coil.c          Coil pool: movement, turning, splitting, the path ring buffer
+    crystal.c       crystal types, damage, regrowth, blight spread
+    pruner.c        the player: movement, shot, lance, dash
+    creature_*.c    moth, sower, wisp, weaver (one file each)
+    guardian_*.c    the bosses
+    grove.c         a grove's rules (palette, crystal mix, music) as data
+    wave.c / wavegen.c   runs a WaveDef / builds one from a seed
+    world*.c        one play session, split by job from the start
+    tuning*.c, difficulty.c, pickup.c, upgrade.c, hud.c, particle.c, demo_bot.c
+data/  tuning.cfg  groves/classic.txt  achievements.txt
+tools/ bake_tuning.py check_sizes.py replay.c process_sprite.py upscale.py gen_music.py
+       make_loop.py video_to_atlas.py (new)
+```
+
+Rules (the same as Neon Bulwark, and the C lessons in them): no `malloc` in the game loop (fixed
+pools; Coil segments are a pool of indices, so a split is just a new head index, not a copy);
+arenas for per-grove memory; data-driven content; modules talk through events; fixed timestep;
+every file starts with a comment block; files at most 800 lines, functions at most 80.
+
+## 7. Milestones
+
+| # | Milestone | Outcome |
+|---|---|---|
+| 0 | **Project setup and engine port** | git and GitLab, CMake, warnings, sanitizers, `tidy`, `sizes`, `tuning.cfg` baker, the Neon Bulwark engine copied and renamed, a window that shows an empty neon grid with bloom, menus working. |
+| 1 | **Grid and Pruner** | The cell grid, a static field of plain crystals, the Pruner moving in the root zone, the shot, crystals taking damage. Vector shapes. |
+| 2 | **Coils** | Coil movement and turning, splitting into crystals, path-following segments, root-zone behaviour, Rootline. Tests for every movement rule. |
+| 3 | **Core loop** | Lives, score, wave clear, harvest, game over, restart, high score. Playable end to end. Replay fingerprint from here on. |
+| 4 | **Juice** | Hit-stop, shake, particles, split and harvest effects, first synth SFX, charge lance and slip dash. |
+| 5 | **Assets pass 1** | First generated sprites (Pruner, Coil, crystals), Glasswood backdrop, first music loop, sprites / vectors switch, the 1080p / 4K art variants and the 1080P / 4K render setting. |
+| 6 | **The living thicket** | Regrowth, lumen, bloom, mirror and thorn crystals, blight. |
+| 7 | **Creatures** | Lantern Moth, Sower, Blight Wisp, Weaver, Coil variants, ships and unlocks. |
+| 8 | **Guardians and rewards** | Five bosses, Harvest Run bonus stage, power-ups, specials, upgrades, Elites. |
+| 9 | **Groves and the video pipeline** | Five groves with palettes, backdrops and music; video loops tried for the title, grove intros and boss entrances (`video_to_atlas.py`), kept only where they earn their memory. |
+| 10 | **Modes** | Classic data file, Endless generator and modifiers, Daily, top-10 tables. |
+| 11 | **Achievements and stats** | Achievement data and screen, toasts, lifetime stats. |
+| 12 | **Adaptive audio** | Intensity layers, sample layer trial, boss and bonus music. |
+| 13 | **Accessibility, attract mode and 4K pass** | The ported options checked against the new game, mouse options, demo bot, a 4K pass over every sprite. |
+| 14 | **Code health review** | The deep bug hunt and review round Neon Bulwark did at M14. |
+| - | Shipping | AppImage / Flatpak / Steam Deck. Later. |
+
+## 8. Decisions made
+- Stack, engine reuse and working rules: as Neon Bulwark (2026-11-27). SDL_GPU on Vulkan rather than
+  raw Vulkan, so the ported renderer and post chain carry over unchanged.
+- Name: **Neon Thicket** (2026-11-27). The genre's original names are not used anywhere: code,
+  data, store text, file names (LEGAL.md).
+- Render: two modes, **1080P and 4K**, with art in both sizes (2026-11-27, as in Neon Bulwark).
+- Licences: code **MIT**, art and music **CC BY-NC 4.0**, as in Neon Bulwark (2026-11-27).
+- **No co-op** (2026-11-27, as in Neon Bulwark).
+- Remote: the self-hosted GitLab only (`aaron/neon-thicket`) until the game is ready; GitHub
+  later (2026-11-27).
+- Video generation is used at **asset time only**: frames are baked into atlases, no video decoder
+  ships (2026-11-27).
+- **One sprite atlas per grove from M5** (Neon Bulwark's TD-017: every texture change cost a draw
+  call). A full field is up to ~1,200 crystals plus segments, so batching matters from the start.
+- Guardrails from M0: size limits, `tuning.cfg`, `tidy`, replay fingerprint (lessons from Neon
+  Bulwark M14 to M16).
+
+## 9. Open questions
+1. **Field shape:** 40 x 30 cells centred with side panels (recommended), or full-width 53 x 30?
+   Root zone of 6 rows?
+2. **Lives and continues:** fixed lives as in Neon Bulwark, or continues in Classic?
+3. **Video model:** which ComfyUI video model (Wan 2.x, LTX-Video, HunyuanVideo...)? Pick after
+   the licence check in LEGAL.md.
+4. **Sample SFX:** is Stable Audio Open's community licence acceptable for this game (LEGAL.md)?
