@@ -52,6 +52,11 @@ bool pruner_vulnerable(const Pruner *p);
  * be inside it and every move would be refused. */
 bool pruner_touches_cell(const Pruner *p, int col, int row);
 
+/* The lowest grid row the Pruner can get BELOW (its shots only fly up). A
+ * crystal under this row could never be shot, so none may grow there. From
+ * the Pruner's size and how near the bottom edge it may go. */
+int  pruner_lowest_shootable_row(void);
+
 /* Moves it by the input, kept inside the root zone and out of crystals.
  * Returns true if it fired this tick (the World emits the event). */
 bool pruner_update(Pruner *p, const Input *in, const Grid *g, float dt);

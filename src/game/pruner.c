@@ -31,6 +31,13 @@ bool pruner_touches_cell(const Pruner *p, int col, int row)
            p->pos.y + half > y0 && p->pos.y - half < y0 + GRID_CELL;
 }
 
+int pruner_lowest_shootable_row(void)
+{
+    const float half = tune.pruner_size * 0.5f;
+    const float lowest_top = (float)GAME_HEIGHT - SDL_max(tune.pruner_edge_margin, half) - half;   /* its top edge, as low as it goes */
+    return (int)SDL_floorf(lowest_top / GRID_CELL) - 1;
+}
+
 /* DASH pressed: off it goes the way the stick or keys point (or, with
  * nothing pushed, the way it last moved sideways). */
 static void start_dash(Pruner *p, Vec2 move)

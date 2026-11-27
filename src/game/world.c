@@ -144,11 +144,12 @@ static void clear_spawn_area(World *w)
 }
 
 /* The field a game starts with: crystals scattered at random, thinner in
- * the root zone, none on the HUD rows, the Coils' entry row or the bottom row. */
+ * the root zone, none on the HUD rows, the Coils' entry row, or the rows too
+ * low for the Pruner to get under (pruner_lowest_shootable_row). */
 static void grow_field(World *w)
 {
     grid_clear(&w->grid);
-    for (int row = tune.coil_entry_row + 1; row < GRID_ROWS - 1; row++) {
+    for (int row = tune.coil_entry_row + 1; row <= pruner_lowest_shootable_row(); row++) {
         float density = grid_in_root_zone(row) ? tune.field_density_root : tune.field_density;
         for (int col = 0; col < GRID_COLS; col++) {
             if (rng_float01(&w->rng) >= density) continue;
@@ -195,6 +196,7 @@ void world_start(World *w, const GameSetup *setup)
 static void grow_crystal_at(World *w, int col, int row)
 {
     if (!grid_in_bounds(col, row) || w->grid.cells[row][col] != CELL_EMPTY) return;
+    if (row > pruner_lowest_shootable_row()) return;   /* too low to ever be shot (the author's playtest) */
     if (w->pruner.alive && pruner_touches_cell(&w->pruner, col, row)) return;
     grid_set_crystal(&w->grid, col, row);
 }
@@ -350,7 +352,7 @@ static void rootline_sprout(World *w)
     grid_cell_at(w->pruner.pos, &pc, &pr);
     for (int tries = 0; tries < 12; tries++) {
         int col = rng_range(&w->rng, 0, GRID_COLS);
-        int row = rng_range(&w->rng, root, GRID_ROWS - 1);   /* never the bottom row */
+        int row = rng_range(&w->rng, root, pruner_lowest_shootable_row() + 1);   /* never too low to shoot */
         if (w->grid.cells[row][col] != CELL_EMPTY) continue;
         if (SDL_abs(col - pc) <= 2 && SDL_abs(row - pr) <= 2) continue;
         if (coil_segment_at(&w->coils, grid_cell_center(col, row), GRID_CELL) >= 0) continue;

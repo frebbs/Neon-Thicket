@@ -95,7 +95,7 @@ it gets a hit point back, up to full, and a new hit starts the count again.
   counted every 15 s). Measured 2026-11-27 over 3 seeds: above the root zone the field holds roughly steady (seed 1:
   77 at the start, 61 to 85 through the game; seeds 2027 and 31337 alike), so the crystals shot segments leave about
   balance what the player clears; with planting switched off the same game drains from 77 to 27. The root zone
-  creeps up (4 to 16 over five minutes, from the Rootline). Re-run it after any rule that adds or removes crystals.
+  rises and falls between about 2 and 17 (it crept up before crystals too low to shoot were stopped, same day). Re-run it after any rule that adds or removes crystals.
 - **Drawing** interpolates each segment between `prev` cell and current cell by `progress` (plus the part of a tick
   since the last update), so cell-based rules look smooth.
 
@@ -104,7 +104,9 @@ Moves by `move_x` / `move_y` (diagonals normalised) at `tune.pruner_speed`, one 
 inside a crystal is undone on that axis only, so it slides along crystals. Kept inside the root zone. Its collision
 square (30) is smaller than a cell, so it fits one-cell gaps. No crystal may grow in any cell its square (plus
 `pruner_cell_margin`) overlaps (`pruner_touches_cell`, used for a shot segment's crystal); and if it ever is inside a
-crystal, any move is allowed so it can get out. Shots are a pool of 8; `tune.pruner_shots` (1) may
+crystal, any move is allowed so it can get out. **No crystal grows below `pruner_lowest_shootable_row()`** (the
+lowest row the Pruner can get under; 24 with today's numbers): not in the starting field, not from a shot segment,
+not from the Rootline. Shots only fly up, so a crystal lower than that could never be destroyed. Shots are a pool of 8; `tune.pruner_shots` (1) may
 fly at once, and FIRE held sends the next as soon as one is allowed. **Slip dash** (DASH, a fresh press, when
 `dash_cooldown` has run out): `dash_duration` seconds at `dash_speed` the way the stick or keys point (or the way it
 last moved sideways), untouchable while it lasts (`pruner_vulnerable`); `dashed` tells the World a dash began.

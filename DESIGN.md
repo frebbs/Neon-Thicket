@@ -169,6 +169,27 @@ One at the end of every grove (every 5th wave in Classic), with phases, a health
 and a generated sprite with vector fallback:
 1. **Lattice Wyrm** (Glasswood): a giant armoured Coil with weak points on alternate segments.
    Splitting it makes smaller wyrms.
+   **DRAFT for the author (2026-11-27), not approved, nothing built:**
+   - **When:** after Glasswood's four waves (wave 5). The vertical slice is waves 1-4, the Wyrm, the Harvest Run,
+     then (until grove 2 exists) Glasswood again, harder.
+   - **Body:** one long Coil of 24 segments that moves by the normal Coil rules (enters at the top, turns at crystals
+     and edges, turns early, the Rootline), slower than a Coil (`speed` 0.7, from NT-01's per-Coil clock). Touching
+     it costs a life, as any Coil.
+   - **Armour:** the head is armoured (6 hits). Segments alternate **plate** and **core**: a shot on a plate glances
+     off (a chip spark and sound, no damage, the shot is spent); a **core** breaks with one shot and cuts the Wyrm
+     there, exactly like cutting a Coil. Each piece behind a cut grows an armoured head (3 hits) and goes on as a
+     smaller Wyrm. A piece with no cores left crumbles into crystals. **The lance pierces plates**: that is its moment.
+   - **Phases** (by cores left): above 60% it walks; 60-30% it **moults**, shedding plates as crystals around it
+     (the thicket thickens) and speeding up to 1.0; under 30% it is **frenzied** (1.3) and its heads make for the
+     root zone.
+   - **Win:** every core broken. A health bar at the top counts the cores. Then the Harvest Run (30 s, nothing can hurt
+     you), its own music, and the next round of waves.
+   - **What it needs in code:** a per-segment kind (plate / core) and head hit points: the fields REVIEW NT-02 asked
+     for, arriving now with the rule that uses them; a boss phase in `World`; a health bar in the HUD; three sprites
+     (armoured head, plate, core) with vector shapes; a boss music loop.
+   - **Questions for the author:** 24 segments too many or too few? Plates glance off (shot spent) or let the shot
+     through? Should the Harvest Run be in the slice, or come after the Wyrm plays well? Concept candidates:
+     `review/m4-art/wyrm_*`.
 2. **Bloom Matriarch** (Ember Hollow): a huge flower at the top. Petal shields open and close,
    and it launches Coils and seed volleys.
 3. **Abyss Lantern** (Tidelight Reef): a deep-sea creature with a lure that hides in the dark and

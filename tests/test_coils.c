@@ -5,6 +5,7 @@
 
 #include "test_common.h"
 #include "game/coil.h"
+#include "game/demo_bot.h"
 #include "game/tuning.h"
 
 static CoilField f;
@@ -448,6 +449,40 @@ static void test_close_kill_never_traps(void)
     CHECK(w.pruner.pos.x > x0 + 10.0f);
 }
 
+/* The bug the author saw: crystals in the bottom rows, which the Pruner can't
+ * get under, could never be destroyed. None may grow there: not in the
+ * starting field, not from shot segments, not from the Rootline. */
+static bool nothing_too_low(const World *wp)
+{
+    for (int row = pruner_lowest_shootable_row() + 1; row < GRID_ROWS; row++) {
+        for (int col = 0; col < GRID_COLS; col++) {
+            if (wp->grid.cells[row][col] != CELL_EMPTY) return false;
+        }
+    }
+    return true;
+}
+
+static void test_nothing_grows_too_low(void)
+{
+    CHECK(pruner_lowest_shootable_row() < GRID_ROWS - 1);
+    /* A Pruner as low as it goes has its top edge below that row: it can shoot it. */
+    for (Uint64 seed = 1; seed <= 20; seed++) {
+        start_game(&w, seed, DIFFICULTY_NORMAL);
+        CHECK(nothing_too_low(&w));
+    }
+    /* Five minutes of the bot (which hugs the bottom, so Coils bounce and are
+     * shot down there all the time), with infinite lives. */
+    world_cheat_set_infinite_lives(&w, true);
+    SDL_memset(&in, 0, sizeof in);
+    bool ok = true;
+    for (int t = 0; t < 5 * 60 * GAME_TICK_RATE; t++) {
+        demo_bot_input(&w, &in, (Uint64)t);
+        world_update(&w, &in, GAME_TICK_DT);
+        if (t % 30 == 0) ok = ok && nothing_too_low(&w);
+    }
+    CHECK(ok && w.wave > 2);
+}
+
 /* A Coil head beside a lumen dims it, and a dimmed lumen pays nothing. */
 static void test_lumen_dims(void)
 {
@@ -567,6 +602,7 @@ int main(void)
     test_wave_clear_and_next();
     test_bloom_chain();
     test_close_kill_never_traps();
+    test_nothing_grows_too_low();
     test_lumen_dims();
     test_lance();
     test_dash();
