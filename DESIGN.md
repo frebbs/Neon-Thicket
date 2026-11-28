@@ -266,6 +266,15 @@ Back to front: the backdrop in flux, the trees at the edges (a near pair and a s
 from the top at the edges; each shifts against the Pruner (parallax). A new grove fades in over the last one. The
 game now moves through the five groves (each `wyrm_every` waves, then round again), each with its own palette set
 and light colours and its name on its first wave's card. Steps 3 (life out there) and 4 (video loops) are next.
+**Steps 3 and 4 BUILT (2026-11-28, on `feature/m6-m11-big-pass`,; the author has reviewed it).**
+Step 4: the 16 atlases in `assets/video/` are wired (ARCHITECTURE.md "Video loops and life in the forest"): the title loop
+under the menu lights (title, launch, achievements, tables); each grove's loop laid over its backdrop at 40 %; a grove's
+intro clip over its first wave's card; a guardian's entrance over its card. Decided alone: the loops are softer than the
+painting (384x216 frames), so they are a layer over it and not a replacement; the clips are streamed and fade in when
+they arrive; nothing is drawn with BACKGROUND off. Step 3: a sky-ray crossing (`sky_ray.png`) about every 80 s, falling glass
+leaves (`glass_leaf.png`), three swinging light shafts, and a glow on each Coil's head; the reactions are a ripple at a
+guardian's arrival and at the Harvest Run's start, a sweep of light when a wave is cleared (gold if lumens were harvested).
+Left out: pollen bursts; "Coils leaving trails" is only the head's glow. Numbers: tuning section "Living groves, steps 3 and 4".
 
 ### Bosses ("grove guardians")
 One at the end of every grove (every 5th wave in Classic), with phases, a health bar, its own music
@@ -535,9 +544,9 @@ every file starts with a comment block; files at most 800 lines, functions at mo
 | 6 ✅ (built) | **The living thicket** regrowth, lumen and bloom crystals (2026-11-27), blight (with the Wisp), mirror and thorn crystals and a crystal mix per grove (2026-11-28, built) | Regrowth, lumen, bloom, mirror and thorn crystals, blight. |
 | 7 ✅ (built) | **Creatures** the Lantern Moth (2026-11-27), the Sower, the Blight Wisp with blight and frenzy, the Weaver with threads, the Armoured, Phase and Root Coils, and the three craft with their unlocks (2026-11-28, the last two built) | Lantern Moth, Sower, Blight Wisp, Weaver, Coil variants, ships and unlocks. |
 | 8 ✅ (built) | **Guardians and rewards** the Lattice Wyrm and the Harvest Run (Glasswood slice); power-up capsules, the three weapons, the five specials, upgrades and Elites; the Bloom Matriarch, the Abyss Lantern, Tanglewood and the Blight Heart (all 2026-11-28, built) | Five bosses, Harvest Run bonus stage, power-ups, specials, upgrades, Elites. |
-| 9 (part) | **Groves and the video pipeline** the five groves with palettes, backdrops and depth layers are in (2026-11-28), and a music loop per grove and a track per guardian, loaded on demand (2026-11-28, wired); the video loops are not | Five groves with palettes, backdrops and music; video loops tried for the title, grove intros and boss entrances (`video_to_atlas.py`), kept only where they earn their memory. |
+| 9 (part) | **Groves and the video pipeline** the five groves with palettes, backdrops and depth layers are in (2026-11-28), and a music loop per grove and a track per guardian, loaded on demand (2026-11-28, wired); the video loops are wired too (2026-11-28, built: step 4 of the living groves) | Five groves with palettes, backdrops and music; video loops tried for the title, grove intros and boss entrances (`video_to_atlas.py`), kept only where they earn their memory. |
 | 10 ✅ (built) | **Modes** the Classic wave file with loops and a victory card, the Endless generator with the five grove modifiers, the Daily (UTC), the craft on the top-10 tables (2026-11-28, built) | Classic data file, Endless generator and modifiers, Daily, top-10 tables. |
-| 11 | **Achievements and stats** | Achievement data and screen, toasts, lifetime stats. |
+| 11 ✅ (built) | **Achievements and stats** 47 achievements (36 new: each guardian, Classic's finish and second loop, Endless / Daily waves, modifiers, capsules, specials, Elites, upgrades, creatures, mirrors) and 13 new lifetime stats (32 in all, two columns of 16 on the STATS page), 2026-11-28 | Achievement data and screen, toasts, lifetime stats. |
 | 12 | **Adaptive audio** | Intensity layers, sample layer trial, boss and bonus music. |
 | 13 | **Accessibility, attract mode and 4K pass** | The ported options checked against the new game, mouse options, demo bot, a 4K pass over every sprite. |
 | 14 | **Code health review** | The deep bug hunt and review round Neon Bulwark did at M14. |

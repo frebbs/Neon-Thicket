@@ -199,3 +199,9 @@ void renderer_flow_sprite(Renderer *r, const Texture *tex, Vec2 center, float w,
 
 void renderer_sprite(Renderer *r, const Texture *tex, Vec2 center, float w, float h,
                      float angle, Color tint);
+
+/* Living groves step 4: draws only the part of 'tex' from (u0, v0) to
+ * (u1, v1) (each 0..1, the texture's own coordinates), stretched over a
+ * 'w' x 'h' rectangle. This is how one cell of a video atlas is shown. */
+void renderer_sprite_region(Renderer *r, const Texture *tex, Vec2 center, float w, float h,
+                            float u0, float v0, float u1, float v1, Color tint);

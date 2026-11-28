@@ -21,6 +21,7 @@
 #include <SDL3/SDL.h>
 #include "render/texture.h"
 #include "game/grove.h"
+#include "game/video.h"
 
 typedef enum ArtId {
     ART_PRUNER,          /* the player's craft, pointing up */
@@ -58,6 +59,8 @@ typedef enum ArtId {
     ART_TANGLEWOOD_CORE, /* Tanglewood's core */
     ART_TANGLEWOOD_VINE, /* ...one cell of a vine */
     ART_BLIGHT_HEART,    /* the Blight Heart */
+    ART_SKY_RAY,         /* living groves step 3: a great creature crossing far back */
+    ART_GLASS_LEAF,      /* ...and a falling glass leaf */
     /* Achievement icons (M11 art round), one per AchIcon, IN AchIcon ORDER:
      * the achievements screen finds one as ART_ICON_KILL + icon. No files
      * yet, so they stay empty and the screen draws no icon. */
@@ -71,6 +74,10 @@ typedef enum ArtId {
      * art_grove() finds one. */
     ART_GROVE_FIRST,
     ART_GROVE_LAST = ART_GROVE_FIRST + GROVE_COUNT * GROVE_LAYER_COUNT - 1,
+    /* Living groves step 4: the video atlases (game/video.h), streamed the
+     * same way: art_video() finds one. */
+    ART_VIDEO_FIRST,
+    ART_VIDEO_LAST = ART_VIDEO_FIRST + VIDEO_COUNT - 1,
     ART_COUNT
 } ArtId;
 
@@ -110,6 +117,7 @@ typedef struct Art {
     bool      loaded_hires[ART_COUNT];   /* which folder each streamed image came from */
     Uint64    loaded_at[ART_COUNT];      /* when each streamed image arrived (SDL_GetTicksNS): it fades in */
     bool      failed[ART_COUNT];         /* streamed files that couldn't be decoded: not asked for again */
+    VideoInfo video[VIDEO_COUNT];        /* each clip's grid (read from its .txt at start-up; zero if missing) */
     ArtStream stream;
 } Art;
 
@@ -129,11 +137,14 @@ void art_stream(Art *art, SDL_GPUDevice *gpu, const ArtId *want, int count, bool
  * everything that isn't streamed). */
 float art_fade_in(const Art *art, ArtId id);
 
-/* True for the streamed ids (the grove layers). */
+/* True for the streamed ids (the grove layers and the video atlases). */
 bool art_is_streamed(ArtId id);
 
 /* The id of grove 'grove's layer 'layer'. */
 ArtId art_grove(int grove, GroveLayer layer);
+
+/* The id of video clip 'video' (a VIDEO_ number, game/video.h). */
+ArtId art_video(int video);
 
 /* Releases all textures. Safe on a partly loaded or zeroed Art. */
 void art_release(Art *art, SDL_GPUDevice *gpu);

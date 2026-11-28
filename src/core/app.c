@@ -378,8 +378,14 @@ static void app_render(App *app, float alpha)
 {
     /* The grove images needed now: 4K when the scene is drawn bigger than
      * 1080p (RENDER = NATIVE on a big screen), from the last frame's size. */
-    ArtId want[3 * GROVE_LAYER_COUNT];
+    ArtId want[3 * GROVE_LAYER_COUNT + 8];   /* up to three groves' images and a few video clips */
     int wanted = world_art_wanted(&app->world, want, (int)SDL_arraysize(want));
+    /* The title loop is wanted on the screens that show it (and only there:
+     * an atlas is 16 MB on the GPU). */
+    const StateId top = state_top(&app->states);
+    if ((top == STATE_TITLE || top == STATE_LAUNCH || top == STATE_ACHIEVEMENTS || top == STATE_HISCORES) && wanted < (int)SDL_arraysize(want)) {
+        want[wanted++] = art_video(VIDEO_TITLE);
+    }
     art_stream(&app->art, app->gpu, want, wanted, app->renderer.scene_width > (Uint32)GAME_WIDTH);
     /* The music tracks needed now or soon, the same way (most urgent first). */
     MusicId tracks[5];

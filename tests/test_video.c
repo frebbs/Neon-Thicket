@@ -1,0 +1,140 @@
+/* =============================================================================
+ * tests/test_video.c: the video loops (living groves step 4, game/video.c):
+ * the grid file's parser, which frame a clock picks, that all 16 shipped
+ * atlases are what their grid files say, and which clips the World asks to
+ * have streamed in (and that it never asks for more than fits)
+ * ============================================================================= */
+
+#include "test_common.h"
+#include <SDL3/SDL.h>
+#include "core/paths.h"
+#include "game/art.h"
+#include "game/video.h"
+#include "game/world_internal.h"
+
+static void test_parse(void)
+{
+    VideoInfo v;
+    CHECK(video_info_parse(&v, "6 8 48 12 384 216\n"));
+    CHECK(v.cols == 6 && v.rows == 8 && v.frames == 48 && v.fps == 12 && v.frame_w == 384 && v.frame_h == 216);
+    CHECK(video_info_parse(&v, "5 5 25 12 480 270"));       /* a partly filled grid is fine */
+    CHECK(!video_info_parse(&v, "5 5 26 12 480 270"));      /* more frames than cells */
+    CHECK(v.frames == 0);                                    /* and it leaves nothing half-set */
+    CHECK(!video_info_parse(&v, "6 8 48 12 384"));          /* five numbers */
+    CHECK(!video_info_parse(&v, "6 8 0 12 384 216"));       /* zero frames */
+    CHECK(!video_info_parse(&v, "a b c d e f"));
+    CHECK(!video_info_parse(&v, ""));
+}
+
+static void test_frames(void)
+{
+    const VideoInfo v = { 6, 8, 48, 12, 384, 216 };
+    float b;
+    CHECK(video_frame_at(&v, 0.0f, true, &b) == 0 && b == 0.0f);
+    CHECK(video_frame_at(&v, 0.5f, true, &b) == 6);
+    CHECK(video_frame_at(&v, 0.5f + 1.0f / 24.0f, true, &b) == 6 && b > 0.45f && b < 0.55f);   /* half way to the next */
+    CHECK(video_frame_at(&v, 4.0f, true, &b) == 0);          /* a loop wraps: 48 frames = 4 s */
+    CHECK(video_frame_at(&v, 4.5f, true, &b) == 6);
+    CHECK(video_frame_at(&v, -3.0f, true, &b) == 0);         /* before the start: the first frame */
+    CHECK(video_frame_at(&v, 99.0f, false, &b) == 47 && b == 0.0f);   /* once: held on the last */
+    CHECK(video_frame_at(&v, 1.0f, false, &b) == 12);
+    for (int k = 0; k < 270; k++) {                          /* never out of range, either way */
+        const float t = (float)k * 0.037f;
+        int a = video_frame_at(&v, t, true, &b), c = video_frame_at(&v, t, false, &b);
+        CHECK(a >= 0 && a < 48 && c >= 0 && c < 48 && b >= 0.0f && b < 1.0f);
+    }
+    CHECK(video_length(&v) == 4.0f);
+}
+
+/* The width and height stored in a PNG's header (bytes 16..23, big-endian). */
+static bool png_size(const char *path, int *w, int *h)
+{
+    size_t n = 0;
+    Uint8 *d = SDL_LoadFile(path, &n);   /* OWNED: freed below */
+    if (d == NULL) return false;
+    bool ok = n > 24 && d[1] == 'P' && d[2] == 'N' && d[3] == 'G';
+    if (ok) {
+        *w = (d[16] << 24) | (d[17] << 16) | (d[18] << 8) | d[19];
+        *h = (d[20] << 24) | (d[21] << 16) | (d[22] << 8) | d[23];
+    }
+    SDL_free(d);
+    return ok;
+}
+
+/* Every shipped clip has a grid file that parses, and its picture is exactly
+ * the grid it describes: a mismatch would show as a shifted, torn picture. */
+static void test_shipped_atlases(void)
+{
+    for (int id = 0; id < VIDEO_COUNT; id++) {
+        const char *name = video_name(id);
+        CHECK(name != NULL);
+        if (name == NULL) continue;
+        for (int other = 0; other < id; other++) CHECK(SDL_strcmp(name, video_name(other)) != 0);   /* all different */
+        char rel[96], txt[1024], png[1024];
+        SDL_snprintf(rel, sizeof rel, "assets/video/%s.txt", name);
+        CHECK(asset_path(txt, sizeof txt, rel));
+        SDL_snprintf(rel, sizeof rel, "assets/video/%s.png", name);
+        CHECK(asset_path(png, sizeof png, rel));
+        char *text = SDL_LoadFile(txt, NULL);
+        CHECK(text != NULL);
+        if (text == NULL) continue;
+        VideoInfo v;
+        CHECK(video_info_parse(&v, text));
+        SDL_free(text);
+        int w = 0, h = 0;
+        CHECK(png_size(png, &w, &h));
+        CHECK(w == v.cols * v.frame_w && h == v.rows * v.frame_h);
+        CHECK(w <= 4096 && h <= 4096);                       /* the size every GPU loads */
+        CHECK(v.fps == 12 && v.frames > 1);
+    }
+    CHECK(video_name(-1) == NULL && video_name(VIDEO_COUNT) == NULL);
+}
+
+/* What the World asks the streamer for: its clips come after the images,
+ * there are no repeats, and the list fits the App's array in every phase. */
+static void test_wanted(void)
+{
+    static World w;
+    start_game(&w, 31, DIFFICULTY_NORMAL);
+    ArtId want[3 * GROVE_LAYER_COUNT + 8];
+    const int max = (int)SDL_arraysize(want);
+    int n = world_art_wanted(&w, want, max);
+    bool backdrop = false, intro = false, boss = false;
+    for (int i = 0; i < n; i++) {
+        backdrop |= want[i] == art_video(VIDEO_BACKDROP(0));
+        intro    |= want[i] == art_video(VIDEO_INTRO(0));
+        boss     |= want[i] == art_video(VIDEO_BOSS(0));
+    }
+    CHECK(backdrop && intro && !boss);                       /* wave 1: Glasswood's loop and intro, no guardian yet */
+    for (int wave = 1; wave <= 12; wave++) {                 /* every phase of the first two groves */
+        w.wave = wave;
+        for (int guardian = 0; guardian < 2; guardian++) {
+            w.guardian = guardian == 1;
+            w.grove = grove_for_wave(wave);
+            for (int phase = PHASE_WAVE_INTRO; phase <= PHASE_UPGRADE; phase++) {
+                w.phase = (WorldPhase)phase;
+                n = world_art_wanted(&w, want, max);
+                CHECK(n > 0 && n <= max);
+                for (int i = 0; i < n; i++) {
+                    CHECK(want[i] >= ART_GROVE_FIRST && want[i] <= ART_VIDEO_LAST);
+                    for (int j = 0; j < i; j++) CHECK(want[i] != want[j]);
+                }
+            }
+        }
+    }
+    w.wave = 5; w.grove = 0; w.guardian = true; w.phase = PHASE_WAVE_INTRO;
+    n = world_art_wanted(&w, want, max);
+    boss = false;
+    for (int i = 0; i < n; i++) boss |= want[i] == art_video(VIDEO_BOSS(0));
+    CHECK(boss);                                             /* the Wyrm's entrance */
+    CHECK(world_art_wanted(&w, want, 3) == 3);               /* a short array is never overrun */
+}
+
+int main(void)
+{
+    test_parse();
+    test_frames();
+    test_shipped_atlases();
+    test_wanted();
+    return test_finish();
+}

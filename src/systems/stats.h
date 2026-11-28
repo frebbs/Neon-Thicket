@@ -39,6 +39,20 @@ typedef enum StatId {
     STAT_BLOOMS,           /* bloom crystals burst */
     STAT_HARVESTED,        /* lumen crystals harvested */
     STAT_BEST_HARVEST,     /* the most harvested after one wave */
+    /* M11: the events the big pass added. */
+    STAT_GUARDIANS,        /* guardians beaten (any of the five) */
+    STAT_CAPSULES,         /* capsules taken */
+    STAT_SPECIALS,         /* specials fired */
+    STAT_ELITES,           /* Elites destroyed */
+    STAT_UPGRADES,         /* upgrades chosen */
+    STAT_CREATURES,        /* moths, Sowers, Wisps and Weavers shot */
+    STAT_BLIGHT,           /* crystals cleansed of blight */
+    STAT_THREADS,          /* Weaver threads cut */
+    STAT_REFLECTIONS,      /* shots turned by a mirror crystal */
+    STAT_VINES,            /* Tanglewood vines cut at the root */
+    STAT_HEARTS_HEALED,    /* rings healed round the Blight Heart */
+    STAT_MINES,            /* Coil heads that tripped a Seed Mine */
+    STAT_QUIET,            /* times Classic's list was finished ("THE THICKET IS QUIET") */
     STAT_COUNT
 } StatId;
 

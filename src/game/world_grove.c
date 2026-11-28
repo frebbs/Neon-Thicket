@@ -25,6 +25,7 @@
 #include <SDL3/SDL.h>
 #include "core/config.h"
 #include "game/tuning.h"
+#include "game/video.h"
 #include "render/neon.h"   /* color_with_alpha */
 
 static const Color WHITE = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -42,15 +43,38 @@ static bool grove_changing(const World *w)
     return w->grove != w->grove_from && w->phase == PHASE_WAVE_INTRO;
 }
 
+static int waves_per_grove(void)
+{
+    return SDL_max(tune.wyrm_every, 1);   /* (the same as world_waves.c's) */
+}
+
+/* Adds video clip 'video' to 'want' (if there is room). */
+static int want_video(ArtId *want, int n, int max, int video)
+{
+    if (n < max) want[n++] = art_video(video);
+    return n;
+}
+
 int world_art_wanted(const World *w, ArtId *want, int max)
 {
     int n = want_grove(want, 0, max, w->grove);
     if (grove_changing(w)) n = want_grove(want, n, max, w->grove_from);
     /* Before a grove ends (its guardian, then the Harvest Run): the next
      * grove's images, so they're there when it begins. */
-    if (w->guardian || w->phase == PHASE_HARVEST_RUN) n = want_grove(want, n, max, (w->grove + 1) % GROVE_COUNT);
+    const bool ending = w->guardian || w->phase == PHASE_HARVEST_RUN;
+    if (ending) n = want_grove(want, n, max, (w->grove + 1) % GROVE_COUNT);
+    /* The video clips come after every image (they are the least urgent):
+     * this grove's loop (and the last one's while they crossfade), the
+     * intro clip of a grove that is about to begin or has just begun, and
+     * the guardian's entrance from the wave before it until it is beaten. */
+    n = want_video(want, n, max, VIDEO_BACKDROP(w->grove));
+    if (grove_changing(w)) n = want_video(want, n, max, VIDEO_BACKDROP(w->grove_from));
+    if (ending) n = want_video(want, n, max, VIDEO_INTRO((w->grove + 1) % GROVE_COUNT));
+    else if (world_grove_first_wave(w) && w->phase <= PHASE_PLAYING) n = want_video(want, n, max, VIDEO_INTRO(w->grove));
+    if (w->guardian || (w->wave % waves_per_grove()) == waves_per_grove() - 1) n = want_video(want, n, max, VIDEO_BOSS(w->grove));
     return n;
 }
+
 
 /* -1 (the Pruner at the left edge) .. +1 (the right edge), between ticks. */
 static float pruner_lean(const World *w, float alpha)
@@ -69,9 +93,17 @@ static void draw_far(Renderer *r, const Art *art, int grove, float t, float shif
     float scale = tune.grove_oversize + 0.01f * SDL_sinf(t * 0.0089f);
     Color tint  = color_scale(WHITE, tune.background_brightness);
     tint.a = fade;   /* the colour is premultiplied by alpha in the shader: this fades it */
-    renderer_flow_sprite(r, bg, vec2((float)GAME_WIDTH * 0.5f + sway.x, (float)GAME_HEIGHT * 0.5f + sway.y),
-                         (float)GAME_WIDTH * scale, (float)GAME_HEIGHT * scale, tint,
+    const Vec2 centre = vec2((float)GAME_WIDTH * 0.5f + sway.x, (float)GAME_HEIGHT * 0.5f + sway.y);
+    renderer_flow_sprite(r, bg, centre, (float)GAME_WIDTH * scale, (float)GAME_HEIGHT * scale, tint,
                          t * tune.grove_flow_clock, tune.grove_flow_drift, tune.grove_flow_breathe);
+    /* Living groves step 4: the grove's video loop over the painting, in
+     * the same place and size so the two stay in register. It is softer
+     * than the painting, so it is laid over at a fraction (video_loop_alpha). */
+    if (tune.video_loop_alpha > 0.0f) {
+        Color loop = color_scale(WHITE, tune.background_brightness * tune.video_loop_brightness);
+        loop.a = fade * tune.video_loop_alpha;
+        video_draw(r, art, VIDEO_BACKDROP(grove), t, true, centre, (float)GAME_WIDTH * scale, (float)GAME_HEIGHT * scale, loop);
+    }
 }
 
 /* One giant tree standing on the bottom edge at x, 'scale' of the full
@@ -125,14 +157,49 @@ static void draw_near(Renderer *r, const Art *art, int grove, float t, float shi
     }
 }
 
-/* 'far_fade' and 'fade': the old grove's backdrop stays fully drawn under
- * the new one fading in (a crossfade of opaque images), while its trees and
- * tendrils fade out. */
-static void draw_layers(Renderer *r, const Art *art, int grove, float t, float lean, float far_fade, float fade)
+/* How far into the wave's opening a once-only clip is: during the intro,
+ * its phase time; during play, the intro's length plus the wave's time (so
+ * the clip carries on into the wave and fades out there). Large when the
+ * wave is further on. */
+static float clip_time(const World *w)
+{
+    if (w->phase == PHASE_WAVE_INTRO) return w->phase_time;
+    if (w->phase == PHASE_PLAYING) return tune.wave_intro_time + w->wave_time;
+    return 1.0e9f;
+}
+
+/* A clip that plays once, fading in and out at its ends, over the whole
+ * screen (a grove's intro, a guardian's entrance). */
+static void draw_once(const World *w, Renderer *r, const Art *art, int video, float strength)
+{
+    if (!video_loaded(art, video) || strength <= 0.0f) return;
+    const float len = video_length(&art->video[video]), s = clip_time(w);
+    if (s >= len) return;
+    const float f = SDL_max(tune.video_once_fade, 0.05f);
+    const float env = SDL_min(SDL_min(s / f, (len - s) / f), 1.0f);
+    video_draw(r, art, video, s, false, vec2((float)GAME_WIDTH * 0.5f, (float)GAME_HEIGHT * 0.5f), (float)GAME_WIDTH, (float)GAME_HEIGHT,
+               color_with_alpha(color_scale((Color){ 1.0f, 1.0f, 1.0f, 1.0f }, tune.video_once_brightness), strength * env));
+}
+
+/* The clips that mark a moment: a grove's first wave, a guardian's arrival. */
+static void draw_moments(const World *w, Renderer *r, const Art *art)
+{
+    if (w->guardian) {
+        draw_once(w, r, art, VIDEO_BOSS(w->grove), tune.video_boss_alpha);
+    } else if (world_grove_first_wave(w)) {
+        draw_once(w, r, art, VIDEO_INTRO(w->grove), tune.video_intro_alpha);
+    }
+}
+
+/* One grove's whole picture, back to front, with the life of the forest
+ * between the layers (living groves step 3). */
+static void draw_grove_all(const World *w, Renderer *r, const Art *art, int grove, float t, float lean, float far_fade, float fade, bool life)
 {
     draw_far(r, art, grove, t, -lean * tune.grove_parallax_far, far_fade);
+    if (life) world_draw_life_far(w, r, art, t, -lean * tune.grove_parallax_far);
     draw_mid(r, art, grove, t, -lean * tune.grove_parallax_mid, fade);
     draw_near(r, art, grove, t, -lean * tune.grove_parallax_near, fade);
+    if (life) world_draw_life_near(w, r, art, t, -lean * tune.grove_parallax_near);
 }
 
 void world_draw_grove(const World *w, Renderer *r, const Art *art, Uint64 ui_tick, float alpha)
@@ -142,9 +209,11 @@ void world_draw_grove(const World *w, Renderer *r, const Art *art, Uint64 ui_tic
     const float lean = pruner_lean(w, alpha);
     if (grove_changing(w)) {
         float k = SDL_min(1.0f, w->phase_time / tune.grove_fade_time);
-        draw_layers(r, art, w->grove_from, t, lean, 1.0f, 1.0f - k);
-        draw_layers(r, art, w->grove, t, lean, k, k);
+        draw_grove_all(w, r, art, w->grove_from, t, lean, 1.0f, 1.0f - k, false);
+        draw_grove_all(w, r, art, w->grove, t, lean, k, k, true);
+        draw_moments(w, r, art);
         return;
     }
-    draw_layers(r, art, w->grove, t, lean, 1.0f, 1.0f);
+    draw_grove_all(w, r, art, w->grove, t, lean, 1.0f, 1.0f, true);
+    draw_moments(w, r, art);
 }

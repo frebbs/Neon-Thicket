@@ -18,6 +18,7 @@
 #include "core/config.h"
 #include "game/grid.h"
 #include "game/tuning.h"
+#include "game/video.h"
 #include "render/neon.h"   /* color_with_alpha */
 
 /* How many of each: array sizes, so structural (not tuning values). */
@@ -147,6 +148,16 @@ static void draw_root_sparks(Renderer *r, const Texture *dot, float t, float str
         float size = tune.backdrop_mote_size * (0.4f + 0.5f * hash01(i, 5));
         renderer_sprite(r, dot, vec2(x, y), size, size, 0.0f, color_with_alpha(ROOT_COLOR, tune.root_rise_alpha * fade * strength));
     }
+}
+
+void backdrop_draw_title(Renderer *r, const Art *art, Uint64 tick, float alpha)
+{
+    if (tune.video_title_alpha <= 0.0f) return;
+    const float t = ((float)tick + alpha) * GAME_TICK_DT;
+    Color tint = color_scale((Color){ 1.0f, 1.0f, 1.0f, 1.0f }, tune.video_title_brightness);
+    tint.a = tune.video_title_alpha;
+    video_draw(r, art, VIDEO_TITLE, t, true, vec2((float)GAME_WIDTH * 0.5f, (float)GAME_HEIGHT * 0.5f),
+               (float)GAME_WIDTH, (float)GAME_HEIGHT, tint);
 }
 
 void backdrop_draw(Renderer *r, const Art *art, Uint64 tick, float alpha, float strength, const Color *lights)

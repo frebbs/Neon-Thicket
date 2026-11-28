@@ -256,7 +256,7 @@ static void test_real_data_file(void)
     }
     Achievements a;
     CHECK(achievements_load_defs(&a, path));
-    CHECK(a.count == 11);   /* the first set (M1-M3); the full set is designed in M11 */
+    CHECK(a.count == 47);   /* 11 from the core loop (M1-M3) and 36 from the big pass (M11) */
     for (int i = 0; i < a.count; i++) {
         CHECK(a.defs[i].desc[0] != '\0');
         CHECK(a.defs[i].icon >= 0 && a.defs[i].icon < ACH_ICON_COUNT);
@@ -376,6 +376,86 @@ static void test_stats(void)
     CHECK(g.value[STAT_GAMES] == 1);
 }
 
+/* M11: the events of the big pass reach the stats, and a cheated run is ignored. */
+static void test_new_stats(void)
+{
+    static const struct { EventType type; int value; StatId stat; long long want; } ROWS[] = {
+        { EVT_GUARDIAN_DEFEATED, 2, STAT_GUARDIANS, 1 },  { EVT_CAPSULE_TAKEN, 0, STAT_CAPSULES, 1 },
+        { EVT_SPECIAL_USED, 3, STAT_SPECIALS, 1 },        { EVT_ELITE_KILLED, 1, STAT_ELITES, 1 },
+        { EVT_UPGRADE_CHOSEN, 4, STAT_UPGRADES, 1 },      { EVT_MOTH_SHOT, 100, STAT_CREATURES, 1 },
+        { EVT_SOWER_SHOT, 0, STAT_CREATURES, 2 },         { EVT_WISP_SHOT, 0, STAT_CREATURES, 3 },
+        { EVT_WEAVER_SHOT, 0, STAT_CREATURES, 4 },        { EVT_BLIGHT_CLEANSED, 7, STAT_BLIGHT, 7 },
+        { EVT_THREAD_CUT, 0, STAT_THREADS, 1 },           { EVT_SHOT_REFLECTED, 1, STAT_REFLECTIONS, 1 },
+        { EVT_VINE_CUT, 2, STAT_VINES, 1 },               { EVT_RING_HEALED, 0, STAT_HEARTS_HEALED, 1 },
+        { EVT_MINE_TRIPPED, 3, STAT_MINES, 1 },           { EVT_THICKET_QUIET, 1, STAT_QUIET, 1 },
+    };
+    Stats s;
+    stats_init(&s);
+    for (size_t i = 0; i < sizeof ROWS / sizeof ROWS[0]; i++) {
+        GameEvent e = ev(ROWS[i].type);
+        e.value = ROWS[i].value;
+        stats_on_event(&s, &e);
+        CHECK(s.value[ROWS[i].stat] == ROWS[i].want);
+        e.cheated = true;
+        stats_on_event(&s, &e);                       /* a cheated run adds nothing */
+        CHECK(s.value[ROWS[i].stat] == ROWS[i].want);
+    }
+    char file[2048];
+    CHECK(stats_format(&s, file, sizeof file) > 0);   /* every stat still fits the file buffer */
+}
+
+/* M11: the new achievements fire on the right events and values only. */
+static void test_new_achievements(void)
+{
+    char path[1024];
+    if (!asset_path(path, sizeof path, "data/achievements.txt")) {
+        CHECK(false);
+        return;
+    }
+    static Achievements a;
+    CHECK(achievements_load_defs(&a, path));
+    /* Each guardian has its own: the Heart's must not open the Wyrm's. */
+    GameEvent d = ev(EVT_GUARDIAN_DEFEATED);
+    d.value = 4;
+    achievements_on_event(&a, &d);
+    CHECK(a.unlocked[achievements_find(&a, "heart_healed")]);
+    CHECK(!a.unlocked[achievements_find(&a, "wyrm_breaker")]);
+    CHECK(!a.unlocked[achievements_find(&a, "hard_bark")]);    /* Normal */
+    CHECK(!a.unlocked[achievements_find(&a, "last_stand")]);   /* three lives left */
+    d.value = 0; d.lives = 1; d.difficulty = DIFFICULTY_HARD;
+    achievements_on_event(&a, &d);
+    CHECK(a.unlocked[achievements_find(&a, "wyrm_breaker")]);
+    CHECK(a.unlocked[achievements_find(&a, "hard_bark")] && a.unlocked[achievements_find(&a, "last_stand")]);
+    /* Classic's finish counts only in Classic; the second time round needs value 2. */
+    GameEvent q = ev(EVT_THICKET_QUIET);
+    q.value = 1; q.mode = MODE_ENDLESS;
+    achievements_on_event(&a, &q);
+    CHECK(!a.unlocked[achievements_find(&a, "thicket_quiet")]);
+    q.mode = MODE_CLASSIC;
+    achievements_on_event(&a, &q);
+    CHECK(a.unlocked[achievements_find(&a, "thicket_quiet")] && !a.unlocked[achievements_find(&a, "second_loop")]);
+    q.value = 2;
+    achievements_on_event(&a, &q);
+    CHECK(a.unlocked[achievements_find(&a, "second_loop")]);
+    /* A special's value says which: STASIS (3) is not a PRUNE WAVE (1). */
+    GameEvent u = ev(EVT_SPECIAL_USED);
+    u.value = 3;
+    achievements_on_event(&a, &u);
+    CHECK(a.unlocked[achievements_find(&a, "hold_still")] && !a.unlocked[achievements_find(&a, "clean_slate")]);
+    /* The mode filter on waves: Endless wave 10 is not Daily wave 5. */
+    GameEvent c = ev(EVT_WAVE_CLEARED);
+    c.wave = 10; c.mode = MODE_ENDLESS;
+    achievements_on_event(&a, &c);
+    CHECK(a.unlocked[achievements_find(&a, "endless_growth")] && !a.unlocked[achievements_find(&a, "daily_chore")]);
+    GameEvent wp = ev(EVT_WEAPON_CHANGED);
+    wp.value = 2;
+    achievements_on_event(&a, &wp);
+    CHECK(!a.unlocked[achievements_find(&a, "fully_grown")]);
+    wp.value = 3;
+    achievements_on_event(&a, &wp);
+    CHECK(a.unlocked[achievements_find(&a, "fully_grown")]);
+}
+
 /* M14 review: an id too long for AchievementDef.id is refused as a whole.
  * It used to be cut short, never match its own section again, and use up
  * one of the ACH_MAX slots for every line. */
@@ -414,6 +494,8 @@ int main(void)
     test_real_data_file();
     test_bot_session();
     test_stats();
+    test_new_stats();
+    test_new_achievements();
     test_long_id();
     test_event_names();
     return test_finish();

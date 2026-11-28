@@ -136,6 +136,7 @@ static void launch_draw(App *app, float alpha)
 {
     Renderer *r = &app->renderer;
     const float cx = (float)GAME_WIDTH * 0.5f;
+    backdrop_draw_title(r, &app->art, app->ui_ticks, alpha);   /* the title loop under the lights */
     backdrop_draw(r, &app->art, app->ui_ticks, alpha, 1.0f, NULL);
 
     font_draw_text(r, "LAUNCH", vec2(cx, tune.launch_heading_y), tune.launch_heading_size, FONT_ALIGN_CENTER, color_scale(HEAD_COLOR, tune.launch_heading_brightness));

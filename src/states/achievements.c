@@ -163,6 +163,7 @@ static void achievements_draw(App *app, float alpha)
     const Achievements *a = &app->achievements;
     const float cx = (float)GAME_WIDTH * 0.5f;
 
+    backdrop_draw_title(r, &app->art, app->ui_ticks, alpha);   /* the title loop under the lights */
     backdrop_draw(r, &app->art, app->ui_ticks, alpha, 1.0f, NULL);
     if (app->screens.achievements.show_stats) {
         draw_stats(app);

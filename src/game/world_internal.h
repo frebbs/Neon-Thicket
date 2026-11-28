@@ -154,6 +154,10 @@ void world_thicket_quiet(World *w);         /* a guardian is beaten: if it was C
 /* Draws the grove behind the field: backdrop, giant trees, tendrils (drawing only). */
 void world_draw_grove(const World *w, Renderer *r, const Art *art, Uint64 ui_tick, float alpha);
 
+/* world_grove_life.c: life out in the forest and its reactions (drawing only; 'shift' is the parallax). */
+void world_draw_life_far(const World *w, Renderer *r, const Art *art, float t, float shift);
+void world_draw_life_near(const World *w, Renderer *r, const Art *art, float t, float shift);
+
 /* world_draw_critters.c -------------------------------------------------- */
 
 void world_draw_critters_under(const World *w, Renderer *r);   /* threads (under the crystals) */

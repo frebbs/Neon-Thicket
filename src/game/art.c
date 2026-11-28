@@ -4,6 +4,8 @@
 
 #include "game/art.h"
 
+#include "core/paths.h"
+
 /* Where each image comes from (relative to the executable). NULL = made in
  * code, or not drawn yet. */
 static const char *const ART_PATHS[ART_COUNT] = {
@@ -45,6 +47,8 @@ static const char *const ART_PATHS[ART_COUNT] = {
     [ART_TANGLEWOOD_CORE] = "assets/sprites/tanglewood_core.png",
     [ART_TANGLEWOOD_VINE] = "assets/sprites/tanglewood_vine.png",
     [ART_BLIGHT_HEART]    = "assets/sprites/blight_heart.png",
+    [ART_SKY_RAY]         = "assets/sprites/sky_ray.png",
+    [ART_GLASS_LEAF]      = "assets/sprites/glass_leaf.png",
 };
 
 /* The soft dot: a 64x64 white disc whose alpha falls off smoothly from the
@@ -81,6 +85,10 @@ static void make_dot(Texture *out, SDL_GPUDevice *gpu)
  *   assets/groves/ember_hollow_tree_1.png  assets/groves/4k/ember_hollow_tree_1.png */
 static void grove_path(ArtId id, bool hires, char *out, size_t size)
 {
+    if (id >= ART_VIDEO_FIRST) {   /* a video atlas: one size only (no 4K variants), so 'hires' makes no difference */
+        SDL_snprintf(out, size, "assets/video/%s.png", video_name((int)id - ART_VIDEO_FIRST));
+        return;
+    }
     static const char *const LAYER_NAMES[GROVE_LAYER_COUNT] = {
         [GROVE_FAR] = NULL, [GROVE_TREE_1] = "tree_1", [GROVE_TREE_2] = "tree_2",
         [GROVE_TENDRIL_1] = "tendril_1", [GROVE_TENDRIL_2] = "tendril_2",
@@ -97,7 +105,27 @@ static void grove_path(ArtId id, bool hires, char *out, size_t size)
 
 bool art_is_streamed(ArtId id)
 {
-    return id >= ART_GROVE_FIRST && id <= ART_GROVE_LAST;
+    return id >= ART_GROVE_FIRST && id <= ART_VIDEO_LAST;
+}
+
+ArtId art_video(int video)
+{
+    return (ArtId)(ART_VIDEO_FIRST + SDL_clamp(video, 0, VIDEO_COUNT - 1));
+}
+
+/* Reads every clip's grid file (assets/video/<name>.txt) into art->video.
+ * A missing or broken file leaves that clip zeroed: it is never drawn. */
+static void load_video_info(Art *art)
+{
+    for (int v = 0; v < VIDEO_COUNT; v++) {
+        char rel[96], full[1024];
+        SDL_snprintf(rel, sizeof rel, "assets/video/%s.txt", video_name(v));
+        if (!asset_path(full, sizeof full, rel)) continue;
+        char *text = SDL_LoadFile(full, NULL);   /* OWNED: freed below */
+        if (text == NULL) continue;              /* the clip simply isn't there */
+        if (!video_info_parse(&art->video[v], text)) SDL_Log("Video %s: bad grid file, clip not used", rel);
+        SDL_free(text);
+    }
 }
 
 ArtId art_grove(int grove, GroveLayer layer)
@@ -215,6 +243,7 @@ void art_load(Art *art, SDL_GPUDevice *gpu)
         if (!art_is_streamed((ArtId)i) && ART_PATHS[i] != NULL) texture_load(&art->textures[i], gpu, ART_PATHS[i]);
     }
     make_dot(&art->textures[ART_DOT], gpu);
+    load_video_info(art);
 
     ArtStream *s = &art->stream;
     s->lock = SDL_CreateMutex();
@@ -258,7 +287,7 @@ void art_stream(Art *art, SDL_GPUDevice *gpu, const ArtId *want, int count, bool
     }
     /* Release the ones nobody needs (SDL_ReleaseGPUTexture waits until the
      * GPU is done with it, so this is safe mid-flight). */
-    for (int i = ART_GROVE_FIRST; i <= ART_GROVE_LAST; i++) {
+    for (int i = ART_GROVE_FIRST; i <= ART_VIDEO_LAST; i++) {
         if (!wanted[i] && art->textures[i].gpu_texture != NULL) texture_release(&art->textures[i], gpu);
     }
     if (s->thread == NULL) {

@@ -663,6 +663,22 @@ void renderer_flow_sprite(Renderer *r, const Texture *tex, Vec2 center, float w,
     push_vertex_uv(r, bl, 0.0f, 1.0f, tint);
 }
 
+void renderer_sprite_region(Renderer *r, const Texture *tex, Vec2 center, float w, float h,
+                            float u0, float v0, float u1, float v1, Color tint)
+{
+    if (tex == NULL || tex->gpu_texture == NULL) return;
+    if (!reserve(r, tex->gpu_texture, 6)) return;
+    float hw = w * 0.5f, hh = h * 0.5f;
+    Vec2 tl = vec2(center.x - hw, center.y - hh), tr = vec2(center.x + hw, center.y - hh);
+    Vec2 br = vec2(center.x + hw, center.y + hh), bl = vec2(center.x - hw, center.y + hh);
+    push_vertex_uv(r, tl, u0, v0, tint);
+    push_vertex_uv(r, tr, u1, v0, tint);
+    push_vertex_uv(r, br, u1, v1, tint);
+    push_vertex_uv(r, tl, u0, v0, tint);
+    push_vertex_uv(r, br, u1, v1, tint);
+    push_vertex_uv(r, bl, u0, v1, tint);
+}
+
 void renderer_sprite(Renderer *r, const Texture *tex, Vec2 center, float w, float h,
                      float angle, Color tint)
 {

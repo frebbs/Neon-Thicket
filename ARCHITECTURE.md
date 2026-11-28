@@ -67,6 +67,8 @@ src/
     world_weaver.c          the Weaver and its threads (finding a gap, spinning, blocking, cutting)
     world_draw_critters.c   drawing the Sower, seeds, Wisp, blighted crystals, Weaver and threads
     grove.h/.c              the five groves: names, files, palette sets, light colours, first-card hints; grove_for_wave
+    video.c                 video atlases: the grid file, which frame a clock picks, drawing a crossfaded frame (living groves step 4)
+    world_grove_life.c      sky-ray, leaves, light shafts, head glows and the forest's reactions (living groves step 3; drawing only)
     world_grove.c           drawing the grove behind the field in depth (backdrop, trees, tendrils, parallax) and
                             which grove images the streamer should keep (world_art_wanted)
     layout.h/.c             the starting field, each grove's crystal mix (layout_roll_kind) and the field transmuting at
@@ -150,6 +152,25 @@ the next grove's during a guardian wave and the Harvest Run, so it's ready) and 
 uploads a finished decode and hands the worker thread the next missing file (4K when the scene is bigger than
 1080p, falling back to the 1080p file). A missing file is logged once and that layer isn't drawn. The thread is
 joined in `art_release`.
+
+## Video loops and life in the forest (`game/video.c`, `game/world_grove_life.c`; living groves steps 3-4, 2026-11-28)
+**Video** ships as frame ATLASES (no decoder): `assets/video/<name>.png` is a grid of frames, `<name>.txt` its grid
+("cols rows frames fps frame_w frame_h"; `video_info_parse`). 16 clips (`VIDEO_*`): the title loop, a loop per grove, an
+intro per grove (played once on its first wave) and an entrance per guardian. They are **streamed like the grove
+layers**: `ART_VIDEO_FIRST..LAST` are streamed ArtIds, the worker thread decodes them, `world_art_wanted` lists the
+ones needed (a grove's loop; the next grove's intro during its guardian and Harvest Run; a guardian's entrance from the
+wave before it) after the images, and `app.c` adds the title loop on the title, launch, achievements and tables
+screens. Each clip's grid is read into `Art.video[]` at start-up. `video_draw` picks the frame from a clock
+(`video_frame_at`: pure, tested) and crossfades it with the next, so 12 fps looks smooth at 60 Hz; the cell's UVs
+are inset half a texel (`renderer_sprite_region`). A loop is laid over its backdrop (same sway and size) at
+`video_loop_alpha`; an intro / entrance fades in and out over the wave's opening (`clip_time`: the intro phase, then
+the wave's own clock); the title loop sits under the menu lights (`backdrop_draw_title`).
+**Life** (`world_grove_life.c`): a sky-ray crossing every `life_ray_period` s, three swinging light shafts and the
+glow of each Coil head between the far layer and the trees; falling, tumbling glass leaves and the **reactions** in
+front of the tendrils. Everything takes a `const World *` and a clock, draws nothing into the rules and uses no
+random stream (each leaf and shaft is a hash of its own number, as in `backdrop.c`); reactions are read from
+`phase` and `phase_time` (a ripple when a guardian arrives or the Harvest Run starts, a sweep when a wave is
+cleared, gold if lumens were harvested), so they need no new World state. Both stay off with BACKGROUND off.
 
 ## The field and the wave palettes (`game/layout.c`)
 A new game scatters its field (`layout_grow`: `field_density` above the root zone, `field_density_root` in it, from

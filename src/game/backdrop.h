@@ -19,3 +19,9 @@
  * 'lights' is three colours for the motes (the grove's: Grove.lights), or
  * NULL for Glasswood's own. */
 void backdrop_draw(Renderer *r, const Art *art, Uint64 tick, float alpha, float strength, const Color *lights);
+
+/* Living groves step 4: the title's video loop, full screen, for the screens
+ * that stand alone (the title, the launch screen, the achievements and the
+ * tables). Draw it BEFORE backdrop_draw so the lights float over it. Draws
+ * nothing until the clip has streamed in (app.c asks for it on those screens). */
+void backdrop_draw_title(Renderer *r, const Art *art, Uint64 tick, float alpha);

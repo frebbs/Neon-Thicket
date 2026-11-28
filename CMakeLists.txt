@@ -140,6 +140,8 @@ add_library(neon_core STATIC
         src/game/particle.c
         src/systems/kvfile.c
         src/systems/save.c
+        src/game/video.c
+        src/game/world_grove_life.c
         src/systems/achievements.c
         src/systems/stats.c
         src/systems/scores.c
@@ -194,7 +196,7 @@ enable_testing()
 # world (sessions, phases, events), grid (cells, the root zone), and later
 # coils, thicket, creatures...
 set(NEON_TEST_COMMON tests/test_common.c src/core/sanitizer_suppressions.c)
-foreach(t world grid coils thicket guardian bosses creatures critters rewards modes audio systems achievements)
+foreach(t world grid coils thicket guardian bosses creatures critters rewards modes video audio systems achievements)
     add_executable(test_${t} tests/test_${t}.c ${NEON_TEST_COMMON})
     target_link_libraries(test_${t} PRIVATE neon_core)
     add_test(NAME ${t} COMMAND test_${t})
@@ -242,7 +244,7 @@ if(CLANG_TIDY)
 endif()
 
 # The warning and sanitizer settings below apply to every target in this list.
-set(NEON_TARGETS neon_core neon_thicket neon_replay neon_sfx_dump test_world test_grid test_coils test_thicket test_guardian test_bosses test_creatures test_critters test_rewards test_modes test_audio test_systems test_achievements)
+set(NEON_TARGETS neon_core neon_thicket neon_replay neon_sfx_dump test_world test_grid test_coils test_thicket test_guardian test_bosses test_creatures test_critters test_rewards test_modes test_video test_audio test_systems test_achievements)
 
 # --- Shaders -----------------------------------------------------------------
 # GPU shaders are written in GLSL (assets/shaders/*.vert, *.frag) and compiled
@@ -307,6 +309,7 @@ add_custom_target(neon_assets ${NEON_ASSET_COPY_COMMANDS}
         COMMENT "Copying assets next to the executable")
 add_dependencies(neon_thicket neon_assets)
 add_dependencies(test_achievements neon_assets)   # checks the real data/achievements.txt
+add_dependencies(test_video neon_assets)          # checks the real video atlases
 add_dependencies(test_audio neon_assets)          # loads the real music loops
 # test_modes reads the SOURCE tree's wave file with the game's own parser and
 # compares it with what the baker compiled in (so the two can't drift apart).

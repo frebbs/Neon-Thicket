@@ -39,6 +39,19 @@ static const StatInfo STAT_INFO[STAT_COUNT] = {
     [STAT_BLOOMS]         = { "blooms",         "BLOOMS BURST",      STAT_ADD },
     [STAT_HARVESTED]      = { "harvested",      "LUMEN HARVESTED",   STAT_ADD },
     [STAT_BEST_HARVEST]   = { "best_harvest",   "BEST HARVEST",      STAT_BEST },
+    [STAT_GUARDIANS]      = { "guardians",      "GUARDIANS BEATEN",  STAT_ADD },
+    [STAT_CAPSULES]       = { "capsules",       "CAPSULES TAKEN",    STAT_ADD },
+    [STAT_SPECIALS]       = { "specials",       "SPECIALS FIRED",    STAT_ADD },
+    [STAT_ELITES]         = { "elites",         "ELITES DESTROYED",  STAT_ADD },
+    [STAT_UPGRADES]       = { "upgrades",       "UPGRADES CHOSEN",   STAT_ADD },
+    [STAT_CREATURES]      = { "creatures",      "CREATURES SHOT",    STAT_ADD },
+    [STAT_BLIGHT]         = { "blight",         "BLIGHT CLEANSED",   STAT_ADD },
+    [STAT_THREADS]        = { "threads",        "THREADS CUT",       STAT_ADD },
+    [STAT_REFLECTIONS]    = { "reflections",    "SHOTS REFLECTED",   STAT_ADD },
+    [STAT_VINES]          = { "vines",          "VINES CUT",         STAT_ADD },
+    [STAT_HEARTS_HEALED]  = { "rings_healed",   "RINGS HEALED",      STAT_ADD },
+    [STAT_MINES]          = { "mines",          "MINES TRIPPED",     STAT_ADD },
+    [STAT_QUIET]          = { "quiet",          "THICKET QUIETED",   STAT_ADD },
 };
 
 void stats_init(Stats *s)
@@ -80,6 +93,21 @@ void stats_on_event(Stats *s, const GameEvent *e)
     case EVT_CRYSTAL_BROKEN:    bump(s, STAT_CRYSTALS, 1); break;
     case EVT_BLOOM_BURST:       bump(s, STAT_BLOOMS, 1); break;
     case EVT_HARVEST:           bump(s, STAT_HARVESTED, e->value); bump(s, STAT_BEST_HARVEST, e->value); break;
+    /* M11 */
+    case EVT_GUARDIAN_DEFEATED: bump(s, STAT_GUARDIANS, 1); break;
+    case EVT_CAPSULE_TAKEN:     bump(s, STAT_CAPSULES, 1); break;
+    case EVT_SPECIAL_USED:      bump(s, STAT_SPECIALS, 1); break;
+    case EVT_ELITE_KILLED:      bump(s, STAT_ELITES, 1); break;
+    case EVT_UPGRADE_CHOSEN:    bump(s, STAT_UPGRADES, 1); break;
+    case EVT_MOTH_SHOT: case EVT_SOWER_SHOT: case EVT_WISP_SHOT: case EVT_WEAVER_SHOT:
+                                bump(s, STAT_CREATURES, 1); break;
+    case EVT_BLIGHT_CLEANSED:   bump(s, STAT_BLIGHT, e->value); break;   /* value = crystals cleansed */
+    case EVT_THREAD_CUT:        bump(s, STAT_THREADS, 1); break;
+    case EVT_SHOT_REFLECTED:    bump(s, STAT_REFLECTIONS, 1); break;
+    case EVT_VINE_CUT:          bump(s, STAT_VINES, 1); break;
+    case EVT_RING_HEALED:       bump(s, STAT_HEARTS_HEALED, 1); break;
+    case EVT_MINE_TRIPPED:      bump(s, STAT_MINES, 1); break;
+    case EVT_THICKET_QUIET:     bump(s, STAT_QUIET, 1); break;
     default: break;
     }
 }
@@ -173,7 +201,7 @@ bool stats_read_file(Stats *s, const char *path)
 
 bool stats_write_file(Stats *s, const char *path)
 {
-    char text[2048];
+    char text[2048];   /* 32 lines of about 25 bytes */
     size_t len = stats_format(s, text, sizeof text);
     if (len == 0 || !kv_write_file(path, text, len)) {
         return false;
