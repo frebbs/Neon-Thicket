@@ -196,7 +196,7 @@ static void controls_draw(App *app, float alpha)
     (void)alpha;
     Renderer *r = &app->renderer;
     const float cx = (float)GAME_WIDTH * 0.5f;
-    backdrop_draw(r, &app->art, app->ui_ticks, alpha, 1.0f);
+    backdrop_draw(r, &app->art, app->ui_ticks, alpha, 1.0f, NULL);
     font_draw_text(r, "CONTROLS", vec2(cx, tune.controls_heading_y), tune.controls_heading_size, FONT_ALIGN_CENTER, HEADING);
 
     /* Each action row: its label, and both keys as the value, the selected

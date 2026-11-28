@@ -71,7 +71,7 @@ static void hiscores_draw(App *app, float alpha)
     Renderer *r = &app->renderer;
     const ScoresScreen *s = &app->screens.scores;
     const float cx = (float)GAME_WIDTH * 0.5f;
-    backdrop_draw(r, &app->art, app->ui_ticks, alpha, 1.0f);
+    backdrop_draw(r, &app->art, app->ui_ticks, alpha, 1.0f, NULL);
 
     font_draw_text(r, "HIGH SCORES", vec2(cx, tune.hiscores_heading_y), tune.hiscores_heading_size, FONT_ALIGN_CENTER, color_scale(HEAD_COLOR, tune.hiscores_heading_brightness));
     float w = font_text_width("HIGH SCORES", tune.hiscores_heading_size) * 0.5f;

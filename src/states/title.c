@@ -122,7 +122,7 @@ static void title_draw(App *app, float alpha)
     Renderer *r = &app->renderer;
     const float cx = (float)GAME_WIDTH * 0.5f;
 
-    backdrop_draw(r, &app->art, app->ui_ticks, alpha, 1.0f);
+    backdrop_draw(r, &app->art, app->ui_ticks, alpha, 1.0f, NULL);
 
     /* M12: at start-up the logo glows up smoothly over 1.3 s (no flicker),
      * then glows with a slow pulse, and every 8 s a soft light sweeps

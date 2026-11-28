@@ -62,6 +62,22 @@ typedef enum EventType {
     EVT_MOTH_ARRIVED,    /* a Lantern Moth came onto the field */
     EVT_MOTH_ATE,        /* a moth ate a crystal; value = 1 for a lumen */
     EVT_MOTH_SHOT,       /* a moth was shot; value = its points */
+    /* The Sower, the Blight Wisp and the Weaver (M7, 2026-11-28). */
+    EVT_SOWER_ARRIVED,   /* a Sower drifted onto the field */
+    EVT_SOWER_SHOT,      /* a Sower was shot */
+    EVT_SEED_DROPPED,    /* a Sower dropped a seed */
+    EVT_SEED_SHOT,       /* a seed was shot before it sprouted */
+    EVT_SEED_SPROUTED,   /* a seed grew into a crystal */
+    EVT_WISP_ARRIVED,    /* a Blight Wisp came onto the field */
+    EVT_WISP_SHOT,       /* a Wisp was shot */
+    EVT_BLIGHT_SPREAD,   /* a crystal was blighted; value = 1 by a Wisp, 0 by spreading */
+    EVT_BLIGHT_CLEANSED, /* a shot cleansed blight; value = how many crystals */
+    EVT_COIL_FRENZIED,   /* a Coil's head touched blight: it is frenzied */
+    EVT_WEAVER_ARRIVED,  /* a Weaver reached its gap and began spinning */
+    EVT_WEAVER_SHOT,     /* a Weaver was shot */
+    EVT_THREAD_SPUN,     /* a thread now crosses a gap */
+    EVT_THREAD_HIT,      /* a shot was stopped by a thread */
+    EVT_THREAD_CUT,      /* a thread was cut (an anchor broke, or the lance) */
     /* New events are added here as each milestone builds its rules
      * (crystal types in M6, creatures in M7...), each with a name in
      * events.c, a sound row in audio/sound_events.c if it makes one, and

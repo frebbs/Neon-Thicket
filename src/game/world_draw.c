@@ -11,11 +11,13 @@
  * ============================================================================= */
 
 #include "game/world.h"
+#include "game/world_internal.h"
 
 #include <SDL3/SDL.h>
 #include "core/config.h"
 #include "game/backdrop.h"
 #include "game/hud.h"
+#include "game/grove.h"
 #include "game/layout.h"
 #include "game/tuning.h"
 #include "render/neon.h"
@@ -100,6 +102,10 @@ static void draw_crystals(const World *w, Renderer *r, const Art *art, float dim
             if (dimmed) lit *= tune.lumen_dimmed_bright;
             float s = size * (tune.crystal_small_min + (1.0f - tune.crystal_small_min) * health);
             bool flash = w->grid.flash[row][col] > 0;
+            if (w->grid.blight[row][col]) {   /* blighted: its own rotten look (world_draw_critters.c) */
+                world_draw_blight(r, art, c, s, flash ? tune.crystal_flash_bright : lit, w->time, row * GRID_COLS + col);
+                continue;
+            }
             /* Each crystal pulses a little out of step with its neighbours
              * (the cell's position sets its phase), so the field shimmers. */
             float pulse = 0.5f + 0.5f * SDL_sinf(w->time * (kind == CELL_BLOOM ? tune.bloom_pulse_speed : tune.lumen_pulse_speed) + (float)(col * 7 + row * 13));
@@ -255,7 +261,8 @@ static void draw_coils(const World *w, Renderer *r, const Art *art, float alpha)
         if (!c->active) continue;
         /* Where between two steps this frame is: the Coil's own progress,
          * moved on by the part of a tick that has passed since the last update. */
-        float progress = c->progress + alpha * GAME_TICK_DT * f->steps_per_second * c->speed;
+        float pace = c->frenzy > 0.0f ? c->speed * tune.frenzy_speed : c->speed;
+        float progress = c->progress + alpha * GAME_TICK_DT * f->steps_per_second * pace;
         /* Tail first, so the head is drawn on top of its neck. */
         for (int i = c->first + c->count - 1; i >= c->first; i--) {
             Vec2 p = coil_segment_pos(f, i, progress);
@@ -356,23 +363,6 @@ static void draw_pruner(const World *w, Renderer *r, const Art *art, float alpha
     }
 }
 
-/* The grove's painted backdrop, ALIVE (living groves step 1): it sways on
- * a slow loop (two sine waves at unrelated periods, about 7 and 9 minutes),
- * drawn a little oversize so its edges never show, and the flow shader
- * (flow.frag) curls its mist and makes its glow patches breathe. Never
- * shaken. Runs on the menu clock, so it keeps moving through pauses. */
-static void draw_grove(Renderer *r, const Art *art, Uint64 ui_tick, float alpha)
-{
-    const Texture *bg = (art != NULL && art->background_enabled) ? art_get(art, ART_BG_GLASSWOOD) : NULL;
-    if (bg == NULL) return;
-    const float t = ((float)ui_tick + alpha) * GAME_TICK_DT;
-    Vec2  sway  = vec2(tune.grove_drift * SDL_sinf(t * 0.0151f), tune.grove_drift * 0.65f * SDL_cosf(t * 0.0113f));
-    float scale = tune.grove_oversize + 0.01f * SDL_sinf(t * 0.0089f);
-    renderer_flow_sprite(r, bg, vec2((float)GAME_WIDTH * 0.5f + sway.x, (float)GAME_HEIGHT * 0.5f + sway.y),
-                         (float)GAME_WIDTH * scale, (float)GAME_HEIGHT * scale, color_scale(WHITE, tune.background_brightness),
-                         t * tune.grove_flow_clock, tune.grove_flow_drift, tune.grove_flow_breathe);
-}
-
 /* Screen shake: a small offset from the "trauma" level (squared, so small
  * knocks barely move the screen), scaled by the accessibility setting. */
 static Vec2 shake_offset(const World *w)
@@ -388,17 +378,19 @@ void world_draw(const World *w, Renderer *r, const Art *art, Uint64 ui_tick, flo
     float dim = (w->phase == PHASE_WAVE_INTRO)
               ? SDL_min(1.0f, 0.35f + w->phase_time / SDL_max(tune.wave_intro_time, 0.01f)) : 1.0f;
 
-    draw_grove(r, art, ui_tick, alpha);
-    backdrop_draw(r, art, ui_tick, alpha, tune.backdrop_field_strength);
+    world_draw_grove(w, r, art, ui_tick, alpha);
+    backdrop_draw(r, art, ui_tick, alpha, tune.backdrop_field_strength, grove_get(w->grove)->lights);
 
     renderer_set_offset(r, shake_offset(w));
     const Palette pal = palette_mix(w->palette_from, w->palette, palette_blend(w));
     grid_draw(&w->grid, r, w->time, dim, w->root_alarm, pal.lattice, pal.root);
+    world_draw_critters_under(w, r);
     draw_crystals(w, r, art, dim);
     draw_entry_warning(w, r);
     draw_coils(w, r, art, alpha);
     draw_lance(w, r);
     draw_moths(w, r, art, alpha);
+    world_draw_critters(w, r, art, alpha);
     draw_pruner(w, r, art, alpha);
     particles_draw(&w->particles, r, alpha, art_dot(art));
     renderer_set_offset(r, vec2(0.0f, 0.0f));   /* the HUD never shakes */

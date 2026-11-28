@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include "core/config.h"
 #include "game/world.h"
+#include "game/grove.h"
 #include "game/tuning.h"
 #include "render/font.h"
 #include "render/neon.h"
@@ -107,6 +108,10 @@ void hud_draw(const World *w, Renderer *r)
     const float cx = (float)GAME_WIDTH * 0.5f, cy = (float)GAME_HEIGHT * 0.5f;
     char text[48];
     if (w->phase == PHASE_WAVE_INTRO) {
+        if (w->wave == 1 || w->grove != w->grove_from) {   /* a grove's first wave: its name */
+            font_draw_text(r, grove_get(w->grove)->name, vec2(cx, cy - tune.hud_message_size * 1.9f), tune.hud_message_size * 0.55f,
+                           FONT_ALIGN_CENTER, HUD_COLOR);
+        }
         snprintf(text, sizeof text, w->guardian ? "GUARDIAN" : "WAVE %d", w->wave);
         font_draw_text(r, text, vec2(cx, cy - tune.hud_message_size), tune.hud_message_size, FONT_ALIGN_CENTER, TITLE_COLOR);
         font_draw_text(r, w->guardian ? "THE LATTICE WYRM: BREAK ITS CORES" : "GET READY", vec2(cx, cy + tune.hud_message_size * 0.4f),

@@ -45,6 +45,8 @@ typedef struct Grid {
     Uint8 flash[GRID_ROWS][GRID_COLS];   /* ticks left of the "just hit" flash (drawing only) */
     Uint16 regrow[GRID_ROWS][GRID_COLS]; /* ticks a damaged crystal has been left alone (it regrows a hit point in time) */
     bool  dimmed[GRID_ROWS][GRID_COLS];  /* a lumen a Coil touched this wave: it pays nothing at this wave's harvest */
+    bool  blight[GRID_ROWS][GRID_COLS];  /* a BLIGHTED crystal (world_blight.c): spreads, never regrows, frenzies Coils, pays no harvest */
+    bool  thread[GRID_ROWS][GRID_COLS];  /* an empty cell crossed by a Weaver's thread (world_weaver.c): blocks shots and Coils */
 } Grid;
 
 /* Every cell empty. */
@@ -79,13 +81,13 @@ bool grid_has_crystal(const Grid *g, int col, int row);
 /* How many cells of exactly 'kind' the field holds. */
 int  grid_count_kind(const Grid *g, CellKind kind);
 
-/* Lumen crystals still bright (not dimmed): the ones the harvest pays for. */
+/* Lumen crystals still bright (not dimmed, not blighted): the ones the harvest pays for. */
 int  grid_count_bright_lumens(const Grid *g);
 
 /* A new wave: every lumen shines again. */
 void grid_clear_dimmed(Grid *g);
 
-/* True if nothing can move into (col, row): a crystal, or outside the field. */
+/* True if nothing can move into (col, row): a crystal, a thread, or outside the field. */
 bool grid_blocked(const Grid *g, int col, int row);
 
 /* One hit on the crystal in (col, row). Returns true if that destroyed it

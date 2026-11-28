@@ -81,11 +81,127 @@ artkit project `neon_thicket_bg` (Z-Image-Turbo, project seed 82, 1280x720), sty
 4xNomosWebPhoto_RealPLKSR: 1280x720 -> 5120x2880), then from that master
 `magick master.png -depth 8 -filter Lanczos -resize 3840x2160 -quality 92 assets/backgrounds/4k/glasswood.jpg` and
 `magick master.png -depth 8 -filter Lanczos -resize 1920x1080 assets/backgrounds/glasswood.png`. Drawn at
-`background_brightness` (0.22) in game. Not yet done: brightness matching between groves
-(`tools/process_background.py`, when there is a second grove to match).
+`background_brightness` (0.22) in game. The other groves' backdrops are matched to its mean brightness (see
+"Grove depth layers and backdrops" below).
 
 **A second head round** (keys `coil_headonly_a/b/c`, prompt "the head only of a serpent made of light, facing the
 viewer... no body, no neck, no tail") still drew whole coiled snakes: not used; in `review/decided/m1-art/`.
+
+## Grove depth layers and backdrops (2026-11-28, reviewed)
+
+Made; **every pick below was viewed in the game and approved by the author** (picked by eye from contact sheets, by an agent,
+as the author allowed). All candidates, their 4x masters and cut-outs, a contact sheet per grove
+(`review/8-groves/<grove>/SHEET.png`) and a composite of each grove (`review/8-groves/OVERVIEW.png`, backdrop x0.22,
+layers x0.4-0.45) are in the git-ignored `review/8-groves/`. Every image was generated in the `neon_thicket_bg`
+project (Z-Image-Turbo, project seed 82, 16-bit) with its style prefix "dark atmospheric digital painting,
+bioluminescent glow in deep darkness," in front of the prompt:
+`/usr/bin/python3 ~/ai/artkit.py gen neon_thicket_bg <key> --prompt "<prompt>" --size <size>`.
+
+### A. Far backdrops (`backgrounds/<grove>.png` 1920x1080, `backgrounds/4k/<grove>.jpg` 3840x2160 q92)
+
+1280x720. Same treatment as `glasswood.png`, plus a brightness match: the mean luminance
+(`magick <img> -colorspace gray -format %[fx:mean] info:`) of each new 1080p backdrop is matched to
+`glasswood.png`'s **0.0604** with one linear level step (`-evaluate multiply K`, K = 0.0603578 / the mean of the
+plain 1080p resize). Commands, from the repo root:
+
+```sh
+~/ai/ComfyUI/.venv/bin/python -I tools/upscale.py ~/projects/neon_thicket_bg/out/<key>_<seed>.png master.png \
+    --model ~/ai/ComfyUI/models/upscale_models/4xNomosWebPhoto_RealPLKSR.pth          # 5120x2880
+magick master.png -evaluate multiply K -depth 8 -filter Lanczos -resize 1920x1080 assets/backgrounds/<grove>.png
+magick master.png -evaluate multiply K -depth 8 -filter Lanczos -resize 3840x2160 -quality 92 assets/backgrounds/4k/<grove>.jpg
+```
+
+| Grove | Candidates (key, seed) | Pick | Mean before | K | Prompt |
+|---|---|---|---|---|---|
+| `ember_hollow` | `ember_hollow_a` 4060767794164320916<br>`ember_hollow_b` 5287201628417232404<br>`ember_hollow_c` 4022105865816742389 | **`ember_hollow_a`** | 0.0451 | 1.3370 | a vast dark hollow of giant smouldering crystal formations and cracked glass pillars fading into black smoke, faint deep red, crimson and ember orange glow deep in the distance, a few drifting embers and ash, very dark, low contrast, mostly black, empty dark centre, no creatures, no text |
+| `tidelight_reef` | `tidelight_reef_a` 8792821444186767482<br>`tidelight_reef_b` 6711739716654677828<br>`tidelight_reef_c` 4507523442654048795 | **`tidelight_reef_a`** | 0.0701 | 0.8611 | a vast dark underwater reef of giant glass crystal spires and long kelp-like glass fronds fading into deep black water, faint teal and violet bioluminescent glow deep in the distance, dim light filtering from far above, very dark, low contrast, mostly black, empty dark centre, no creatures, no fish, no text |
+| `circuit_orchard` | `circuit_orchard_a` 5139730479905831414<br>`circuit_orchard_b` 971460582677963447<br>`circuit_orchard_c` 8730335794295520901 | **`circuit_orchard_b`** | 0.0481 | 1.2552 | a vast dark orchard of giant crystal trees whose roots and branches are thin glowing lines like circuit traces, fading into black mist, faint acid green glow on black deep in the distance, very dark, low contrast, mostly black, empty dark centre, no creatures, no text |
+| `duskheart` | `duskheart_a` 2212660468036037769<br>`duskheart_b` 6744509816850000324<br>`duskheart_c` 5125811111901785028 | **`duskheart_a`** | 0.0633 | 0.9528 | a vast dark ancient forest of colossal crystal tree trunks fading into deep black, faint white and pale gold light deep in the distance, very dark, low contrast, mostly black, empty dark centre, no creatures, no text |
+
+Means after: ember_hollow 0.0599924, tidelight_reef 0.0603642, circuit_orchard
+0.0602511, duskheart 0.06036 (glasswood 0.0604). Picked for the darkest, emptiest centre
+(mean and peak of the central 50 % x 60 %) and the fewest hot spots. Sizes: ember_hollow 1920x1080 / 3840x2160,
+tidelight_reef 1920x1080 / 3840x2160, circuit_orchard 1920x1080 / 3840x2160,
+duskheart 1920x1080 / 3840x2160 (1080p PNG / 4K JPG).
+
+### B. Mid layer: giant trees (`groves/<grove>_tree_1/2.png`, longest side 1024; `groves/4k/` 2048)
+
+720x1280 on flat light grey, upscaled 4x (as above, 2880x5120), then cut out:
+`~/ai/ComfyUI/.venv/bin/python -I tools/grove_layer.py tree <generated.png> <master_x4.png> <out_1024.png> <out_2048.png>`
+(**BiRefNet** on the CPU for the mask, colour from the master; trimmed to the tree with a 3 % margin on the left,
+right and top and none at the bottom, so the trunk's base is the image's bottom row; RGBA, straight alpha).
+`grove_layer.py` lives in the git-ignored review folder for now; it belongs in `tools/` (not moved: code was being
+edited by someone else at the time).
+
+| Grove | Candidates (key, seed) | Picks |
+|---|---|---|
+| `glasswood` | `glasswood_tree_a` 3858729665645452437<br>`glasswood_tree_b` 455449423809291328<br>`glasswood_tree_c` 5633623573118051929 | `_1` = **`glasswood_tree_b`**, `_2` = **`glasswood_tree_a`** |
+| `ember_hollow` | `ember_hollow_tree_a` 3679581915484362064<br>`ember_hollow_tree_b` 86371498973836589<br>`ember_hollow_tree_c` 3207993408600226031<br>`ember_hollow_tree_d` 6193742169148631274<br>`ember_hollow_tree_e` 462563357979686654<br>`ember_hollow_tree_f` 3154238429168527488 | `_1` = **`ember_hollow_tree_c`**, `_2` = **`ember_hollow_tree_e`** |
+| `tidelight_reef` | `tidelight_reef_tree_a` 2742637993449832363<br>`tidelight_reef_tree_b` 4254490664362595936<br>`tidelight_reef_tree_c` 5767115252938841859 | `_1` = **`tidelight_reef_tree_b`**, `_2` = **`tidelight_reef_tree_c`** |
+| `circuit_orchard` | `circuit_orchard_tree_a` 5778406470849062842<br>`circuit_orchard_tree_b` 2417830113590612612<br>`circuit_orchard_tree_c` 1190224386372671825 | `_1` = **`circuit_orchard_tree_a`**, `_2` = **`circuit_orchard_tree_c`** |
+| `duskheart` | `duskheart_tree_a` 4049214169255878105<br>`duskheart_tree_b` 7919192368038071606<br>`duskheart_tree_c` 5538742068739006677<br>`duskheart_tree_d` 481905661466704219<br>`duskheart_tree_e` 8672846560432307732<br>`duskheart_tree_f` 4169672606881745800 | `_1` = **`duskheart_tree_f`**, `_2` = **`duskheart_tree_e`** |
+
+| Keys | Prompt |
+|---|---|
+| `glasswood_tree_a/b/c` | a single giant tall glass crystal tree, one trunk with a few bare branches, standing upright, seen from the side, the whole tree filling the frame from top to bottom, the base of the trunk at the bottom edge of the image, mostly dark smoky glass with faint glowing cyan and magenta edges, isolated on a plain flat light grey background, nothing else in the image, no ground, no text |
+| `ember_hollow_tree_a/b/c` | a single giant tall smouldering crystal tree, one cracked trunk with a few bare branches, standing upright, seen from the side, the whole tree filling the frame from top to bottom, the base of the trunk at the bottom edge of the image, mostly dark smoky glass with faint glowing deep red, crimson and ember orange edges, isolated on a plain flat light grey background, nothing else in the image, no ground, no text |
+| `tidelight_reef_tree_a/b/c` | a single giant tall glass crystal coral tree, one trunk with a few bare branching fronds, standing upright, seen from the side, the whole tree filling the frame from top to bottom, the base of the trunk at the bottom edge of the image, mostly dark smoky glass with faint glowing teal and violet edges, isolated on a plain flat light grey background, nothing else in the image, no ground, no text |
+| `circuit_orchard_tree_a/b/c` | a single giant tall crystal tree, one trunk with a few bare branches and roots shaped like glowing circuit traces, standing upright, seen from the side, the whole tree filling the frame from top to bottom, the base of the trunk at the bottom edge of the image, mostly dark smoky glass with faint glowing acid green edges, isolated on a plain flat light grey background, nothing else in the image, no ground, no text |
+| `duskheart_tree_a/b/c` | a single colossal ancient crystal tree trunk, vast and thick, with a few bare branches, standing upright, seen from the side, the whole tree filling the frame from top to bottom, the base of the trunk at the bottom edge of the image, mostly dark smoky glass with faint glowing white and pale gold edges, isolated on a plain flat light grey background, nothing else in the image, no ground, no text |
+| `duskheart_tree_d/e/f` | a single tall ancient crystal tree with a thick vast trunk and a few bare branches, the whole tree visible with empty light grey space above it and on both sides, standing upright, seen from the side, the base of the trunk at the bottom edge of the image, mostly dark smoky glass with faint glowing white and pale gold edges, isolated on a plain flat light grey background, nothing else in the image, no ground, no mist, no text |
+| `ember_hollow_tree_d/e/f` | a single giant tall smouldering crystal tree, one cracked trunk with a few bare branches, standing upright, seen from the side, the whole tree filling the frame from top to bottom, the base of the trunk at the bottom edge of the image, mostly dark smoky glass with faint glowing deep red, crimson and ember orange edges, isolated on a plain flat light grey background, nothing else in the image, no smoke, no ground, no rocks, no text |
+
+`duskheart_tree_a/b/c` filled the frame with canopy and mist (the mask covered the top corners: refused), hence
+`d/e/f`; `ember_hollow_tree_a/b` carried grey smoke and a flat ground slab, hence `d/e/f` ("no smoke").
+
+### C. Near layer: hanging tendrils (`groves/<grove>_tendril_1/2.png`, longest side 1024; `groves/4k/` 2048)
+
+720x1280 on pure black, upscaled 4x, then
+`~/ai/ComfyUI/.venv/bin/python -I tools/grove_layer.py tendril <generated.png> <master_x4.png> <out_1024.png> <out_2048.png>`:
+**alpha from brightness** (no cut-out model; as `tools/process_sprite.py`, but with a noise floor of 0.06 because
+this black reaches ~0.04), straight colour, trimmed with no margin at the top (the strands touch the top row) and
+3 % elsewhere.
+
+| Grove | Candidates (key, seed) | Picks |
+|---|---|---|
+| `glasswood` | `glasswood_tendril_a` 5395318913218098663<br>`glasswood_tendril_b` 5894471018804534941<br>`glasswood_tendril_c` 834358935392984703 | `_1` = **`glasswood_tendril_b`**, `_2` = **`glasswood_tendril_c`** |
+| `ember_hollow` | `ember_hollow_tendril_a` 3669114734601777846<br>`ember_hollow_tendril_b` 4310026222125250455<br>`ember_hollow_tendril_c` 8428719340958931874 | `_1` = **`ember_hollow_tendril_b`**, `_2` = **`ember_hollow_tendril_a`** |
+| `tidelight_reef` | `tidelight_reef_tendril_a` 3189767786426635441<br>`tidelight_reef_tendril_b` 6139379385613739309<br>`tidelight_reef_tendril_c` 7878854307020135236 | `_1` = **`tidelight_reef_tendril_a`**, `_2` = **`tidelight_reef_tendril_c`** |
+| `circuit_orchard` | `circuit_orchard_tendril_a` 5601388212931445272<br>`circuit_orchard_tendril_b` 4659039621866112077<br>`circuit_orchard_tendril_c` 8092531578315158212 | `_1` = **`circuit_orchard_tendril_b`**, `_2` = **`circuit_orchard_tendril_a`** |
+| `duskheart` | `duskheart_tendril_a` 8911574969406267122<br>`duskheart_tendril_b` 3791596881830182384<br>`duskheart_tendril_c` 8041824735948640795 | `_1` = **`duskheart_tendril_a`**, `_2` = **`duskheart_tendril_c`** |
+
+| Keys | Prompt |
+|---|---|
+| `glasswood_tendril_a/b/c` | long thin glowing glass tendrils and vines hanging straight down from the top edge of the frame, a sparse cluster of a few strands of different lengths, glowing cyan and magenta, delicate and thin, on a plain pure black background, nothing else in the image, no text |
+| `ember_hollow_tendril_a/b/c` | long thin smouldering glass tendrils hanging straight down from the top edge of the frame, a sparse cluster of a few strands of different lengths, smouldering deep red, crimson and ember orange, delicate and thin, on a plain pure black background, nothing else in the image, no text |
+| `tidelight_reef_tendril_a/b/c` | long thin kelp-like glass fronds hanging straight down from the top edge of the frame, a sparse cluster of a few strands of different lengths, bioluminescent teal and violet, delicate and thin, on a plain pure black background, nothing else in the image, no text |
+| `circuit_orchard_tendril_a/b/c` | long thin glowing vines like circuit traces hanging straight down from the top edge of the frame, a sparse cluster of a few strands of different lengths, glowing acid green, delicate and thin, on a plain pure black background, nothing else in the image, no text |
+| `duskheart_tendril_a/b/c` | long thin glowing glass tendrils and vines hanging straight down from the top edge of the frame, a sparse cluster of a few strands of different lengths, glowing white and pale gold, delicate and thin, on a plain pure black background, nothing else in the image, no text |
+
+Output sizes (1024 / 2048 versions):
+
+| File | 1024 version | 4K version |
+|---|---|---|
+| `groves/glasswood_tree_1.png` | 497x1024 | 994x2048 |
+| `groves/glasswood_tree_2.png` | 602x1024 | 1204x2048 |
+| `groves/glasswood_tendril_1.png` | 481x1024 | 961x2048 |
+| `groves/glasswood_tendril_2.png` | 499x1024 | 998x2048 |
+| `groves/ember_hollow_tree_1.png` | 631x1024 | 1261x2048 |
+| `groves/ember_hollow_tree_2.png` | 585x1024 | 1169x2048 |
+| `groves/ember_hollow_tendril_1.png` | 498x1024 | 996x2048 |
+| `groves/ember_hollow_tendril_2.png` | 547x1024 | 1094x2048 |
+| `groves/tidelight_reef_tree_1.png` | 583x1024 | 1165x2048 |
+| `groves/tidelight_reef_tree_2.png` | 530x1024 | 1061x2048 |
+| `groves/tidelight_reef_tendril_1.png` | 430x1024 | 861x2048 |
+| `groves/tidelight_reef_tendril_2.png` | 526x1024 | 1052x2048 |
+| `groves/circuit_orchard_tree_1.png` | 614x1024 | 1228x2048 |
+| `groves/circuit_orchard_tree_2.png` | 640x1024 | 1281x2048 |
+| `groves/circuit_orchard_tendril_1.png` | 553x1024 | 1105x2048 |
+| `groves/circuit_orchard_tendril_2.png` | 450x1024 | 899x2048 |
+| `groves/duskheart_tree_1.png` | 571x1024 | 1141x2048 |
+| `groves/duskheart_tree_2.png` | 595x1024 | 1191x2048 |
+| `groves/duskheart_tendril_1.png` | 639x1024 | 1278x2048 |
+| `groves/duskheart_tendril_2.png` | 443x1024 | 887x2048 |
 
 ## Music (`assets/music/`)
 

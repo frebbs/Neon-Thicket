@@ -62,6 +62,7 @@ typedef struct Coil {
      * speed the Coil had. */
     float progress;           /* 0..1 towards this Coil's next step */
     float speed;              /* times the field's steps_per_second (1 = normal) */
+    float frenzy;             /* seconds left FRENZIED (its head touched blight): x tune.frenzy_speed */
 } Coil;
 
 typedef struct CoilField {

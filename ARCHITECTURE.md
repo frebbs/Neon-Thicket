@@ -42,8 +42,17 @@ src/
     coil.h/.c               the Coils: one segment array, Coils as slices of it, stepping, following, splitting
     world_internal.h        helpers the world*.c files share (emit, scoring, destroy_segment...), for them only
     world_guardian.c        the Lattice Wyrm (Glasswood's guardian) and the Harvest Run
-    world_creatures.c       the creatures in a session: when moths come, eating, shooting, touching
+    world_creatures.c       the creatures in a session: the moth's rules, and the hub that hands ticks, shots and the
+                            lance on to the newer creatures
     moth.h/.c               the Lantern Moth's flight (a pool of MOTH_MAX looping around a moving centre)
+    critters.h/.c           the Sower, Blight Wisp and Weaver's movement, and the seed and thread pools (CritterSet)
+    world_sower.c           the Sower and its seeds in a session (sowing, sprouting, shooting)
+    world_blight.c          the Blight Wisp, blight on crystals (spreading, cleansing) and frenzied Coils
+    world_weaver.c          the Weaver and its threads (finding a gap, spinning, blocking, cutting)
+    world_draw_critters.c   drawing the Sower, seeds, Wisp, blighted crystals, Weaver and threads
+    grove.h/.c              the five groves: names, files, palette sets, light colours; grove_for_wave
+    world_grove.c           drawing the grove behind the field in depth (backdrop, trees, tendrils, parallax) and
+                            which grove images the streamer should keep (world_art_wanted)
     layout.h/.c             the starting field, and the palette each wave takes (the field itself stays)
     pruner.h/.c             the player's craft (movement in the root zone, sliding along crystals) and its shot pool
     world.h/.c              one play session: the rules (phases, waves, shots, hits, the Rootline, lives, score, events)
@@ -51,7 +60,8 @@ src/
     hud.h/.c                the top HUD strip and the phase messages
     demo_bot.h/.c           a scripted player (replay tool, tests, Debug NEON_SCENE=bot; the attract mode later)
     backdrop.h/.c           the forest's air behind the menus and the field: motes, fireflies, spore streams, root sparks (stateless, from the clock)
-    art.h/.c                the texture table: four sprites, Glasswood's backdrop, the soft dot made in code
+    art.h/.c                the texture table: sprites (loaded at start-up), the soft dot made in code, and every
+                            grove's layers STREAMED by a worker thread in 1080p or 4K (Neon Bulwark's streamer)
     particle.h/.c           particle pool (ported): explosions, sparks, debris, muzzle flash
 ~~~
 
@@ -79,6 +89,28 @@ at zero; `grid_blocked` is true for a crystal or anything outside the field (so 
 case in the Coil rules). `flash` counts down a few ticks after a hit, for drawing only. **Regrowth** (the living
 thicket): `regrow` counts the ticks a damaged crystal has been left alone; every `tune.crystal_regrow_seconds` (9)
 it gets a hit point back, up to full, and a new hit starts the count again.
+
+## Groves (`game/grove.c`, `game/world_grove.c`)
+Every `wyrm_every` waves the game moves on to the next of five groves (`grove_for_wave`; after the fifth, the
+first again): Glasswood, Ember Hollow, Tidelight Reef, Circuit Orchard, Duskheart. `World.grove` (and
+`grove_from`, the last wave's) is set in `world_start_wave`. A grove has its own palette SET (indices into
+`layout.c`'s 18 palettes; Glasswood keeps its six), its first being its own look (guardian waves), the colours of
+its floating lights, its name (shown on its first wave's card) and its files. Every grove's guardian is the Lattice
+Wyrm until each has its own (TECH_DEBT TD-010).
+**In depth (living groves step 2, 2026-11-28):** `world_draw_grove` draws, back to front, the FAR backdrop (through the
+flow shader, swaying, `grove_oversize`), the MID layer (the grove's two giant trees standing at the edges, plus a
+smaller dimmer flipped pair further in, breathing through the flow shader), and the NEAR layer (eight tendrils
+hanging from the top at the edges, each a pendulum: the sprite is rotated about its top). Each layer shifts against
+the Pruner's position (`grove_parallax_far/mid/near`). Entering a new grove, its layers fade in over the last grove's
+during the first wave's intro (`grove_fade_time`; the old backdrop stays drawn under the new one, so the crossfade
+of two opaque images never dims). Drawing only. The files: `assets/backgrounds/<grove>.png` (4K:
+`4k/<grove>.jpg`) and `assets/groves/<grove>_tree_1/2.png`, `_tendril_1/2.png` (4K: `assets/groves/4k/`).
+**Streaming (`game/art.c`, from Neon Bulwark M12):** the grove layers are `ART_GROVE_FIRST..LAST` (5 per grove).
+Each frame `app_render` asks `world_art_wanted` which to keep (the grove's; the last grove's while it fades out;
+the next grove's during a guardian wave and the Harvest Run, so it's ready) and `art_stream` releases the rest,
+uploads a finished decode and hands the worker thread the next missing file (4K when the scene is bigger than
+1080p, falling back to the 1080p file). A missing file is logged once and that layer isn't drawn. The thread is
+joined in `art_release`.
 
 ## The field and the wave palettes (`game/layout.c`)
 A new game scatters its field (`layout_grow`: `field_density` above the root zone, `field_density_root` in it, from
@@ -126,6 +158,35 @@ life (PLAYING only). Shots test moths first (`creatures_shot`, `moth_hit_radius`
 the moths fly off (`creatures_scatter`); a new wave clears the pool. The Harvest Run brings `harvest_run_moths`
 HARMLESS moths that settle among the lumens: no eating, no harm, just points. Drawn with beating wings (the sprite
 squeezed sideways in time) and an amber glow that grows with `lumens`; a vector fallback.
+
+## The Sower, the Blight Wisp and the Weaver (M7, 2026-11-28)
+Movement in `game/critters.c` (pools in `World.critters`, a `CritterSet`), rules in `world_sower.c`, `world_blight.c`,
+`world_weaver.c`; `world_creatures.c` calls each from `creatures_update` / `_shot` / `_lance` / `_harvest_run` /
+`_scatter`. Each kind comes through `creatures_due` (from its `*_first_wave`, every gap_min..max seconds of PLAYING,
+never in a guardian wave, up to its max alive), shared with the moth. All of them live in the band between the entry
+row and the root zone (`critter_band_top/bottom`), so none can touch the Pruner.
+- **Sower** (`sower_first_wave` 3): drifts diagonally, bouncing off the sides and the band, for `sower_life`, then
+  leaves upwards. Every `sower_drop_gap` it drops a SEED in the empty cell under it (not on a thread, not in the root
+  zone); a seed sprouts into a plain crystal after `seed_sprout_time` (`world_grow_crystal_at`, so the usual "never
+  too low, never under the Pruner, never on a thread" rules hold). Shots and the lance hit seeds (`score_seed`).
+- **Blight Wisp** (`wisp_first_wave` 6, Ember Hollow's first): crosses on a sine path; entering a cell with a plain
+  or lumen crystal it may blight it (`wisp_infect_chance`). `Grid.blight`: every `blight_spread_time` one blighted
+  crystal (a fair random pick: count, then walk to the n-th) infects a 4-neighbour, up to `blight_max`. A blighted
+  crystal never regrows (`grid_update`), a blighted lumen pays no harvest (`grid_count_bright_lumens`), and a Coil
+  head next to one makes its Coil FRENZIED (`Coil.frenzy` seconds at `frenzy_speed`, kept by both pieces of a split).
+  A shot reaching a blighted crystal CLEANSES it and its blighted 8-neighbours instead of chipping it (`blight_shot`,
+  `score_cleanse` each); breaking a blighted crystal (bloom, lance) ends its blight with it (`grid_damage`).
+- **Weaver** (`weaver_first_wave` 11, Tidelight Reef's first): picks a GAP at random from all of them (two crystals
+  on a row with `weaver_span_min..max` empty cells between, `walk_gaps`), flies there, spins `weaver_spin_time`
+  (shootable), then makes a THREAD (`World.critters.threads`, cells marked in `Grid.thread`) and leaves.
+  `grid_blocked` counts thread cells, so Coils turn at a thread; shots stop at it (`EVT_THREAD_HIT`); nothing grows
+  on it. It is CUT when an anchor crystal is gone (checked every tick, not during the Harvest Run, whose field is a
+  different one) or by the lance. At most `weaver_max_threads`.
+Seeds, blight and threads are part of the field: they stay between waves, like the crystals. The Harvest Run drops
+seeds and every flying creature. Drawing (`world_draw_critters.c`): sprites with vector fallbacks; the Wisp and
+blighted crystals go through the flow shader (never still), seeds swell and pulse faster as they near sprouting, a
+spinning Weaver draws its thread growing across the gap. Dev cheat F5 brings the creatures in turn
+(`world_cheat_spawn_creature`). Tests: `tests/test_critters.c`.
 
 ## Coils (`game/coil.c`)
 - **One array, slices, no copies.** Every segment of a wave is in `CoilField.segs` (256). A `Coil` is `first` +
@@ -202,10 +263,7 @@ A run is **marked** (never enters the tables, achievements ignore it) if a dev c
 game, or if it was ever slowed by the game speed setting (`world_hiscore_counts`).
 
 ## Drawing (`game/world_draw.c`)
-Glasswood's backdrop (dimmed to `background_brightness`) **alive** (living groves step 1, 2026-11-28: drawn
-`grove_oversize` and swaying by `grove_drift` on a slow loop, through the flow shader `flow.frag` via
-`renderer_flow_sprite`, which curls its mist and makes its glow patches breathe: `grove_flow_clock` / `_drift` /
-`_breathe`, on the menu clock), the backdrop's lights (`backdrop.c`: rising motes, wandering fireflies that blink,
+the grove in depth (`world_draw_grove`, see Groves: the backdrop dimmed to `background_brightness` and alive through the flow shader, `grove_flow_clock` / `_drift` / `_breathe`, then its trees and tendrils), the backdrop's lights in the grove's colours (`backdrop.c`: rising motes, wandering fireflies that blink,
 streams of falling spores, sparks rising out of the root zone; pure functions of the clock, so the rules never see
 them and the replay fingerprint didn't change), then (shaken by the trauma offset) the grid's
 lattice and root line, crystals (dimmer and smaller as they lose hit points, white for a few ticks when hit), Coils
@@ -225,7 +283,10 @@ big screen) and the 1080p PNG otherwise; the sprites are one size, big enough fo
   reading/writing outside play.
 - App owns everything (window, GPU device, renderer, Art textures, Audio, Input's gamepads) and releases it in
   reverse order in `app_shutdown` (safe on a half-initialised App).
-- The World, Grid and event queue own nothing; tests keep a World `static` (~30 KB) rather than on the stack.
+- The World, Grid and event queue own nothing; tests keep a World `static` rather than on the stack.
+- The Art's streaming thread, mutex and condition variable are owned by the Art (`art_load` creates them,
+  `art_release` stops and joins the thread first, then frees a decode nobody collected, then the textures).
+  The pixels of a decode belong to the thread until it hands them over under the lock, then to the main thread.
 
 ## Saving
 SDL pref path: `~/.local/share/neonthicket/neon-thicket/`: `save.cfg` (settings and bindings), `scores.cfg`,

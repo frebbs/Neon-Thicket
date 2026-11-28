@@ -62,7 +62,7 @@ static float hash01(Uint32 i, Uint32 k)
  * with the same number don't share their "random" values. */
 enum { SEED_FIREFLY = 1000, SEED_STREAM = 2000, SEED_SPORE = 3000, SEED_ROOT = 4000 };
 
-static void draw_motes(Renderer *r, const Texture *dot, float t, float strength)
+static void draw_motes(Renderer *r, const Texture *dot, float t, float strength, const Color *colors)
 {
     const float h = (float)GAME_HEIGHT + 2.0f * tune.backdrop_mote_margin;
     for (Uint32 i = 0; i < BACKDROP_MOTES; i++) {
@@ -74,7 +74,7 @@ static void draw_motes(Renderer *r, const Texture *dot, float t, float strength)
         float size  = tune.backdrop_mote_size * (0.5f + hash01(i, 5));
         /* Each mote twinkles slowly, out of step with the others. */
         float lit   = 0.5f + 0.5f * SDL_sinf(t * (0.5f + hash01(i, 6)) + hash01(i, 7) * 6.283f);
-        Color c     = MOTE_COLORS[i % MOTE_COLOR_COUNT];
+        Color c     = colors[i % MOTE_COLOR_COUNT];
         c.a         = tune.backdrop_mote_alpha * (0.35f + 0.65f * lit) * strength;
         renderer_sprite(r, dot, vec2(x, y), size, size, 0.0f, c);
     }
@@ -149,14 +149,14 @@ static void draw_root_sparks(Renderer *r, const Texture *dot, float t, float str
     }
 }
 
-void backdrop_draw(Renderer *r, const Art *art, Uint64 tick, float alpha, float strength)
+void backdrop_draw(Renderer *r, const Art *art, Uint64 tick, float alpha, float strength, const Color *lights)
 {
     const Texture *dot = art_dot(art);
     if (dot == NULL || strength <= 0.0f) return;
     /* Time between this tick and the next, so the lights glide smoothly on
      * a fast monitor instead of stepping at 60 Hz. */
     const float t = ((float)tick + alpha) * GAME_TICK_DT;
-    draw_motes(r, dot, t, strength);
+    draw_motes(r, dot, t, strength, lights != NULL ? lights : MOTE_COLORS);
     draw_spores(r, dot, t, strength);
     draw_root_sparks(r, dot, t, strength);
     draw_fireflies(r, dot, t, strength);

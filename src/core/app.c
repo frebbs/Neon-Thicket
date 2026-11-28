@@ -402,9 +402,11 @@ static void app_update(App *app, float dt)
  * benchmark; that returns with the benchmark, TECH_DEBT TD-006.) */
 static void app_render(App *app, float alpha)
 {
-    /* 4K art when the scene is drawn bigger than 1080p (RENDER = NATIVE on
-     * a big screen), from the size of the last frame's scene. */
-    art_set_hires(&app->art, app->gpu, app->renderer.scene_width > (Uint32)GAME_WIDTH);
+    /* The grove images needed now: 4K when the scene is drawn bigger than
+     * 1080p (RENDER = NATIVE on a big screen), from the last frame's size. */
+    ArtId want[3 * GROVE_LAYER_COUNT];
+    int wanted = world_art_wanted(&app->world, want, (int)SDL_arraysize(want));
+    art_stream(&app->art, app->gpu, want, wanted, app->renderer.scene_width > (Uint32)GAME_WIDTH);
     if (!renderer_begin_frame(&app->renderer)) {
         return;
     }

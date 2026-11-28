@@ -51,6 +51,23 @@ static const EventSound EVENT_SOUNDS[EVT_COUNT] = {
     [EVT_MOTH_ARRIVED]  = { true, SFX_MOTH_ARRIVE,    0.8f },
     [EVT_MOTH_ATE]      = { true, SFX_MOTH_EAT,       0.6f },
     [EVT_MOTH_SHOT]     = { true, SFX_MOTH_SHOT,      0.9f },
+    /* The Sower, the Blight Wisp and the Weaver (approved 2026-11-28). A
+     * shot creature reuses the moth's pop; a sprout the Rootline's. */
+    [EVT_SOWER_ARRIVED] = { true, SFX_SOWER_ARRIVE,   0.8f },
+    [EVT_SOWER_SHOT]    = { true, SFX_MOTH_SHOT,      0.9f },
+    [EVT_SEED_DROPPED]  = { true, SFX_SEED_DROP,      0.5f },
+    [EVT_SEED_SHOT]     = { true, SFX_SEED_SHOT,      0.8f },
+    [EVT_SEED_SPROUTED] = { true, SFX_CRYSTAL_SPROUT, 0.5f },
+    [EVT_WISP_ARRIVED]  = { true, SFX_WISP_ARRIVE,    0.8f },
+    [EVT_WISP_SHOT]     = { true, SFX_MOTH_SHOT,      0.9f },
+    [EVT_BLIGHT_SPREAD] = { true, SFX_BLIGHT_SPREAD,  0.45f },
+    [EVT_BLIGHT_CLEANSED] = { true, SFX_BLIGHT_CLEANSED, 0.9f },
+    [EVT_COIL_FRENZIED] = { true, SFX_WYRM_PHASE,     0.5f },
+    [EVT_WEAVER_ARRIVED] = { true, SFX_WEAVER_ARRIVE, 0.8f },
+    [EVT_WEAVER_SHOT]   = { true, SFX_MOTH_SHOT,      0.9f },
+    [EVT_THREAD_SPUN]   = { true, SFX_THREAD_SPIN,    0.8f },
+    [EVT_THREAD_HIT]    = { true, SFX_WYRM_GLANCE,    0.45f },
+    [EVT_THREAD_CUT]    = { true, SFX_THREAD_CUT,     0.9f },
 };
 
 bool sound_for_event(const GameEvent *e, SfxId *id, float *volume, float *pan)

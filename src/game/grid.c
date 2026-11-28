@@ -59,11 +59,12 @@ void grid_set(Grid *g, int col, int row, CellKind kind)
     g->flash[row][col] = 0;
     g->regrow[row][col] = 0;
     g->dimmed[row][col] = false;
+    g->blight[row][col] = false;
 }
 
 bool grid_blocked(const Grid *g, int col, int row)
 {
-    return !grid_in_bounds(col, row) || g->cells[row][col] != CELL_EMPTY;
+    return !grid_in_bounds(col, row) || g->cells[row][col] != CELL_EMPTY || g->thread[row][col];
 }
 
 bool grid_damage(Grid *g, int col, int row)
@@ -78,6 +79,7 @@ bool grid_damage(Grid *g, int col, int row)
     g->cells[row][col] = CELL_EMPTY;
     g->hp[row][col]    = 0;
     g->dimmed[row][col] = false;
+    g->blight[row][col] = false;   /* the blight goes with the crystal */
     return true;
 }
 
@@ -85,7 +87,7 @@ int grid_count_bright_lumens(const Grid *g)
 {
     int n = 0;
     for (int row = 0; row < GRID_ROWS; row++) {
-        for (int col = 0; col < GRID_COLS; col++) n += g->cells[row][col] == CELL_LUMEN && !g->dimmed[row][col];
+        for (int col = 0; col < GRID_COLS; col++) n += g->cells[row][col] == CELL_LUMEN && !g->dimmed[row][col] && !g->blight[row][col];
     }
     return n;
 }
@@ -113,6 +115,7 @@ void grid_update(Grid *g)
             if (g->flash[row][col] > 0) g->flash[row][col]--;
             /* A damaged crystal left alone grows back, one hit point at a time. */
             if (g->cells[row][col] == CELL_EMPTY || g->hp[row][col] >= tune.crystal_hp || regrow_ticks <= 0) continue;
+            if (g->blight[row][col]) continue;   /* a blighted crystal never heals by itself */
             if (++g->regrow[row][col] >= regrow_ticks) {
                 g->regrow[row][col] = 0;
                 g->hp[row][col]++;

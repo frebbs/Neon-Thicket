@@ -5,6 +5,7 @@
 #include "game/layout.h"
 
 #include <SDL3/SDL.h>
+#include "game/grove.h"
 #include "game/pruner.h"   /* pruner_lowest_shootable_row */
 #include "game/tuning.h"
 
@@ -18,6 +19,22 @@ static const Palette PALETTES[PALETTE_COUNT] = {
     { "azure",     false, { 0.35f, 0.60f, 1.00f, 1 }, { 0.60f, 0.90f, 1.00f, 1 }, { 0.35f, 0.55f, 1.00f, 1 }, { 0.75f, 0.40f, 1.00f, 1 } },
     { "teal",      false, { 0.20f, 0.90f, 0.82f, 1 }, { 0.60f, 1.00f, 0.95f, 1 }, { 0.20f, 0.80f, 0.75f, 1 }, { 1.00f, 0.40f, 0.55f, 1 } },
     { "frost",     false, { 0.82f, 0.92f, 1.00f, 1 }, { 0.65f, 0.80f, 1.00f, 1 }, { 0.70f, 0.85f, 1.00f, 1 }, { 0.40f, 0.65f, 1.00f, 1 } },
+    /* Ember Hollow (2026-11-28): reds and roses, never orange (the bloom's). */
+    { "crimson",   false, { 1.00f, 0.25f, 0.30f, 1 }, { 1.00f, 0.60f, 0.65f, 1 }, { 0.85f, 0.20f, 0.25f, 1 }, { 1.00f, 0.40f, 0.80f, 1 } },
+    { "rose",      false, { 1.00f, 0.40f, 0.65f, 1 }, { 1.00f, 0.75f, 0.85f, 1 }, { 0.90f, 0.30f, 0.55f, 1 }, { 1.00f, 0.30f, 0.35f, 1 } },
+    { "garnet",    false, { 0.85f, 0.25f, 0.55f, 1 }, { 1.00f, 0.55f, 0.75f, 1 }, { 0.70f, 0.20f, 0.45f, 1 }, { 1.00f, 0.45f, 0.45f, 1 } },
+    /* Tidelight Reef: teals and violets, underwater. */
+    { "lagoon",    false, { 0.15f, 0.95f, 0.85f, 1 }, { 0.55f, 0.75f, 1.00f, 1 }, { 0.15f, 0.70f, 0.75f, 1 }, { 0.65f, 0.40f, 1.00f, 1 } },
+    { "abyss",     false, { 0.55f, 0.40f, 1.00f, 1 }, { 0.45f, 1.00f, 0.95f, 1 }, { 0.45f, 0.35f, 0.95f, 1 }, { 0.20f, 0.90f, 0.85f, 1 } },
+    { "pearl",     false, { 0.60f, 0.95f, 1.00f, 1 }, { 0.85f, 0.75f, 1.00f, 1 }, { 0.45f, 0.80f, 0.90f, 1 }, { 0.80f, 0.45f, 1.00f, 1 } },
+    /* Circuit Orchard: acid greens on black. */
+    { "acid",      false, { 0.60f, 1.00f, 0.20f, 1 }, { 0.90f, 1.00f, 0.60f, 1 }, { 0.45f, 0.85f, 0.15f, 1 }, { 0.20f, 1.00f, 0.80f, 1 } },
+    { "trace",     false, { 0.25f, 1.00f, 0.55f, 1 }, { 0.70f, 1.00f, 0.85f, 1 }, { 0.20f, 0.80f, 0.45f, 1 }, { 0.70f, 1.00f, 0.25f, 1 } },
+    { "signal",    false, { 0.40f, 1.00f, 0.85f, 1 }, { 0.75f, 1.00f, 0.55f, 1 }, { 0.30f, 0.85f, 0.70f, 1 }, { 0.55f, 1.00f, 0.30f, 1 } },
+    /* Duskheart: white and pale light (gold stays the lumen's). */
+    { "moon",      false, { 0.95f, 0.95f, 1.00f, 1 }, { 1.00f, 0.90f, 0.80f, 1 }, { 0.75f, 0.75f, 0.85f, 1 }, { 1.00f, 0.95f, 0.85f, 1 } },
+    { "ivory",     false, { 1.00f, 0.95f, 0.85f, 1 }, { 0.85f, 0.85f, 1.00f, 1 }, { 0.85f, 0.80f, 0.70f, 1 }, { 0.80f, 0.80f, 1.00f, 1 } },
+    { "lilac",     false, { 0.85f, 0.75f, 1.00f, 1 }, { 1.00f, 0.95f, 1.00f, 1 }, { 0.70f, 0.60f, 0.90f, 1 }, { 1.00f, 0.95f, 0.90f, 1 } },
 };
 
 const Palette *palette_get(int index)
@@ -50,10 +67,16 @@ float palette_original_share(int from, int to, float k)
     return a + (b - a) * k;
 }
 
-int palette_pick(Rng *rng, int previous)
+int palette_pick(Rng *rng, int grove, int previous)
 {
-    int n = rng_range(rng, 0, PALETTE_COUNT - 1);   /* one of the others... */
-    return n >= previous ? n + 1 : n;              /* ...skipping 'previous' */
+    const Grove *g = grove_get(grove);
+    /* The grove's palettes other than 'previous', then one of them at random. */
+    int options[GROVE_PALETTES_MAX], count = 0;
+    for (int i = 0; i < g->palette_count; i++) {
+        if (g->palettes[i] != previous) options[count++] = g->palettes[i];
+    }
+    if (count == 0) return g->palettes[0];
+    return options[rng_range(rng, 0, count)];   /* rng_range: 'max' is exclusive */
 }
 
 void layout_grow(Grid *g, Rng *rng)

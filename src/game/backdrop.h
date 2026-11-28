@@ -15,5 +15,7 @@
 
 /* Draws the lights for menu tick 'tick' (60 per second), interpolated by
  * 'alpha' (0..1) towards the next tick, at 'strength' (0..1: the play field
- * uses a dimmer backdrop than the title). 'art' may be NULL: no motes then. */
-void backdrop_draw(Renderer *r, const Art *art, Uint64 tick, float alpha, float strength);
+ * uses a dimmer backdrop than the title). 'art' may be NULL: no motes then.
+ * 'lights' is three colours for the motes (the grove's: Grove.lights), or
+ * NULL for Glasswood's own. */
+void backdrop_draw(Renderer *r, const Art *art, Uint64 tick, float alpha, float strength, const Color *lights);
