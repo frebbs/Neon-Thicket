@@ -84,7 +84,7 @@ static void prune_wave(World *w)
 {
     /* Blooms are remembered and burst AFTER the sweep, so a burst can't
      * damage crystals the sweep is about to clear anyway. */
-    enum { BLOOM_MAX = 32 };
+    enum { BLOOM_MAX = GRID_COLS * GRID_ROWS };   /* every cell could be one: none is left unburst */
     struct { int col, row; } blooms[BLOOM_MAX];
     int bloom_count = 0, cleared = 0;
     for (int row = grid_root_row(); row < GRID_ROWS; row++) {

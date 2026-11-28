@@ -614,6 +614,9 @@ int app_submit_score(App *app, const char *initials)
     ScoreEntry e = { .score = w->score, .wave = w->wave, .ship = (int)w->ship };
     /* snprintf copies at most sizeof - 1 chars and always ends with '\0'. */
     SDL_snprintf(e.initials, sizeof e.initials, "%s", initials);
+    /* A Daily that crossed UTC midnight is filed under the day it ENDED on: the
+     * table is for one date at a time, and the old date's would be wiped at the next look. */
+    if (w->mode == MODE_DAILY) scores_set_today(&app->scores, app_today());
     int rank = scores_insert(&app->scores, w->mode, w->difficulty, &e);
     SDL_snprintf(app->scores.last_initials, sizeof app->scores.last_initials, "%s", e.initials);
     scores_clean_initials(app->scores.last_initials);

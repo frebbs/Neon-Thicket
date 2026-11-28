@@ -20,6 +20,7 @@ void world_cheat_set_infinite_lives(World *w, bool on)
 
 void world_cheat_skip_wave(World *w)
 {
+    if (w->phase == PHASE_GAME_OVER || w->phase == PHASE_UPGRADE) return;   /* not out of a game over or CHOOSE 1 OF 3 */
     w->cheated = true;
     world_start_wave(w, w->wave + 1);
 }
@@ -32,6 +33,7 @@ void world_cheat_set_immortal(World *w, bool on)
 
 void world_cheat_to_guardian(World *w)
 {
+    if (w->phase == PHASE_GAME_OVER || w->phase == PHASE_UPGRADE) return;
     w->cheated = true;
     int wave = w->wave + 1;
     while (!guardian_wave(wave)) wave++;

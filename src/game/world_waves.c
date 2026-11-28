@@ -138,7 +138,8 @@ static void resolve(WaveDef *d, Uint64 seed, int wave)
  * from alternating sides, spread over the gap to the next one. */
 static void apply_swarm(WaveDef *d)
 {
-    const int split = SDL_max(tune.mod_swarm_split, 1);
+    /* No more than the wave has room for: a wave of many Coils splits less, but never drops Coils. */
+    const int split = SDL_max(1, SDL_min(tune.mod_swarm_split, WAVE_SPAWN_MAX / SDL_max(d->coil_count, 1)));
     const WaveDef before = *d;   /* a copy to read from while 'd' is rewritten */
     d->coil_count = 0;
     float last = 0.0f;

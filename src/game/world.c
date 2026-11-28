@@ -130,6 +130,8 @@ void world_start_wave(World *w, int wave)
     w->grove = grove_for_wave(wave);
     w->wave_life_lost = false;
     w->wave_misses = 0;
+    w->rewards.stasis = 0.0f;       /* a special fired at the end of the last wave does not carry over */
+    w->rewards.drone_time = 0.0f;
     world_wave_prepare(w);         /* what this wave is, by mode: w->def, the grove's modifier, the loop (world_waves.c) */
     if (wave > 1) new_field(w);    /* new colours every wave; the field stays */
     else if (w->def.palette >= 0) w->palette = w->palette_from = w->def.palette;   /* (wave 1 with a palette of its own) */

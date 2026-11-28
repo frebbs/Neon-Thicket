@@ -548,8 +548,19 @@ static void test_reward_cheats(void)
     CHECK(w.moths.moths[0].alive && w.moths.moths[0].elite);
 }
 
+/* M14 debt: a special still running when a wave ends does not carry into the next one. */
+static void test_special_ends_with_wave(void)
+{
+    playing_on(52, 2);
+    w.rewards.stasis = 9.0f;
+    w.rewards.drone_time = 9.0f;
+    world_cheat_skip_wave(&w);
+    CHECK(w.rewards.stasis == 0.0f && w.rewards.drone_time == 0.0f);
+}
+
 int main(void)
 {
+    test_special_ends_with_wave();
     test_capsule_drops();
     test_capsule_falls();
     test_weapon_levels();
