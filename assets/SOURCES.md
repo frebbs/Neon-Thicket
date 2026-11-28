@@ -204,7 +204,7 @@ Output sizes (1024 / 2048 versions):
 
 **ACE-Step 1.5** turbo (`acestep_v1.5_turbo`, text encoders `qwen_0.6b_ace15` + `qwen_4b_ace15`, VAE `ace_1.5_vae`;
 8 steps, euler/simple, cfg 1), via `/usr/bin/python3 tools/gen_music.py NAME --bpm BPM --bars 32 --seed SEED --key KEY --tags TAGS`.
-Instrumental, 4/4, 32 bars. **heard and approved by the author** (generated and looped while they were away): the source
+Instrumental, 4/4, 32 bars. **Heard in the game and approved by the author** (generated and looped by the agent): the source
 FLACs are in the git-ignored `review/decided/m1-music/`.
 
 | File | Name | BPM | Key | Seed | Generated length |

@@ -6,9 +6,10 @@
  * guardians' arrivals and attacks, the modifiers and the victory. The data
  * types and what a layer means are in sfx_internal.h and sfx.c.
  *
- * written as numbers and checked only by the audio tests
- * (finite, in range, not silent). They are meant to be listened to: dump
- * them with `neon_sfx_dump` and change the numbers freely.
+ * Each sound was designed as numbers, checked by the audio tests (finite, in
+ * range, not silent) and then listened to in the game and approved by the
+ * author. To hear one on its own, dump them with `neon_sfx_dump`; change the
+ * numbers freely.
  * ============================================================================= */
 
 #include <stddef.h>   /* NULL */
