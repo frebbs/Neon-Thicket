@@ -87,7 +87,7 @@ artkit project `neon_thicket_bg` (Z-Image-Turbo, project seed 82, 1280x720), sty
 **A second head round** (keys `coil_headonly_a/b/c`, prompt "the head only of a serpent made of light, facing the
 viewer... no body, no neck, no tail") still drew whole coiled snakes: not used; in `review/decided/m1-art/`.
 
-## Grove depth layers and backdrops (2026-11-28, reviewed)
+## Grove depth layers and backdrops (2026-11-28, approved by the author in play the same day)
 
 Made; **every pick below was viewed in the game and approved by the author** (picked by eye from contact sheets, by an agent,
 as the author allowed). All candidates, their 4x masters and cut-outs, a contact sheet per grove
