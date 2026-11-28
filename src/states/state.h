@@ -77,10 +77,16 @@ extern const StateDef STATE_DEF_HISCORES;
 extern const StateDef STATE_DEF_HOWTO;
 
 /* HOW TO PLAY's pages (states/howto.c), also read by the tests. */
-enum { HOWTO_PAGE_COUNT = 4 };
+enum {
+    HOWTO_PAGE_COUNT = 6,
+    HOWTO_KEY_WIDTH  = 420,   /* a controls row: the key column's width, px */
+    HOWTO_TEXT_X     = 240,   /* a row with a sprite: where its name and text start, px */
+};
 const char *howto_title(int page);
 int         howto_line_count(int page);
-const char *howto_line(int page, int line);
+const char *howto_line(int page, int line);   /* a row's text */
+const char *howto_name(int page, int line);   /* a row's name (a controls row's key) */
+bool        howto_has_icon(int page, int line);   /* false: a controls row */
 
 /* Stack operations. They call the new top state's 'enter'. Call them from
  * a state's update and return straight after: the stack has changed.

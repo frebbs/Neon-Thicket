@@ -96,7 +96,9 @@ void app_dev_scene(App *app)
     } else if (scene != NULL && SDL_strcmp(scene, "launch") == 0) {
         state_push(app, STATE_LAUNCH);  /* the launch screen (mode, difficulty, craft), over the title */
     } else if (scene != NULL && SDL_strcmp(scene, "howto") == 0) {
-        state_push(app, STATE_HOWTO);   /* HOW TO PLAY, over the title */
+        state_push(app, STATE_HOWTO);   /* HOW TO PLAY, over the title (NEON_HOWTO_PAGE=3 opens page 4) */
+        const char *pg = SDL_getenv("NEON_HOWTO_PAGE");
+        if (pg != NULL) app->screens.howto.page = SDL_clamp(SDL_atoi(pg), 0, HOWTO_PAGE_COUNT - 1);
     } else if (scene != NULL && SDL_strcmp(scene, "scores") == 0) {
         app->screens.scores.highlight = -1;
         app->screens.scores.mode = (GameMode)app->save.settings.mode;                 /* as the title opens it: the tables last played */

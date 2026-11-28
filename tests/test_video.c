@@ -133,19 +133,44 @@ static void test_wanted(void)
     CHECK(world_art_wanted(&w, want, 3) == 3);               /* a short array is never overrun */
 }
 
-/* M13: HOW TO PLAY's words use only the vector font's characters and every line fits the screen. */
+/* M13: HOW TO PLAY's words use only the vector font's characters and every row fits its panel. */
+static bool font_safe(const char *s)
+{
+    for (; *s != '\0'; s++) {
+        if (SDL_strchr("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-+.:!<>/% ", *s) == NULL) return false;
+    }
+    return true;
+}
+
 static void test_howto(void)
 {
-    CHECK(HOWTO_PAGE_COUNT == 4);
+    CHECK(HOWTO_PAGE_COUNT == 6);
+    const float right = (float)GAME_WIDTH - tune.howto_left - 20.0f;   /* the panel's right edge, less a margin */
     for (int p = 0; p < HOWTO_PAGE_COUNT; p++) {
-        CHECK(howto_title(p)[0] != '\0' && howto_line_count(p) > 0);
+        CHECK(howto_title(p)[0] != '\0' && font_safe(howto_title(p)) && howto_line_count(p) > 0 && howto_line_count(p) <= 8);
         for (int i = 0; i < howto_line_count(p); i++) {
-            const char *s = howto_line(p, i);
-            for (const char *c = s; *c != '\0'; c++) CHECK(SDL_strchr("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-+.:!<>/% ", *c) != NULL);
-            CHECK(font_text_width(s, tune.howto_size) + tune.howto_left < (float)GAME_WIDTH - 60.0f);
+            const char *name = howto_name(p, i), *text = howto_line(p, i);
+            CHECK(name[0] != '\0' && text[0] != '\0' && font_safe(name) && font_safe(text));
+            if (howto_has_icon(p, i)) {
+                CHECK((float)HOWTO_TEXT_X + font_text_width(text, tune.howto_size) < right);
+                CHECK((float)HOWTO_TEXT_X + font_text_width(name, tune.howto_name_size) < right);
+            } else {   /* a controls row: the key in its column, the meaning after it */
+                CHECK(font_text_width(name, tune.howto_name_size) < (float)HOWTO_KEY_WIDTH - 20.0f);
+                CHECK(tune.howto_left + 40.0f + (float)HOWTO_KEY_WIDTH + font_text_width(text, tune.howto_size) < right);
+            }
         }
     }
-    CHECK(howto_line(9, 0)[0] == '\0' && howto_line(0, 99)[0] == '\0');
+    CHECK(howto_line(9, 0)[0] == '\0' && howto_line(0, 99)[0] == '\0' && howto_name(0, 99)[0] == '\0' && !howto_has_icon(9, 0));
+    /* Every power-up the game has is explained somewhere: its name is in a row. */
+    static const char *const NAMES[] = { "RAPID", "SPREAD", "LANCE+", "PIERCE", "OVERDRIVE", "CHAIN REACTION", "LANCE STORM", "GHOST FORM",
+                                         "PRUNE WAVE", "SEED MINE", "STASIS", "LUMEN BURST", "GUARDIAN", "ARC", "SHIELD" };
+    for (size_t n = 0; n < SDL_arraysize(NAMES); n++) {
+        bool found = false;
+        for (int p = 0; p < HOWTO_PAGE_COUNT; p++) {
+            for (int i = 0; i < howto_line_count(p); i++) found = found || SDL_strcmp(howto_name(p, i), NAMES[n]) == 0;
+        }
+        CHECK(found);
+    }
 }
 
 int main(void)

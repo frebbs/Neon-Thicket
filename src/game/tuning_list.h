@@ -1110,8 +1110,11 @@ TF(howto_heading_size, 8.0f, 200.0f, "HOW TO PLAY: heading size")
 TF(howto_title_size, 8.0f, 120.0f, "HOW TO PLAY: the page title line's size")
 TF(howto_left, 0.0f, 1920.0f, "HOW TO PLAY: left edge of the text")
 TF(howto_top, 0.0f, 1080.0f, "HOW TO PLAY: y of the first line")
-TF(howto_step, 10.0f, 200.0f, "HOW TO PLAY: distance between lines")
-TF(howto_size, 8.0f, 100.0f, "HOW TO PLAY: text size")
+TF(howto_step, 10.0f, 200.0f, "HOW TO PLAY: distance between rows (the middle of one to the next)")
+TF(howto_row_height, 10.0f, 200.0f, "HOW TO PLAY: height of a row's panel")
+TF(howto_name_size, 8.0f, 100.0f, "HOW TO PLAY: size of a row's name")
+TF(howto_icon_size, 10.0f, 200.0f, "HOW TO PLAY: size of a row's sprite")
+TF(howto_size, 8.0f, 100.0f, "HOW TO PLAY: size of a row's line of text")
 TF(howto_hint_y, 0.0f, 1080.0f, "HOW TO PLAY: y of the bottom hint")
 
 /* More power-ups (2026-11-28): head and clear drops with a pity clock, PIERCE, ARC, SHIELD and the four SURGEs. */
