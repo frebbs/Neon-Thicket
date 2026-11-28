@@ -113,6 +113,9 @@ bool sound_for_event(const GameEvent *e, SfxId *id, float *volume, float *pan)
     if (e->type < 0 || e->type >= EVT_COUNT || !EVENT_SOUNDS[e->type].has_sound) {
         return false;
     }
+    if (e->type == EVT_WAVE_CLEARED && e->value == 1) {
+        return false;   /* a guardian wave: the guardian's defeat plays its own sounds */
+    }
     if (e->type == EVT_COMBO_CHANGED && e->value <= 1) {
         return false;   /* only a RISING combo chimes; a broken chain is silent */
     }

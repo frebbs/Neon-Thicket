@@ -509,8 +509,23 @@ static void test_music(void)
     }
 }
 
+/* M14 review: a guardian wave is a cleared wave too (stats and achievements count it). */
+static void test_guardian_wave_counts_as_cleared(void)
+{
+    start_game(&w, 41, DIFFICULTY_NORMAL);
+    world_cheat_to_guardian(&w);
+    bool cleared = false;
+    world_cheat_clear_wave(&w);
+    for (int i = 0; i < 4 && !cleared; i++) {
+        world_update(&w, &in, GAME_TICK_DT);
+        cleared = saw_event(&w, EVT_WAVE_CLEARED, 1);
+    }
+    CHECK(cleared);
+}
+
 int main(void)
 {
+    test_guardian_wave_counts_as_cleared();
     printf("test_bosses\n");
     test_each_grove_has_its_guardian();
     test_matriarch_petals();

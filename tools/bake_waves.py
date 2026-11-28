@@ -77,18 +77,22 @@ def parse_fields(words, wave, guardian_line, limits):
         elif key == "coils":
             if wave["coils"]:
                 raise Bad("coils= is given twice")
-            wave["coils"] = [parse_coil(t, limits) for t in value.split(",") if t]
+            if "" in value.split(","):
+                raise Bad("coils= has an empty entry (a doubled or trailing comma)")   # the game's own parser refuses it too
+            wave["coils"] = [parse_coil(t, limits) for t in value.split(",")]
             if not wave["coils"]:
                 raise Bad("coils= lists no Coil")
             if len(wave["coils"]) > limits["WAVE_SPAWN_MAX"]:
                 raise Bad(f"more than {limits['WAVE_SPAWN_MAX']} Coils in one wave")
         elif key == "creatures":
             wave["creatures"] = [0.0] * len(CREATURES)
-            items = [] if value == "none" else [t for t in value.split(",") if t]
+            items = [] if value == "none" else value.split(",")
             if value != "none" and not items:
                 raise Bad("creatures= lists nothing (write creatures=none)")
             for item in items:
-                name, _, rate = item.partition(":")
+                name, colon, rate = item.partition(":")
+                if colon and not rate:
+                    raise Bad(f"creature '{name}' has a rate separator but no rate")
                 if name not in CREATURES:
                     raise Bad(f"unknown creature '{name}' (moth, sower, wisp, weaver or none)")
                 wave["creatures"][CREATURES.index(name)] = number(rate, f"creature '{name}'", 0, 4) if rate else 1.0

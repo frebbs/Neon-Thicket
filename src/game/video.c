@@ -16,7 +16,7 @@ bool video_info_parse(VideoInfo *out, const char *text)
     for (int i = 0; i < 6; i++) {
         char *end = NULL;
         long n = SDL_strtol(p, &end, 10);   // 'end' is where the number stopped
-        if (end == p || n <= 0 || n > 100000) return false;
+        if (end == p || n <= 0 || n > 8192) return false;   /* (small enough that cols * frame_w can not overflow an int) */
         v[i] = (int)n;
         p = end;
     }

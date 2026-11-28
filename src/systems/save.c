@@ -188,8 +188,8 @@ size_t save_format(const SaveData *data, char *buffer, size_t size)
         int value = (k->type == KEY_INT) ? *(const int *)field : (*(const bool *)field ? 1 : 0);
         if (!kv_appendf(buffer, size, &used, "%s = %d\n", k->name, value)) return 0;
     }
-    /* M13: hi-scores are no longer written here (systems/scores.c keeps
-     * the top-10 tables); old ones are still READ, once, for moving over. */
+    /* M13: hi-scores are no longer written here (systems/scores.c keeps the
+     * top-10 tables). Old ones in a save file are not read any more either. */
     for (int a = 0; a < ACTION_COUNT; a++) {
         if (bind_name((Action)a) == NULL) continue;
         for (int b = 0; b < INPUT_KEYS_PER_ACTION; b++) {

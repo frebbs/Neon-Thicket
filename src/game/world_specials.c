@@ -94,6 +94,8 @@ static void prune_wave(World *w)
                 blooms[bloom_count].col = col;
                 blooms[bloom_count++].row = row;
             }
+            if (w->grid.cells[row][col] == CELL_THORN) w->grid.barren[row][col] = true;   /* as when a shot breaks one */
+            w->grid.regrow[row][col] = 0;
             w->grid.cells[row][col]  = CELL_EMPTY;
             w->grid.hp[row][col]     = 0;
             w->grid.blight[row][col] = false;
@@ -131,7 +133,11 @@ static void place_mine(World *w)
 static void trip_mine(World *w, SeedMine *m, int head)
 {
     int lost = 0;
-    for (int seg = head; lost < tune.mine_segments && seg < COIL_SEG_MAX && coil_is_head(&w->coils, seg); seg++) {
+    /* Stop at the end of THIS Coil's own slice: past it, the next index is
+     * the head of whichever Coil was made next, which is not ours to shoot. */
+    const Coil *coil = coil_of(&w->coils, head);
+    const int end = coil != NULL ? coil->first + coil->count : head;
+    for (int seg = head; lost < tune.mine_segments && seg < end && coil_is_head(&w->coils, seg); seg++) {
         world_destroy_segment(w, seg, false);
         lost++;
     }

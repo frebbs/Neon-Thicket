@@ -389,6 +389,7 @@ static void regroup_coils(World *w)
     int longest = 0;                             /* this wave's longest Coil as planned (hand-made, generated or a SWARM's halves) */
     for (int i = 0; i < w->def.coil_count; i++) longest = SDL_max(longest, w->def.coils[i].length);
     if (longest == 0) longest = world_wave_coil_length(w->wave);
+    slots = SDL_max(slots, 1);                   /* (a Coil on the field means it is, but a division by zero is not worth the trust) */
     int length  = SDL_max(longest, (alive + slots - 1) / slots);
     int side    = rng_range(&w->rng, 0, 2) == 0 ? 1 : -1;
     int n = 0;
@@ -500,6 +501,10 @@ static void update_playing(World *w, const Input *in, float dt)
     if (p->alive && w->spawn_next >= w->spawn_count && coil_segments_alive(&w->coils) == 0 && !guardians_alive(w)) {
         creatures_scatter(w);       /* any moths still here fly off */
         if (w->guardian) {          /* the guardian is beaten: its bonus and the Harvest Run */
+            /* The wave is cleared too: stats and achievements count it (M14
+             * review: every fifth wave was skipped). value 1 = a guardian
+             * wave, whose own sounds play instead of the wave-clear jingle. */
+            world_emit(w, EVT_WAVE_CLEARED, 1, (float)GAME_WIDTH * 0.5f);
             guardian_defeated(w);
             return;
         }

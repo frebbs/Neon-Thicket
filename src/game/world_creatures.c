@@ -82,6 +82,8 @@ static void eat(World *w, Moth *m)
     w->grid.cells[row][col] = CELL_EMPTY;
     w->grid.hp[row][col] = 0;
     w->grid.dimmed[row][col] = false;
+    w->grid.blight[row][col] = false;   /* the blight goes with the crystal, as in grid_damage (M14 review) */
+    w->grid.regrow[row][col] = 0;
     if (lumen) m->lumens++;
     particles_sparks(&w->particles, grid_cell_center(col, row), MOTH_SPARK, lumen ? 8 : 4, -1.0f);
     world_emit(w, EVT_MOTH_ATE, lumen ? 1 : 0, m->pos.x);
