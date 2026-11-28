@@ -64,6 +64,9 @@ key `moth_b`, seed 1650528595547999142, subject prompt "a moth made of glowing l
 two large rounded forewings and two smaller hindwings with delicate vein patterns, a round glowing lantern-like core
 in the middle of its slender body, two feathery antennae pointing up, pale violet and white neon outlines with a warm
 amber glow in the core" (plus the usual style prefix and sprite ending). `process_sprite.py ... --size 192`.
+**Note (2026-11-28):** until this date `moth.png` was never made: `process_sprite.py` refused the image (its wings
+come close enough to the edge that the margin ran off it) and the game drew the vector moth. The tool now pads with
+transparent black when only the margin runs off, and refuses only content that touches the edge. 192 x 144.
 
 ## Backgrounds (`assets/backgrounds/`)
 
@@ -100,7 +103,7 @@ FLACs are in the git-ignored `review/decided/m1-music/`.
 **Calm layers** (`menu_calm.ogg`, `glasswood_calm.ogg`, `wyrm_calm.ogg`, 2026-11-27): the loop itself through a
 4th-order zero-phase Butterworth low-pass at 650 Hz, gain 0.85
 (`~/ai/ComfyUI/.venv/bin/python -I tools/make_calm.py assets/music/<name>.ogg assets/music/<name>_calm.ogg`). Plain
-DSP, no separation model (TECH_DEBT TD-003).
+DSP, no separation model (TECH_DEBT TD-003). Approved by the author 2026-11-28.
 
 Tags, game track:
 
@@ -125,7 +128,13 @@ pop, head burst, split, Coil arriving, crystal chip / shatter / sprout, dash, la
 approved by the author on 2026-11-27 (`tools/sfx_dump.c` writes them as WAV files to listen to). The Lattice Wyrm
 and the Harvest Run have seven of their own and the Lantern Moth three, all approved by the author on 2026-11-27.
 
-## Candidates for the next creatures (2026-11-27, in `review/7-next-creatures/`, not in the game yet)
+## The next creatures (approved by the author 2026-11-28; in `assets/sprites/`, not in the game until each is built)
+
+The author approved my leanings: `sower.png` = `sower_b` (seed 2406141057293645732, 189 x 192), `seed.png` =
+`seed_b` (1784331762531034701, 98 x 128), `wisp.png` = `wisp_a` (6711404522945283665, 133 x 192),
+`crystal_blight.png` = `crystal_blight_c` (2578583796722803297, 183 x 192), `weaver.png` = `weaver_b`
+(5643444244733491351, 192 x 181); `process_sprite.py` with `--size 192` (the seed 128). The nine sounds below were
+approved with them. All candidates are kept in `review/decided/7-next-creatures/`. Their prompts:
 
 Text-to-image in the `neon_thicket` project with the usual style prefix and sprite ending; seeds from the key.
 

@@ -50,7 +50,7 @@ src/
     world_draw.c            drawing a World: backdrop, grid, crystals, Coils, Pruner, particles (sprites or vectors)
     hud.h/.c                the top HUD strip and the phase messages
     demo_bot.h/.c           a scripted player (replay tool, tests, Debug NEON_SCENE=bot; the attract mode later)
-    backdrop.h/.c           drifting light motes behind the menus and the field (stateless, from the clock)
+    backdrop.h/.c           the forest's air behind the menus and the field: motes, fireflies, spore streams, root sparks (stateless, from the clock)
     art.h/.c                the texture table: four sprites, Glasswood's backdrop, the soft dot made in code
     particle.h/.c           particle pool (ported): explosions, sparks, debris, muzzle flash
 ~~~
@@ -88,7 +88,9 @@ the classic games, the **field stays** from wave to wave (crystals from shot seg
 `World.palette`; a guardian wave is always palette 0, Glasswood's, and the wave before it avoids 0). A palette (6,
 colours in code) recolours plain crystals (the grey sprite `crystal_mono.png`, tinted; palette 0 uses the original
 cyan sprite), the lattice and the root zone; lumen and bloom keep their colours. The field fades up during every
-wave's intro. (Same day, two other versions were tried and dropped: a whole new field every wave, then a layout
+wave's intro, and its colours **crossfade** from the last wave's palette (`World.palette_from`, set in `new_field`;
+drawing only) over `palette_fade_time`: `palette_mix` blends the colours, and where one palette uses the original
+sprite and the other the tinted grey one, both are drawn, weighted by `palette_original_share`. (Same day, two other versions were tried and dropped: a whole new field every wave, then a layout
 "top-up" each wave; the author chose the classic way.) Density with the bot (`neon_replay --density`, 2026-11-27):
 steady at about 50-90 crystals above the root zone over five minutes; through and after a guardian wave the real field
 stays the same (the probe counts the field set aside during a Harvest Run, marked 'h'; the earlier 'spikes' were the
@@ -200,7 +202,12 @@ A run is **marked** (never enters the tables, achievements ignore it) if a dev c
 game, or if it was ever slowed by the game speed setting (`world_hiscore_counts`).
 
 ## Drawing (`game/world_draw.c`)
-Glasswood's backdrop (dimmed to `background_brightness`), the motes, then (shaken by the trauma offset) the grid's
+Glasswood's backdrop (dimmed to `background_brightness`) **alive** (living groves step 1, 2026-11-28: drawn
+`grove_oversize` and swaying by `grove_drift` on a slow loop, through the flow shader `flow.frag` via
+`renderer_flow_sprite`, which curls its mist and makes its glow patches breathe: `grove_flow_clock` / `_drift` /
+`_breathe`, on the menu clock), the backdrop's lights (`backdrop.c`: rising motes, wandering fireflies that blink,
+streams of falling spores, sparks rising out of the root zone; pure functions of the clock, so the rules never see
+them and the replay fingerprint didn't change), then (shaken by the trauma offset) the grid's
 lattice and root line, crystals (dimmer and smaller as they lose hit points, white for a few ticks when hit), Coils
 (tail first; a light pulse runs down the body; body beads turn slowly; a head has a wide glow and a bright spark on
 its leading edge), the entry warning (the edge cell where the next Coil comes in pulses for `entry_warning_time`),

@@ -25,6 +25,31 @@ const Palette *palette_get(int index)
     return &PALETTES[SDL_clamp(index, 0, PALETTE_COUNT - 1)];
 }
 
+static Color mix_color(Color a, Color b, float k)
+{
+    return (Color){ a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k, a.a + (b.a - a.a) * k };
+}
+
+Palette palette_mix(int from, int to, float k)
+{
+    const Palette *a = palette_get(from), *b = palette_get(to);
+    k = SDL_clamp(k, 0.0f, 1.0f);
+    Palette p = *b;   /* a struct copy: name and 'original' from the new palette */
+    p.crystal = mix_color(a->crystal, b->crystal, k);
+    p.inner   = mix_color(a->inner, b->inner, k);
+    p.lattice = mix_color(a->lattice, b->lattice, k);
+    p.root    = mix_color(a->root, b->root, k);
+    return p;
+}
+
+float palette_original_share(int from, int to, float k)
+{
+    k = SDL_clamp(k, 0.0f, 1.0f);
+    float a = palette_get(from)->original ? 1.0f : 0.0f;
+    float b = palette_get(to)->original ? 1.0f : 0.0f;
+    return a + (b - a) * k;
+}
+
 int palette_pick(Rng *rng, int previous)
 {
     int n = rng_range(rng, 0, PALETTE_COUNT - 1);   /* one of the others... */

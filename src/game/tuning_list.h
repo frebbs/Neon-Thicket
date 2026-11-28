@@ -545,6 +545,43 @@ TF(backdrop_mote_margin, 0.0f, 400.0f,
    "motes start and end this far outside the screen, units")
 TF(backdrop_field_strength, 0.0f, 1.0f,
    "the backdrop behind the play field, x the menus' (1 = the same)")
+TSECTION("Living groves, step 1: the forest breathes (2026-11-28)")
+TF(grove_flow_clock, 0.0f, 40.0f,
+   "how fast the backdrop's mist curls: the flow shader's clock, x real time (Neon Bulwark's nebula: 4)")
+TF(grove_flow_drift, 0.0f, 0.05f,
+   "how far the backdrop's mist drifts and curls, in texture units (0.008 = ~15 units)")
+TF(grove_flow_breathe, 0.0f, 0.5f,
+   "how much the backdrop's glow patches brighten and dim (0.07 = +-7 %)")
+TF(grove_drift, 0.0f, 100.0f,
+   "how far the whole backdrop sways on its slow loop, units")
+TF(grove_oversize, 1.0f, 1.3f,
+   "the backdrop is drawn this much bigger than the screen, so its swaying edges never show")
+TF(palette_fade_time, 0.05f, 10.0f,
+   "seconds the field's colours take to crossfade into the new wave's palette (from the wave intro's start)")
+TF(firefly_size, 0.0f, 100.0f,
+   "a backdrop firefly's glow size, units")
+TF(firefly_alpha, 0.0f, 3.0f,
+   "a firefly's brightness at the peak of its blink")
+TF(firefly_wander, 0.0f, 400.0f,
+   "how far a firefly wanders from its home spot, units")
+TF(firefly_wander_speed, 0.0f, 5.0f,
+   "how fast fireflies wander (radians per second of their wander loops)")
+TF(firefly_blink_rate, 0.0f, 5.0f,
+   "firefly blinks per second, on average")
+TF(spore_fall_speed, 0.0f, 300.0f,
+   "how fast the streams of falling spores come down, units per second")
+TF(spore_stream_width, 0.0f, 400.0f,
+   "how wide a stream of falling spores is, units")
+TF(spore_size, 0.0f, 100.0f,
+   "a falling spore's size, units")
+TF(spore_alpha, 0.0f, 2.0f,
+   "a falling spore's brightness")
+TF(root_rise_speed, 0.0f, 300.0f,
+   "how fast the sparks rising from the root zone climb, units per second")
+TF(root_rise_height, 0.0f, 1080.0f,
+   "how high a root-zone spark climbs before it fades out, units")
+TF(root_rise_alpha, 0.0f, 2.0f,
+   "a root-zone spark's brightness at its start")
 TF(hud_strip_height, 0.0f, 200.0f,
    "height of the dark strip behind the top HUD line, units")
 TF(hud_strip_alpha, 0.0f, 1.0f,

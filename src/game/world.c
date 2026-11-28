@@ -162,6 +162,7 @@ void world_clear_spawn_area(World *w)
  * never look the same. */
 static void new_field(World *w)
 {
+    w->palette_from = w->palette;   /* the colours crossfade from these (world_draw) */
     if (guardian_wave(w->wave)) {
         w->palette = 0;
         return;

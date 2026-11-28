@@ -44,9 +44,42 @@ static const CrystalLook CRYSTAL_LOOKS[CELL_KIND_COUNT] = {
 
 /* A crystal dims and shrinks as it loses hit points and flashes white when
  * hit. Lumen crystals glow with a slow pulse; blooms throb faster. */
+/* How far the field's colours have crossfaded into this wave's palette:
+ * 0 at the start of the wave intro, 1 after tune.palette_fade_time. */
+static float palette_blend(const World *w)
+{
+    if (w->phase != PHASE_WAVE_INTRO) return 1.0f;
+    return SDL_min(1.0f, w->phase_time / tune.palette_fade_time);
+}
+
+/* A plain crystal's sprite while the palette crossfades: the tinted grey
+ * one and Glasswood's own (drawn as painted) can't blend by colour, so when
+ * one palette uses each, both are drawn, weighted by 'original_share'. */
+static void plain_crystal_sprite(Renderer *r, const Art *art, Vec2 c, float s, Color mono_tint, Color orig_tint,
+                                 float original_share)
+{
+    const Texture *mono = art_get(art, ART_CRYSTAL_MONO), *orig = art_get(art, ART_CRYSTAL);
+    if (mono == NULL) mono = orig;   /* (a missing file: the cyan one) */
+    /* An array of an unnamed struct type: two "layers", each a texture, its
+     * tint and how much of it shows. */
+    const struct { const Texture *tex; Color tint; float weight; } layers[2] = {
+        { mono, mono_tint, 1.0f - original_share },
+        { orig, orig_tint, original_share },
+    };
+    for (int i = 0; i < 2; i++) {
+        const Texture *tex = layers[i].tex;
+        if (tex == NULL || layers[i].weight <= 0.001f) continue;
+        renderer_sprite(r, tex, c, s, s * (float)tex->height / (float)tex->width, 0.0f,
+                        color_with_alpha(layers[i].tint, layers[i].tint.a * layers[i].weight));
+    }
+}
+
 static void draw_crystals(const World *w, Renderer *r, const Art *art, float dim)
 {
-    const Palette *pal = palette_get(w->palette);
+    const float blend = palette_blend(w);
+    const Palette mixed = palette_mix(w->palette_from, w->palette, blend);
+    const Palette *pal = &mixed;
+    const float original_share = palette_original_share(w->palette_from, w->palette, blend);
     const float size = GRID_CELL * tune.crystal_draw_scale;
     const float full = (float)SDL_max(tune.crystal_hp, 1);
     for (int row = 0; row < GRID_ROWS; row++) {
@@ -54,12 +87,9 @@ static void draw_crystals(const World *w, Renderer *r, const Art *art, float dim
             int kind = w->grid.cells[row][col];
             if (kind == CELL_EMPTY) continue;
             CrystalLook look = CRYSTAL_LOOKS[kind];   /* a copy: plain crystals take the wave's palette */
-            Color tint_base = WHITE;
-            if (kind == CELL_CRYSTAL && !pal->original) {
-                look.art   = ART_CRYSTAL_MONO;     /* grey, tinted to the palette */
-                look.outer = pal->crystal;
+            if (kind == CELL_CRYSTAL) {
+                look.outer = pal->crystal;          /* (Glasswood's palette holds the crystal's own colours) */
                 look.inner = pal->inner;
-                tint_base  = pal->crystal;
             }
             const Texture *tex = art_get(art, look.art);
             if (tex == NULL && look.art == ART_CRYSTAL_MONO) tex = art_get(art, ART_CRYSTAL);   /* (a missing file: the cyan one) */
@@ -76,8 +106,13 @@ static void draw_crystals(const World *w, Renderer *r, const Art *art, float dim
             if (look.halo.a > 0.0f && !dimmed) {
                 renderer_glow(r, c, s * tune.crystal_halo_scale, color_with_alpha(look.halo, look.halo.a * (0.5f + 0.5f * pulse) * lit));
             }
-            if (tex != NULL) {
-                Color tint = flash ? color_scale(WHITE, tune.crystal_flash_bright) : color_scale(tint_base, lit);
+            if (tex != NULL && kind == CELL_CRYSTAL) {
+                /* Grey and tinted to the palette, or Glasswood's as painted; both while they crossfade. */
+                Color flash_tint = color_scale(WHITE, tune.crystal_flash_bright);
+                plain_crystal_sprite(r, art, c, s, flash ? flash_tint : color_scale(pal->crystal, lit),
+                                     flash ? flash_tint : color_scale(WHITE, lit), original_share);
+            } else if (tex != NULL) {
+                Color tint = flash ? color_scale(WHITE, tune.crystal_flash_bright) : color_scale(WHITE, lit);
                 renderer_sprite(r, tex, c, s, s * (float)tex->height / (float)tex->width, 0.0f, tint);
             } else {
                 /* Vector: a diamond with a smaller one inside. */
@@ -321,6 +356,23 @@ static void draw_pruner(const World *w, Renderer *r, const Art *art, float alpha
     }
 }
 
+/* The grove's painted backdrop, ALIVE (living groves step 1): it sways on
+ * a slow loop (two sine waves at unrelated periods, about 7 and 9 minutes),
+ * drawn a little oversize so its edges never show, and the flow shader
+ * (flow.frag) curls its mist and makes its glow patches breathe. Never
+ * shaken. Runs on the menu clock, so it keeps moving through pauses. */
+static void draw_grove(Renderer *r, const Art *art, Uint64 ui_tick, float alpha)
+{
+    const Texture *bg = (art != NULL && art->background_enabled) ? art_get(art, ART_BG_GLASSWOOD) : NULL;
+    if (bg == NULL) return;
+    const float t = ((float)ui_tick + alpha) * GAME_TICK_DT;
+    Vec2  sway  = vec2(tune.grove_drift * SDL_sinf(t * 0.0151f), tune.grove_drift * 0.65f * SDL_cosf(t * 0.0113f));
+    float scale = tune.grove_oversize + 0.01f * SDL_sinf(t * 0.0089f);
+    renderer_flow_sprite(r, bg, vec2((float)GAME_WIDTH * 0.5f + sway.x, (float)GAME_HEIGHT * 0.5f + sway.y),
+                         (float)GAME_WIDTH * scale, (float)GAME_HEIGHT * scale, color_scale(WHITE, tune.background_brightness),
+                         t * tune.grove_flow_clock, tune.grove_flow_drift, tune.grove_flow_breathe);
+}
+
 /* Screen shake: a small offset from the "trauma" level (squared, so small
  * knocks barely move the screen), scaled by the accessibility setting. */
 static Vec2 shake_offset(const World *w)
@@ -336,16 +388,12 @@ void world_draw(const World *w, Renderer *r, const Art *art, Uint64 ui_tick, flo
     float dim = (w->phase == PHASE_WAVE_INTRO)
               ? SDL_min(1.0f, 0.35f + w->phase_time / SDL_max(tune.wave_intro_time, 0.01f)) : 1.0f;
 
-    const Texture *bg = (art != NULL && art->background_enabled) ? art_get(art, ART_BG_GLASSWOOD) : NULL;
-    if (bg != NULL) {
-        renderer_sprite(r, bg, vec2((float)GAME_WIDTH * 0.5f, (float)GAME_HEIGHT * 0.5f), (float)GAME_WIDTH,
-                        (float)GAME_HEIGHT, 0.0f, color_scale(WHITE, tune.background_brightness));
-    }
+    draw_grove(r, art, ui_tick, alpha);
     backdrop_draw(r, art, ui_tick, alpha, tune.backdrop_field_strength);
 
     renderer_set_offset(r, shake_offset(w));
-    const Palette *pal = palette_get(w->palette);
-    grid_draw(&w->grid, r, w->time, dim, w->root_alarm, pal->lattice, pal->root);
+    const Palette pal = palette_mix(w->palette_from, w->palette, palette_blend(w));
+    grid_draw(&w->grid, r, w->time, dim, w->root_alarm, pal.lattice, pal.root);
     draw_crystals(w, r, art, dim);
     draw_entry_warning(w, r);
     draw_coils(w, r, art, alpha);

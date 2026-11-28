@@ -37,3 +37,11 @@ void layout_grow(Grid *g, Rng *rng);
 int palette_pick(Rng *rng, int previous);
 
 const Palette *palette_get(int index);
+
+/* Drawing only: the colours part way from palette 'from' to 'to' ('k' 0..1:
+ * 0 = all 'from'). The result's 'original' is 'to's; how much of the
+ * original (Glasswood) crystal sprite should show is palette_original_share.
+ * Returned by value: a Palette is a small struct of numbers (and a name
+ * pointing at a string literal, which lives for the whole program). */
+Palette palette_mix(int from, int to, float k);
+float   palette_original_share(int from, int to, float k);

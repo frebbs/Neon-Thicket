@@ -539,7 +539,22 @@ static void test_new_wave_keeps_the_field(void)
         palette = w.palette;
         world_cheat_skip_wave(&w);
         CHECK(w.palette != palette);
+        CHECK(w.palette_from == palette);             /* ...and the colours crossfade from the last one */
     }
+}
+
+/* The crossfade's ends are exactly the two palettes, and the original
+ * (Glasswood) crystal sprite's share follows the 'original' flags. */
+static void test_palette_mix(void)
+{
+    const Palette *a = palette_get(0), *b = palette_get(3);
+    Palette start = palette_mix(0, 3, 0.0f), end = palette_mix(0, 3, 1.0f), mid = palette_mix(0, 3, 0.5f);
+    CHECK(start.crystal.r == a->crystal.r && start.root.b == a->root.b);
+    CHECK(end.crystal.r == b->crystal.r && end.lattice.g == b->lattice.g);
+    CHECK(SDL_fabsf(mid.inner.g - (a->inner.g + b->inner.g) * 0.5f) < 1e-5f);
+    CHECK(palette_original_share(0, 3, 0.0f) == 1.0f && palette_original_share(0, 3, 1.0f) == 0.0f);
+    CHECK(palette_original_share(2, 3, 0.5f) == 0.0f);   /* neither is Glasswood's */
+    CHECK(palette_mix(0, 3, 7.0f).crystal.b == b->crystal.b);   /* k past the end is clamped */
 }
 
 /* A Coil head beside a lumen dims it, and a dimmed lumen pays nothing. */
@@ -665,6 +680,7 @@ int main(void)
     test_fast_shot_never_skips();
     test_starting_field();
     test_new_wave_keeps_the_field();
+    test_palette_mix();
     test_lumen_dims();
     test_lance();
     test_dash();

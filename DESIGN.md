@@ -195,6 +195,13 @@ Plus the world REACTS: a ripple of light through the forest when the Wyrm arrive
 as a sweep of light across the field, Coils leaving faint light trails in the far layer.
 **Questions for the author:** start with step 1 (fast, no art to approve)? How much motion is right (Bulwark's nebula
 needed two rounds of "faster")? Glasswood first, the other groves after the same recipe?
+**Step 1 BUILT (2026-11-28, `feature/living-groves-1`; the author: "let's continue"):** the backdrop through the
+flow shader, swaying slowly and drawn a little oversize; the palette crossfades into the new wave's
+(`palette_fade_time`); fireflies that wander and blink, streams of falling spores, sparks rising from the root zone,
+beside the old motes. The motion starts at Neon Bulwark's approved nebula numbers (flow clock x4, drift 0.008, breathe
+0.07); every number is in `tuning.cfg` (section "Living groves, step 1"), F7 reloads. Not done from step 1: the flow
+shader on creatures (the Wisp and blighted crystals don't exist yet: it comes with them). Still open: how much
+motion, and whether steps 2-4 follow on Glasswood first.
 
 ### Bosses ("grove guardians")
 One at the end of every grove (every 5th wave in Classic), with phases, a health bar, its own music

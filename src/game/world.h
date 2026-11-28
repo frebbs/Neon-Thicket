@@ -92,6 +92,7 @@ typedef struct World {
     MothSwarm  moths;           /* the Lantern Moths (world_creatures.c) */
     float      moth_timer;      /* seconds until the next moth may come */
     int        palette;         /* this wave's palette (palette_get) */
+    int        palette_from;    /* the wave before's: the colours crossfade from it in the intro (drawing only) */
 
     bool       cheated;              /* a dev cheat was used: nothing counts */
     bool       cheat_infinite_lives;
