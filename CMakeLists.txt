@@ -143,6 +143,7 @@ add_library(neon_core STATIC
         src/game/video.c
         src/audio/sfx_m12.c
         src/game/world_grove_life.c
+        src/game/world_surges.c
         src/systems/achievements.c
         src/systems/stats.c
         src/systems/scores.c

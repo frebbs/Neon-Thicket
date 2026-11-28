@@ -276,6 +276,9 @@ leaves (`glass_leaf.png`), three swinging light shafts, and a glow on each Coil'
 guardian's arrival and at the Harvest Run's start, a sweep of light when a wave is cleared (gold if lumens were harvested).
 Left out: pollen bursts; "Coils leaving trails" is only the head's glow. Numbers: tuning section "Living groves, steps 3 and 4".
 
+### More power-ups (2026-11-28, the author: "I have only had one or two drop... we need more, a good variety, and game changing ones, short duration")
+Built 2026-11-28, played and approved by the author: **more drops** (a destroyed Coil head drops a capsule at 4 % plus 0.8 % for every second since the last drop, to 60 %: a pity clock so a dry spell ends; a wave cleared without losing a life always drops one; guardians now leave a SURGE); **a fourth weapon**, PIERCE (a shot goes through 1 / 2 / 3 segments); **two specials**, ARC (lightning to the nearest 8 segments) and SHIELD (absorbs the next hit that would kill you, up to 30 s); and **SURGES**, a rare capsule kind (12 % of drops, 40 % of an Elite's) that lasts 6-9 seconds and changes how the game plays: OVERDRIVE (4 more shots, faster fire, piercing, double score), CHAIN REACTION (every segment a shot destroys blows up the Coils round it), LANCE STORM (the lance fires by itself every half second), GHOST FORM (nothing can hurt the Pruner). One surge at a time. All numbers in tuning.cfg ("More power-ups"); the bot sees about 3-4 drops a minute. Icons are vector shapes (no sprites yet).
+
 ### Bosses ("grove guardians")
 One at the end of every grove (every 5th wave in Classic), with phases, a health bar, its own music
 and a generated sprite with vector fallback:

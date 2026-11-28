@@ -58,6 +58,14 @@ void rewards_apply_stats(World *w)
         s.fan_angle = tune.spread_angle[level] * SDL_PI_F / 180.0f;   /* the file is in degrees */
         s.shots    += tune.spread_extra_shots[level];
     }
+    level = weapon_index(w, WEAPON_PIERCE);
+    if (level >= 0) s.pierce += tune.pierce_count[level];
+    if (w->rewards.surge == SURGE_OVERDRIVE) {   /* a short burst of everything */
+        s.shots         += tune.overdrive_extra_shots;
+        s.shot_speed    *= tune.overdrive_shot_speed;
+        s.fire_cooldown *= tune.overdrive_cooldown;
+        s.pierce        += tune.overdrive_pierce;
+    }
     w->pruner.stats = s;
 }
 
@@ -94,10 +102,11 @@ static float rest_y(void)
     return (float)GAME_HEIGHT - GRID_CELL * 1.5f;
 }
 
-CapsuleKind rewards_roll_capsule(World *w)
+CapsuleKind rewards_roll_capsule(World *w, bool elite)
 {
+    if (rng_float01(&w->rng) < (elite ? tune.capsule_surge_elite : tune.capsule_surge_chance)) return CAPSULE_SURGE;   /* the rare one */
     if (rng_float01(&w->rng) < tune.capsule_special_chance) return CAPSULE_SPECIAL;
-    return (CapsuleKind)rng_range(&w->rng, CAPSULE_RAPID, CAPSULE_SPECIAL);   /* one of the three weapons (the top end is excluded) */
+    return (CapsuleKind)rng_range(&w->rng, CAPSULE_RAPID, CAPSULE_SPECIAL);   /* one of the four weapons (the top end is excluded) */
 }
 
 bool rewards_drop_capsule(World *w, Vec2 at, CapsuleKind kind)
@@ -108,6 +117,8 @@ bool rewards_drop_capsule(World *w, Vec2 at, CapsuleKind kind)
         *c = (Capsule){ .active = true, .kind = (Uint8)kind };
         /* Which special is inside is rolled NOW, so the capsule can show it (the top end of the range is excluded). */
         if (kind == CAPSULE_SPECIAL) c->special = (Uint8)rng_range(&w->rng, SPECIAL_PRUNE, SPECIAL_COUNT);
+        if (kind == CAPSULE_SURGE)   c->special = (Uint8)rng_range(&w->rng, SURGE_OVERDRIVE, SURGE_COUNT);
+        w->rewards.drought = 0.0f;   /* a drop ends the dry spell */
         c->pos.x = clampf(at.x, GRID_CELL, (float)GAME_WIDTH - GRID_CELL);   /* never half off a side */
         c->pos.y = SDL_min(at.y, rest_y());
         c->prev_pos = c->pos;
@@ -137,9 +148,13 @@ void rewards_take(World *w, CapsuleKind kind, SpecialType special)
     world_emit(w, EVT_CAPSULE_TAKEN, (int)kind, x);
     world_add_score(w, tune.score_capsule, x);
     particles_sparks(&w->particles, w->pruner.pos, CAPSULE_SPARK, 10, -1.0f);
-    if (kind != CAPSULE_SPECIAL) {
+    if (kind < CAPSULE_SPECIAL) {
         /* The weapons are in the capsules' order, one further on (WEAPON_NONE is 0). */
         take_weapon(w, (WeaponType)(WEAPON_RAPID + ((int)kind - CAPSULE_RAPID)));
+        return;
+    }
+    if (kind == CAPSULE_SURGE) {
+        surge_start(w, (SurgeType)special);   /* (for a surge capsule, 'special' holds the SurgeType) */
         return;
     }
     if (!specials_gain(w, special)) {   /* a full rack: the capsule scores instead */
@@ -186,7 +201,9 @@ static void update_weapon(World *w, float dt)
 
 void rewards_update(World *w, const Input *in, float dt)
 {
+    if (w->phase == PHASE_PLAYING) w->rewards.drought += dt;
     update_capsules(w, dt);
+    surges_update(w, dt);
     update_weapon(w, dt);
     if (w->phase == PHASE_PLAYING && w->pruner.alive && input_pressed(in, ACTION_USE)) specials_use(w);
     specials_update(w, dt);
@@ -216,7 +233,24 @@ void rewards_creature_killed(World *w, CreatureKind kind, Vec2 pos, bool elite)
     } else if (rng_float01(&w->rng) >= tune.capsule_chance[kind]) {
         return;   /* no drop this time */
     }
-    rewards_drop_capsule(w, pos, rewards_roll_capsule(w));
+    rewards_drop_capsule(w, pos, rewards_roll_capsule(w, elite));
+}
+
+/* A Coil HEAD was destroyed: it may drop a capsule. The chance grows with the
+ * time since the last drop (the "pity clock"), so a long dry spell always ends. */
+void rewards_head_killed(World *w, Vec2 pos)
+{
+    const float chance = SDL_min(tune.capsule_head_chance + tune.capsule_pity_rate * w->rewards.drought, tune.capsule_pity_max);
+    if (rng_float01(&w->rng) < chance) rewards_drop_capsule(w, pos, rewards_roll_capsule(w, false));
+}
+
+/* A wave was cleared: without a life lost it pays a capsule, falling from
+ * somewhere along the top of the field. */
+void rewards_wave_cleared(World *w)
+{
+    if (w->wave_life_lost || rng_float01(&w->rng) >= tune.capsule_clear_chance) return;
+    const float x = GRID_CELL * 4.0f + rng_float01(&w->rng) * ((float)GAME_WIDTH - GRID_CELL * 8.0f);
+    rewards_drop_capsule(w, vec2(x, critter_band_top()), rewards_roll_capsule(w, false));
 }
 
 void rewards_maybe_elite(World *w, bool *elite, Uint8 *hp, float x)

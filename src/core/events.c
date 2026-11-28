@@ -127,6 +127,10 @@ static const char *const EVENT_NAMES[EVT_COUNT] = {
     [EVT_GUARDIAN_DEFEATED] = "guardian_defeated",
     [EVT_MODIFIER_STARTED]  = "modifier_started",
     [EVT_THICKET_QUIET]     = "thicket_quiet",
+    [EVT_SURGE_STARTED]     = "surge_started",
+    [EVT_SURGE_ENDED]       = "surge_ended",
+    [EVT_SHIELD_ABSORBED]   = "shield_absorbed",
+    [EVT_CHAIN_BLAST]       = "chain_blast",
 };
 
 const char *event_type_name(EventType type)

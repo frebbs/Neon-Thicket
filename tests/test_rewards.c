@@ -548,6 +548,128 @@ static void test_reward_cheats(void)
     CHECK(w.moths.moths[0].alive && w.moths.moths[0].elite);
 }
 
+/* The second round of power-ups (2026-11-28): SURGES, SHIELD, ARC, PIERCE and the new drops. */
+static void test_surges(void)
+{
+    playing_on(320, 2);
+    const PrunerStats base = pruner_base_stats();
+    surge_start(&w, SURGE_OVERDRIVE);
+    CHECK(w.rewards.surge == SURGE_OVERDRIVE && w.rewards.surge_time >= tune.surge_time[0]);
+    run(2);
+    CHECK(w.pruner.stats.pierce == tune.overdrive_pierce && w.pruner.stats.shots > base.shots);
+    CHECK(w.pruner.stats.fire_cooldown < base.fire_cooldown);
+    const int before = w.score;
+    world_add_score(&w, 100, 960.0f);
+    CHECK(w.score - before >= (int)(100.0f * tune.overdrive_score * 0.5f));   /* it scores more (the difficulty also scales it) */
+    run(seconds(tune.surge_time[0]) + 5);
+    CHECK(w.rewards.surge == SURGE_NONE);   /* short: it ends by itself */
+    /* A new surge replaces the old one. */
+    surge_start(&w, SURGE_BEAM);
+    surge_start(&w, SURGE_CHAIN);
+    CHECK(w.rewards.surge == SURGE_CHAIN);
+}
+
+static void test_ghost_and_shield(void)
+{
+    playing_on(321, 2);
+    int col, row;
+    CHECK(grid_cell_at(w.pruner.pos, &col, &row));
+    surge_start(&w, SURGE_GHOST);
+    head_to(col, row);                    /* a Coil head right on the Pruner */
+    run(10);
+    CHECK(w.pruner.alive);                /* GHOST FORM: nothing can hurt it */
+    w.rewards.surge = SURGE_NONE;
+    w.pruner.invuln = 0.0f;
+    shield_raise(&w);
+    const int lives = w.lives;
+    world_kill_pruner(&w);
+    CHECK(w.pruner.alive && w.lives == lives && w.rewards.shield_time == 0.0f && w.pruner.invuln > 0.0f);
+    CHECK(saw_event(&w, EVT_SHIELD_ABSORBED, -1));
+    w.pruner.invuln = 0.0f;
+    world_kill_pruner(&w);                /* the shield is spent: this one counts */
+    CHECK(!w.pruner.alive);
+}
+
+static void test_arc_and_pierce(void)
+{
+    playing_on(322, 3);
+    int col, row;
+    CHECK(grid_cell_at(w.pruner.pos, &col, &row));
+    head_to(col, row - 3);
+    const int alive = coil_segments_alive(&w.coils);
+    specials_gain(&w, SPECIAL_ARC);
+    press_use();
+    CHECK(saw_event(&w, EVT_SPECIAL_USED, SPECIAL_ARC));
+    CHECK(coil_segments_alive(&w.coils) < alive && w.rewards.arc_count > 0 && w.rewards.arc_flash > 0.0f);
+    rewards_take(&w, CAPSULE_PIERCE, 0);
+    run(40);   /* (the hit-stop of the heads the ARC took holds the game still first) */
+    CHECK(w.rewards.weapon == WEAPON_PIERCE && w.pruner.stats.pierce == tune.pierce_count[0]);
+    rewards_take(&w, CAPSULE_PIERCE, 0);
+    run(5);
+    CHECK(w.rewards.weapon_level == 2 && w.pruner.stats.pierce == tune.pierce_count[1]);
+}
+
+static void test_more_drops(void)
+{
+    /* A destroyed head drops a capsule when its chance is certain... */
+    playing_on(323, 2);
+    tune.capsule_head_chance = 1.0f;
+    CHECK(capsules_active() == 0);
+    world_destroy_segment(&w, head_index(), true);
+    CHECK(capsules_active() == 1 && w.rewards.drought == 0.0f);
+    /* ...and with no base chance at all, a long dry spell makes it near certain. */
+    playing_on(324, 2);
+    tune.capsule_head_chance = 0.0f;
+    tune.capsule_pity_rate = 1.0f;
+    tune.capsule_pity_max = 1.0f;
+    w.rewards.drought = 5.0f;
+    world_destroy_segment(&w, head_index(), true);
+    CHECK(capsules_active() == 1);
+    /* A flawless wave pays a capsule; a wave that cost a life does not. */
+    playing_on(325, 2);
+    tune.capsule_clear_chance = 1.0f;
+    w.wave_life_lost = false;
+    world_cheat_clear_wave(&w);
+    run(3);
+    CHECK(w.phase == PHASE_WAVE_CLEAR && capsules_active() == 1);
+    playing_on(326, 2);
+    w.wave_life_lost = true;
+    world_cheat_clear_wave(&w);
+    run(3);
+    CHECK(w.phase == PHASE_WAVE_CLEAR && capsules_active() == 0);
+    /* Over many drops, all kinds show up, and the SURGE is the rare one. */
+    playing_on(327, 2);
+    int count[CAPSULE_KIND_COUNT] = { 0 };
+    for (int i = 0; i < 4000; i++) count[rewards_roll_capsule(&w, false)]++;
+    for (int k = 0; k < CAPSULE_KIND_COUNT; k++) CHECK(count[k] > 0);
+    CHECK(count[CAPSULE_SURGE] < count[CAPSULE_SPECIAL] && count[CAPSULE_SURGE] < count[CAPSULE_RAPID]);
+}
+
+/* Balance guard: the demo bot, in four minutes of play, sees capsules drop often
+ * (the player's complaint was "one or two in a whole game") and a surge or two. */
+static void test_drop_frequency(void)
+{
+    int drops = 0, surges = 0, kinds[CAPSULE_KIND_COUNT] = { 0 };
+    for (Uint64 seed = 1; seed <= 3; seed++) {
+        tuning_reset(&tune);
+        start_game(&w, seed, DIFFICULTY_NORMAL);
+        SDL_memset(&in, 0, sizeof in);
+        world_cheat_set_infinite_lives(&w, true);   /* so a death does not end the sample (it is not counted: the cheat only keeps the bot alive) */
+        for (Uint64 tick = 0; tick < 60u * 120u; tick++) {
+            demo_bot_input(&w, &in, tick);
+            world_update(&w, &in, GAME_TICK_DT);
+            for (int i = 0; i < w.events.count; i++) {
+                const GameEvent *e = &w.events.items[i];
+                if (e->type == EVT_CAPSULE_DROPPED) { drops++; kinds[e->value]++; }
+                surges += e->type == EVT_SURGE_STARTED;
+            }
+        }
+    }
+    fprintf(stderr, "drops in 3 x 120 s: %d (weapons %d %d %d %d, specials %d, surges %d) surges taken %d\n", drops,
+            kinds[0], kinds[1], kinds[2], kinds[3], kinds[CAPSULE_SPECIAL], kinds[CAPSULE_SURGE], surges);
+    CHECK(drops >= 9);   /* at least three a two minutes */
+}
+
 /* M14 debt: a special still running when a wave ends does not carry into the next one. */
 static void test_special_ends_with_wave(void)
 {
@@ -561,6 +683,11 @@ static void test_special_ends_with_wave(void)
 int main(void)
 {
     test_special_ends_with_wave();
+    test_surges();
+    test_ghost_and_shield();
+    test_arc_and_pierce();
+    test_more_drops();
+    test_drop_frequency();
     test_capsule_drops();
     test_capsule_falls();
     test_weapon_levels();

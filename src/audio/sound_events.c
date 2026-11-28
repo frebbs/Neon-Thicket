@@ -105,7 +105,12 @@ static const EventSound EVENT_SOUNDS[EVT_COUNT] = {
     [EVT_GUARDIAN_DEFEATED] = { true, SFX_WYRM_DEFEAT,  1.0f },   /* not for the Wyrm (it has EVT_WYRM_DEFEATED): see below */
     /* Modes (M10): stand-ins from the sounds there are (TECH_DEBT TD-014). */
     [EVT_MODIFIER_STARTED]  = { true, SFX_MODIFIER,     0.9f },   /* a two-tone call: this grove has a twist */
-    [EVT_THICKET_QUIET]     = { true, SFX_VICTORY,      1.0f },   /* the long triumphant arpeggio */
+    [EVT_THICKET_QUIET]     = { true, SFX_VICTORY,      1.0f },
+    /* Power-ups, second round. */
+    [EVT_SURGE_STARTED]     = { true, SFX_SURGE_ON,     1.0f },
+    [EVT_SURGE_ENDED]       = { true, SFX_POWER_DOWN,   0.8f },
+    [EVT_SHIELD_ABSORBED]   = { true, SFX_SHIELD_BREAK, 1.0f },
+    [EVT_CHAIN_BLAST]       = { true, SFX_BLAST,        0.55f },   /* the long triumphant arpeggio */
 };
 
 bool sound_for_event(const GameEvent *e, SfxId *id, float *volume, float *pan)
@@ -134,6 +139,8 @@ bool sound_for_event(const GameEvent *e, SfxId *id, float *volume, float *pan)
         case SPECIAL_STASIS: *id = SFX_SPECIAL_STASIS; break;
         case SPECIAL_BURST:  *id = SFX_SPECIAL_BURST;  break;
         case SPECIAL_DRONE:  *id = SFX_SPECIAL_DRONE;  break;
+        case SPECIAL_ARC:    *id = SFX_SPECIAL_ARC;    break;
+        case SPECIAL_SHIELD: *id = SFX_SPECIAL_SHIELD; break;
         default: break;
         }
     }

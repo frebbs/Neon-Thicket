@@ -170,8 +170,8 @@ void guardian_defeated(World *w)
     w->run_lumens = 0;
     world_set_phase(w, PHASE_HARVEST_RUN);
     creatures_harvest_run(w);          /* harmless moths among the lumens, for points */
-    /* A guardian always leaves a capsule (a special): it sinks through the run's lumens. */
-    rewards_drop_capsule(w, vec2((float)GAME_WIDTH * 0.5f, critter_band_top()), CAPSULE_SPECIAL);
+    /* A guardian always leaves a SURGE capsule, the big prize: it sinks through the run's lumens. */
+    rewards_drop_capsule(w, vec2((float)GAME_WIDTH * 0.5f, critter_band_top()), CAPSULE_SURGE);
     world_emit(w, EVT_HARVEST_RUN_STARTED, grid_count_kind(&w->grid, CELL_LUMEN), (float)GAME_WIDTH * 0.5f);
 }
 

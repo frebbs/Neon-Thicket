@@ -119,6 +119,18 @@ const SfxDef SFX_DEFS_M12[SFX_COUNT] = {
     [SFX_VICTORY] = { .layer_count = 2, .layers = {
         { .wave = WAVE_SQUARE, .freq_start = 392, .freq_end = 392, .duration = 1.4f, .attack = 0.003f, .decay_power = 0.5f, .volume = 0.17f, .filter_start = 0.5f, .filter_end = 0.35f, .duty = 0.25f, .steps = 6, .step_ratio = 1.122f },
         { .wave = WAVE_TRIANGLE, .freq_start = 196, .freq_end = 196, .duration = 1.4f, .attack = 0.003f, .decay_power = 0.7f, .volume = 0.25f, .filter_start = 1.0f, .filter_end = 1.0f, .steps = 6, .step_ratio = 1.122f } } },
+    /* a big rising sweep over a rising chord */
+    [SFX_SURGE_ON] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 200, .freq_end = 1600, .duration = 0.5f, .attack = 0.02f, .decay_power = 0.7f, .volume = 0.3f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 400, .freq_end = 400, .duration = 0.5f, .attack = 0.01f, .decay_power = 0.6f, .volume = 0.2f, .filter_start = 1.0f, .filter_end = 1.0f, .steps = 4, .step_ratio = 1.26f } } },
+    /* a crackle of lightning */
+    [SFX_SPECIAL_ARC] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 8000, .freq_end = 2000, .duration = 0.3f, .attack = 0.001f, .decay_power = 1.5f, .volume = 0.3f, .filter_start = 0.9f, .filter_end = 0.5f },
+        { .wave = WAVE_SAW, .freq_start = 1800, .freq_end = 200, .duration = 0.25f, .attack = 0.001f, .decay_power = 1.8f, .volume = 0.15f, .filter_start = 0.5f, .filter_end = 0.3f } } },
+    /* a rising bell-like hum */
+    [SFX_SPECIAL_SHIELD] = { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 500, .freq_end = 900, .duration = 0.4f, .attack = 0.02f, .decay_power = 0.8f, .volume = 0.25f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 1000, .freq_end = 1000, .duration = 0.3f, .attack = 0.005f, .decay_power = 1.0f, .volume = 0.12f, .filter_start = 1.0f, .filter_end = 1.0f, .steps = 2, .step_ratio = 1.5f } } },
 };
 
 const char *sfx_m12_name(SfxId id)
@@ -150,6 +162,9 @@ const char *sfx_m12_name(SfxId id)
         [SFX_GUARD_PULSE] = "guard_pulse",
         [SFX_MODIFIER] = "modifier",
         [SFX_VICTORY] = "victory",
+        [SFX_SURGE_ON] = "surge_on",
+        [SFX_SPECIAL_ARC] = "special_arc",
+        [SFX_SPECIAL_SHIELD] = "special_shield",
     };
     return (id >= 0 && id < SFX_COUNT && NAMES[id] != NULL) ? NAMES[id] : "unknown";
 }

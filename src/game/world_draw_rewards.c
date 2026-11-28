@@ -32,18 +32,27 @@ static const Color ELITE = { 1.0f, 0.4f, 0.9f, 1.0f };          /* the Elites' r
 static const Color CAPSULE_COLORS[CAPSULE_KIND_COUNT] = {
     [CAPSULE_RAPID] = { 0.3f, 0.95f, 1.0f, 1.0f }, [CAPSULE_SPREAD] = { 1.0f, 0.3f, 0.8f, 1.0f },
     [CAPSULE_LANCE] = { 1.0f, 0.85f, 0.4f, 1.0f }, [CAPSULE_SPECIAL] = { 1.0f, 1.0f, 1.0f, 1.0f },
+    [CAPSULE_PIERCE] = { 0.6f, 1.0f, 0.4f, 1.0f }, [CAPSULE_SURGE] = { 1.0f, 0.9f, 0.5f, 1.0f },
+};
+/* A SURGE's colour (its capsule's glow, its bar and the aura round the Pruner). */
+static const Color SURGE_COLORS[SURGE_COUNT] = {
+    [SURGE_NONE] = { 1.0f, 1.0f, 1.0f, 1.0f },     [SURGE_OVERDRIVE] = { 1.0f, 0.75f, 0.2f, 1.0f },
+    [SURGE_CHAIN] = { 1.0f, 0.4f, 0.2f, 1.0f },    [SURGE_BEAM] = { 0.9f, 0.95f, 1.0f, 1.0f },
+    [SURGE_GHOST] = { 0.7f, 0.5f, 1.0f, 1.0f },
 };
 static const Color SPECIAL_COLORS[SPECIAL_COUNT] = {
     [SPECIAL_NONE]   = { 0.3f, 0.6f, 0.8f, 1.0f },  [SPECIAL_PRUNE] = { 0.45f, 1.0f, 0.55f, 1.0f },
     [SPECIAL_MINE]   = { 1.0f, 0.6f, 0.25f, 1.0f }, [SPECIAL_STASIS] = { 0.55f, 0.85f, 1.0f, 1.0f },
     [SPECIAL_BURST]  = { 1.0f, 0.95f, 0.7f, 1.0f }, [SPECIAL_DRONE] = { 0.7f, 0.45f, 1.0f, 1.0f },
+    [SPECIAL_ARC]    = { 1.0f, 1.0f, 0.4f, 1.0f },  [SPECIAL_SHIELD] = { 0.4f, 1.0f, 0.9f, 1.0f },
 };
 
 /* A special's badge, 'size' across: its sprite, or a ring in its colour
  * with a mark inside that tells the five apart without the art. */
 static void draw_special_icon(Renderer *r, const Art *art, SpecialType type, Vec2 c, float size, float lit)
 {
-    const Texture *tex = art_get(art, (ArtId)(ART_SPECIAL_PRUNE + (int)type - SPECIAL_PRUNE));
+    /* Only the first five have sprites (ART_SPECIAL_PRUNE.. in the order of SpecialType); ARC and SHIELD are drawn as shapes. */
+    const Texture *tex = type <= SPECIAL_DRONE ? art_get(art, (ArtId)(ART_SPECIAL_PRUNE + (int)type - SPECIAL_PRUNE)) : NULL;
     if (tex != NULL) {
         world_draw_sprite_fit(r, tex, c, size, 0.0f, color_scale(WHITE, lit));
         return;
@@ -71,6 +80,14 @@ static void draw_special_icon(Renderer *r, const Art *art, SpecialType type, Vec
     case SPECIAL_DRONE:    /* a small craft in orbit */
         world_draw_ngon(r, c, a * 0.4f, 3, -SDL_PI_F / 2.0f, w, col);
         break;
+    case SPECIAL_ARC: {    /* a bolt of lightning: a zigzag */
+        const Vec2 z[4] = { { 0.25f, -0.7f }, { -0.2f, -0.1f }, { 0.2f, 0.1f }, { -0.25f, 0.7f } };
+        for (int k = 0; k < 3; k++) renderer_line(r, vec2(c.x + z[k].x * a, c.y + z[k].y * a), vec2(c.x + z[k + 1].x * a, c.y + z[k + 1].y * a), w * 1.4f, col);
+        break;
+    }
+    case SPECIAL_SHIELD:   /* a shield: a ring with a bar across its lower half */
+        world_draw_ngon(r, c, a * 0.55f, 6, 0.0f, w * 1.3f, col);
+        break;
     case SPECIAL_NONE:
     case SPECIAL_COUNT:
     default: break;
@@ -80,7 +97,8 @@ static void draw_special_icon(Renderer *r, const Art *art, SpecialType type, Vec
 /* A weapon capsule, 'size' tall: its sprite, or a pill outline in its colour. */
 static void draw_capsule_icon(Renderer *r, const Art *art, CapsuleKind kind, Vec2 c, float size, float lit)
 {
-    const Texture *tex = art_get(art, (ArtId)(ART_CAPSULE_RAPID + (int)kind));
+    /* Only the three first weapons have sprites; PIERCE is a pill with an arrow through it. */
+    const Texture *tex = kind <= CAPSULE_LANCE ? art_get(art, (ArtId)(ART_CAPSULE_RAPID + (int)kind)) : NULL;
     if (tex != NULL) {
         world_draw_sprite_fit(r, tex, c, size, 0.0f, color_scale(WHITE, lit));
         return;
@@ -89,10 +107,51 @@ static void draw_capsule_icon(Renderer *r, const Art *art, CapsuleKind kind, Vec
     const float h = size * 0.5f, w = size * 0.28f;
     const Vec2 pill[6] = { { -w, -h * 0.6f }, { 0, -h }, { w, -h * 0.6f }, { w, h * 0.6f }, { 0, h }, { -w, h * 0.6f } };
     neon_poly(r, pill, 6, c, tune.vector_line_width * 0.8f, col);
+    if (kind == CAPSULE_PIERCE) {   /* an arrow right through the pill */
+        renderer_line(r, vec2(c.x, c.y + h * 0.9f), vec2(c.x, c.y - h * 1.1f), tune.vector_line_width * 0.8f, col);
+        renderer_line(r, vec2(c.x - w * 0.6f, c.y - h * 0.6f), vec2(c.x, c.y - h * 1.1f), tune.vector_line_width * 0.8f, col);
+        renderer_line(r, vec2(c.x + w * 0.6f, c.y - h * 0.6f), vec2(c.x, c.y - h * 1.1f), tune.vector_line_width * 0.8f, col);
+        return;
+    }
     /* One, two or three bars inside: rapid, spread, lance (shape, not only colour). */
     for (int k = 0; k <= (int)kind; k++) {
         float y = c.y + ((float)k - (float)kind * 0.5f) * h * 0.4f;
         renderer_line(r, vec2(c.x - w * 0.5f, y), vec2(c.x + w * 0.5f, y), tune.vector_line_width * 0.6f, col);
+    }
+}
+
+/* A SURGE's badge: a big hexagon with a mark that tells the four apart. */
+static void draw_surge_icon(Renderer *r, SurgeType type, Vec2 c, float size, float lit, float t)
+{
+    const Color col = color_scale(SURGE_COLORS[type], lit);
+    const float a = size * 0.55f, w = tune.vector_line_width;
+    world_draw_ngon(r, c, a, 6, t * 0.6f, w * 1.2f, col);          /* it slowly turns */
+    world_draw_ngon(r, c, a * 0.78f, 6, -t * 0.6f, w * 0.6f, color_with_alpha(col, 0.6f));
+    switch (type) {
+    case SURGE_OVERDRIVE:   /* three chevrons rising */
+        for (int k = -1; k <= 1; k++) {
+            const float y = c.y + (float)k * a * 0.3f;
+            renderer_line(r, vec2(c.x - a * 0.3f, y + a * 0.12f), vec2(c.x, y - a * 0.12f), w, col);
+            renderer_line(r, vec2(c.x + a * 0.3f, y + a * 0.12f), vec2(c.x, y - a * 0.12f), w, col);
+        }
+        break;
+    case SURGE_CHAIN:       /* a starburst */
+        for (int k = 0; k < 4; k++) {
+            const float an = (float)k * SDL_PI_F * 0.25f;
+            const Vec2 d = vec2(SDL_cosf(an) * a * 0.5f, SDL_sinf(an) * a * 0.5f);
+            renderer_line(r, vec2_sub(c, d), vec2_add(c, d), w, col);
+        }
+        break;
+    case SURGE_BEAM:        /* a beam straight up */
+        renderer_line(r, vec2(c.x, c.y + a * 0.55f), vec2(c.x, c.y - a * 0.55f), w * 2.2f, col);
+        break;
+    case SURGE_GHOST:       /* two faint rings */
+        world_draw_ngon(r, c, a * 0.4f, 10, 0.0f, w * 0.7f, col);
+        world_draw_ngon(r, c, a * 0.2f, 10, 0.0f, w * 0.7f, color_with_alpha(col, 0.5f));
+        break;
+    case SURGE_NONE:
+    case SURGE_COUNT:
+    default: break;
     }
 }
 
@@ -110,9 +169,12 @@ static void draw_capsules(const World *w, Renderer *r, const Art *art, float alp
         if (left < tune.capsule_blink_time) {
             lit *= r->style.reduce_flashing ? 0.5f : (SDL_fmodf(left, 0.3f) < 0.15f ? 0.3f : 1.0f);
         }
-        Color glow = c->kind == CAPSULE_SPECIAL ? SPECIAL_COLORS[c->special % SPECIAL_COUNT] : CAPSULE_COLORS[c->kind % CAPSULE_KIND_COUNT];
-        renderer_glow(r, p, tune.capsule_size * 0.9f, color_with_alpha(glow, 0.3f * SDL_min(lit, 1.0f)));
+        Color glow = c->kind == CAPSULE_SPECIAL ? SPECIAL_COLORS[c->special % SPECIAL_COUNT]
+                   : c->kind == CAPSULE_SURGE   ? SURGE_COLORS[c->special % SURGE_COUNT] : CAPSULE_COLORS[c->kind % CAPSULE_KIND_COUNT];
+        const bool surge = c->kind == CAPSULE_SURGE;   /* the rare one: a bigger, brighter glow, so it is not missed */
+        renderer_glow(r, p, tune.capsule_size * (surge ? 1.8f : 0.9f), color_with_alpha(glow, (surge ? 0.5f : 0.3f) * SDL_min(lit, 1.0f)));
         if (c->kind == CAPSULE_SPECIAL) draw_special_icon(r, art, (SpecialType)c->special, p, tune.capsule_size, lit);
+        else if (surge) draw_surge_icon(r, (SurgeType)c->special, p, tune.capsule_size * 1.25f, lit, w->time);
         else draw_capsule_icon(r, art, (CapsuleKind)c->kind, p, tune.capsule_size, lit);
     }
 }
@@ -201,8 +263,42 @@ void world_draw_elite_ring(Renderer *r, Vec2 p, float size, float time, int hp)
     }
 }
 
+/* What the Pruner carries: the SHIELD's ring, the glow of a SURGE, and the ARC's lightning. */
+static void draw_auras(const World *w, Renderer *r, float alpha)
+{
+    const Rewards *rw = &w->rewards;
+    const Vec2 p = vec2_lerp(w->pruner.prev_pos, w->pruner.pos, alpha);
+    if (w->pruner.alive && rw->shield_time > 0.0f) {
+        const bool low = rw->shield_time < 3.0f && SDL_fmodf(rw->shield_time, 0.4f) < 0.2f;   /* about to drop: it flickers */
+        world_draw_ngon(r, p, tune.pruner_size * 1.15f, 12, w->time * 1.5f, tune.vector_line_width * 0.9f,
+                        color_with_alpha(color_scale(SPECIAL_COLORS[SPECIAL_SHIELD], 1.4f), low ? 0.3f : 0.9f));
+    }
+    if (w->pruner.alive && rw->surge != SURGE_NONE) {
+        const Color col = SURGE_COLORS[rw->surge % SURGE_COUNT];
+        renderer_glow(r, p, tune.pruner_size * (2.2f + 0.3f * SDL_sinf(w->time * 9.0f)), color_with_alpha(col, 0.35f));
+    }
+    if (rw->arc_flash > 0.0f) {   /* jagged bolts from the Pruner to each struck segment, fading */
+        const float fade = rw->arc_flash / 0.35f;
+        for (int i = 0; i < rw->arc_count; i++) {
+            Vec2 a = p;
+            const Vec2 to = rw->arc_to[i];
+            for (int k = 1; k <= 4; k++) {
+                const float f = (float)k / 4.0f;
+                Vec2 b = vec2_lerp(p, to, f);
+                if (k < 4) {   /* a jitter that changes every few ticks */
+                    b.x += SDL_sinf(w->time * 60.0f + (float)(i * 7 + k * 3)) * 14.0f;
+                    b.y += SDL_cosf(w->time * 53.0f + (float)(i * 5 + k * 11)) * 14.0f;
+                }
+                neon_line(r, a, b, tune.vector_line_width * 0.9f, color_with_alpha(color_scale(SPECIAL_COLORS[SPECIAL_ARC], 1.6f), fade));
+                a = b;
+            }
+        }
+    }
+}
+
 void world_draw_rewards(const World *w, Renderer *r, const Art *art, float alpha)
 {
+    draw_auras(w, r, alpha);
     draw_flashes(w, r);
     draw_mines(w, r, art);
     draw_stasis(w, r);
@@ -284,8 +380,25 @@ static void draw_upgrade_choice(const World *w, Renderer *r)
     }
 }
 
+/* The SURGE that is on: its name and a bar that drains, under the HUD strip, in its colour. */
+static void draw_surge_bar(const World *w, Renderer *r)
+{
+    const Rewards *rw = &w->rewards;
+    if (rw->surge == SURGE_NONE) return;
+    const Color col = SURGE_COLORS[rw->surge % SURGE_COUNT];
+    const float cx = (float)GAME_WIDTH * 0.5f, y = tune.hud_surge_y, wd = tune.hud_surge_width;
+    const float full = tune.surge_time[(int)rw->surge - 1] * (1.0f + upgrades_bonus(w, UPGRADE_CAPSULES));
+    const float k = SDL_clamp(rw->surge_time / SDL_max(full, 0.01f), 0.0f, 1.0f);
+    const bool low = rw->surge_time < 2.0f && SDL_fmodf(rw->surge_time, 0.3f) < 0.15f;   /* the last seconds blink */
+    draw_surge_icon(r, (SurgeType)rw->surge, vec2(cx - wd * 0.5f - 34.0f, y), 46.0f, 1.0f, w->time);
+    font_draw_text(r, surge_name((SurgeType)rw->surge), vec2(cx, y - 30.0f), tune.hud_hint_size * 1.2f, FONT_ALIGN_CENTER, low ? color_with_alpha(col, 0.4f) : col);
+    renderer_rect(r, vec2(cx, y + 6.0f), wd, 6.0f, color_with_alpha(col, 0.25f));
+    renderer_rect(r, vec2(cx - wd * (1.0f - k) * 0.5f, y + 6.0f), wd * k, 6.0f, col);
+}
+
 void world_draw_rewards_hud(const World *w, Renderer *r, const Art *art)
 {
+    draw_surge_bar(w, r);
     draw_weapon(w, r, art);
     draw_slots(w, r, art);
     if (w->phase == PHASE_UPGRADE) draw_upgrade_choice(w, r);

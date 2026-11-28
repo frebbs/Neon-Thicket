@@ -350,7 +350,7 @@ static void test_phases_and_defeat(void)
         CHECK(w.phase == PHASE_HARVEST_RUN && !w.guardian && w.score >= score + tune.boss_score_defeat[BOSS_COLUMN(kind)]);
         CHECK(app_music_for_world(&w) == (MusicId)(MUSIC_GROVE_FIRST + kind));   /* back to the grove's loop */
         bool capsule = false;
-        for (int i = 0; i < CAPSULE_MAX; i++) capsule = capsule || (w.rewards.capsules[i].active && w.rewards.capsules[i].kind == CAPSULE_SPECIAL);
+        for (int i = 0; i < CAPSULE_MAX; i++) capsule = capsule || (w.rewards.capsules[i].active && w.rewards.capsules[i].kind == CAPSULE_SURGE);   /* a guardian leaves a SURGE */
         CHECK(capsule);
         world_cheat_clear_wave(&w);                                         /* ends the run */
         run(2);

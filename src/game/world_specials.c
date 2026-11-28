@@ -247,6 +247,45 @@ static void update_drone(World *w, float dt)
     rw->drone_cool = tune.drone_hit_gap;
 }
 
+/* --- ARC -------------------------------------------------------------------- */
+
+/* Lightning leaps from the Pruner to the nearest tune.arc_segments Coil
+ * segments within tune.arc_range and destroys them. The points it struck are
+ * kept for the drawing. */
+static void arc_strike(World *w)
+{
+    Rewards *rw = &w->rewards;
+    int near[COIL_SEG_MAX];
+    float dist[COIL_SEG_MAX];
+    int count = 0;
+    const float range2 = tune.arc_range * tune.arc_range;
+    for (int k = 0; k < COIL_MAX; k++) {
+        const Coil *c = &w->coils.coils[k];
+        if (!c->active) continue;
+        for (int s = c->first; s < c->first + c->count && count < COIL_SEG_MAX; s++) {
+            const Vec2 d = vec2_sub(coil_segment_pos(&w->coils, s, c->progress), w->pruner.pos);
+            const float d2 = d.x * d.x + d.y * d.y;
+            if (d2 <= range2) { near[count] = s; dist[count++] = d2; }
+        }
+    }
+    /* The nearest few: pick the smallest distance again and again (a tiny selection, so no sort needed). */
+    const int want = SDL_min(tune.arc_segments, ARC_MAX);
+    int chosen[ARC_MAX], picked = 0;
+    rw->arc_count = 0;
+    while (picked < want && picked < count) {
+        int best = -1;
+        for (int i = 0; i < count; i++) {
+            if (near[i] >= 0 && (best < 0 || dist[i] < dist[best])) best = i;
+        }
+        chosen[picked++] = near[best];
+        rw->arc_to[rw->arc_count++] = coil_segment_pos(&w->coils, near[best], 0.5f);
+        near[best] = -1;
+    }
+    for (int i = 0; i < picked; i++) strike_segment(w, chosen[i]);   /* collected first: a strike can split a Coil */
+    rw->arc_flash = 0.35f;
+    world_add_trauma(w, tune.trauma_lance);
+}
+
 /* --- using them ------------------------------------------------------------ */
 
 void specials_use(World *w)
@@ -263,6 +302,8 @@ void specials_use(World *w)
     case SPECIAL_STASIS: rw->stasis = tune.stasis_time; break;
     case SPECIAL_BURST:  lumen_burst(w); break;
     case SPECIAL_DRONE:  launch_drone(w); break;
+    case SPECIAL_ARC:    arc_strike(w); break;
+    case SPECIAL_SHIELD: shield_raise(w); break;
     case SPECIAL_NONE:
     case SPECIAL_COUNT:
     default: break;
@@ -274,6 +315,7 @@ void specials_update(World *w, float dt)
     Rewards *rw = &w->rewards;
     rw->burst_flash = SDL_max(0.0f, rw->burst_flash - dt);
     rw->prune_flash = SDL_max(0.0f, rw->prune_flash - dt);
+    rw->arc_flash   = SDL_max(0.0f, rw->arc_flash - dt);
     update_drone(w, dt);
     if (w->phase != PHASE_PLAYING) return;   /* only real play uses stasis up or trips a mine */
     rw->stasis = SDL_max(0.0f, rw->stasis - dt);

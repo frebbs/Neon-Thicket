@@ -109,6 +109,11 @@ typedef enum EventType {
     /* Modes (M10, 2026-11-28). */
     EVT_MODIFIER_STARTED,  /* a grove with a modifier began (Endless, Daily); value = its GroveModifier */
     EVT_THICKET_QUIET,     /* Classic's last guardian was beaten: the hand-made list is done; value = times round so far */
+    /* Power-ups, second round (2026-11-28). */
+    EVT_SURGE_STARTED,     /* a SURGE capsule was taken; value = its SurgeType */
+    EVT_SURGE_ENDED,       /* the surge ran out; value = its SurgeType */
+    EVT_SHIELD_ABSORBED,   /* a SHIELD took a hit that would have destroyed the Pruner */
+    EVT_CHAIN_BLAST,       /* CHAIN REACTION: a destroyed segment blew up the Coils round it; value = segments it took */
     /* New events are added here as each milestone builds its rules
      * (crystal types in M6, creatures in M7...), each with a name in
      * events.c, a sound row in audio/sound_events.c if it makes one, and

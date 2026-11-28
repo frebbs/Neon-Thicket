@@ -27,6 +27,7 @@ typedef struct Shot {
     bool bounced;              /* a mirror has turned it: it no longer counts as a miss when it leaves */
     bool side;                 /* a side shot of a SPREAD fan: it doesn't count against the shots-in-flight limit, nor as a miss */
     int  mirror_col, mirror_row;   /* the mirror that last turned it (it flies out of that cell untouched) */
+    int  pierce;               /* PIERCE / OVERDRIVE: segments it can still go through after destroying one */
 } Shot;
 
 /* Straight up (+y is down). A macro, so it can also be used inside a
@@ -46,6 +47,7 @@ typedef struct PrunerStats {
     int   shots;           /* straight shots that may be in flight at once */
     int   fan;             /* shots leaving at once: 1, or 3 / 5 with SPREAD (one straight, the rest in pairs to its sides) */
     float fan_angle;       /* radians between neighbouring shots of a fan */
+    int   pierce;          /* segments a shot goes through (0 = it stops at the first) */
 } PrunerStats;
 
 typedef struct Pruner {

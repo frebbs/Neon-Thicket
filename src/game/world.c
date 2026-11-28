@@ -72,7 +72,8 @@ static void combo_break(World *w)
 /* Points, times the difficulty's multiplier; may earn an extra life. */
 void world_add_score(World *w, int points, float x)
 {
-    int gained = (int)((float)points * difficulty_profile(w->difficulty)->score_multiplier + 0.5f);
+    const float surge = w->rewards.surge == SURGE_OVERDRIVE ? tune.overdrive_score : 1.0f;   /* OVERDRIVE: everything scores more */
+    int gained = (int)((float)points * difficulty_profile(w->difficulty)->score_multiplier * surge + 0.5f);
     if (gained <= 0) return;
     w->score += gained;
     world_emit(w, EVT_SCORE_CHANGED, gained, x);
@@ -234,6 +235,7 @@ void world_destroy_segment(World *w, int seg, bool leave_crystal)
     world_add_trauma(w, hit.head ? tune.trauma_head : tune.trauma_segment);
     if (hit.head) w->hitstop = tune.hitstop_head;   /* a beat of stillness: the hit lands harder */
     world_emit(w, EVT_SEGMENT_SHOT, hit.head ? 1 : 0, hit.pos.x);
+    if (hit.head) rewards_head_killed(w, hit.pos);   /* a head may drop a capsule */
     if (hit.split) world_emit(w, EVT_COIL_SPLIT, 0, hit.pos.x);
     world_combo_hit(w, hit.pos.x);
     world_add_score(w, (hit.head ? tune.score_head : tune.score_segment) * w->combo, hit.pos.x);
@@ -281,7 +283,7 @@ void world_bloom_burst(World *w, int col, int row)
  * in it takes tune.lance_crystal_damage hits (blooms it breaks still burst).
  * Segments are collected first and destroyed after: destroying one can
  * split its Coil, which changes the Coil list we would be walking. */
-static void fire_lance(World *w)
+void world_fire_lance(World *w)
 {
     const Pruner *p = &w->pruner;
     const float x = p->pos.x, half = world_lance_half_width(w);   /* wider with LANCE+ */
@@ -349,6 +351,7 @@ bool world_pruner_hittable(const World *w)
 
 void world_kill_pruner(World *w)
 {
+    if (shield_absorb(w)) return;   /* a SHIELD takes the hit: no life lost */
     Pruner *p = &w->pruner;
     p->alive = false;
     p->dead_time = 0.0f;
@@ -449,7 +452,7 @@ void world_update_player(World *w, const Input *in, float dt)
     }
     /* A FRESH press of FIRE with the lance charged releases it (holding FIRE
      * keeps shooting as usual). */
-    if (p->alive && w->lance_charge >= world_lance_need(w) && input_pressed(in, ACTION_FIRE)) fire_lance(w);
+    if (p->alive && w->lance_charge >= world_lance_need(w) && input_pressed(in, ACTION_FIRE)) world_fire_lance(w);
     world_update_shots(w, dt);
     rewards_update(w, in, dt);   /* capsules, the weapon's clock, USE and the specials at work */
 }
@@ -511,6 +514,7 @@ static void update_playing(World *w, const Input *in, float dt)
             return;
         }
         world_emit(w, EVT_WAVE_CLEARED, 0, (float)GAME_WIDTH * 0.5f);
+        rewards_wave_cleared(w);    /* a flawless wave pays a capsule */
         world_add_score(w, tune.wave_clear_bonus * w->wave, (float)GAME_WIDTH * 0.5f);
         /* The HARVEST: every lumen crystal still standing and still bright
          * pays out (they stay: protect them and they pay again next wave). */

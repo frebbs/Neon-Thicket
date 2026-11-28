@@ -52,6 +52,8 @@ static const StatInfo STAT_INFO[STAT_COUNT] = {
     [STAT_HEARTS_HEALED]  = { "rings_healed",   "RINGS HEALED",      STAT_ADD },
     [STAT_MINES]          = { "mines",          "MINES TRIPPED",     STAT_ADD },
     [STAT_QUIET]          = { "quiet",          "THICKET QUIETED",   STAT_ADD },
+    [STAT_SURGES]         = { "surges",         "SURGES TAKEN",      STAT_ADD },
+    [STAT_SHIELDS]        = { "shields",        "HITS SHIELDED",     STAT_ADD },
 };
 
 void stats_init(Stats *s)
@@ -108,6 +110,8 @@ void stats_on_event(Stats *s, const GameEvent *e)
     case EVT_RING_HEALED:       bump(s, STAT_HEARTS_HEALED, 1); break;
     case EVT_MINE_TRIPPED:      bump(s, STAT_MINES, 1); break;
     case EVT_THICKET_QUIET:     bump(s, STAT_QUIET, 1); break;
+    case EVT_SURGE_STARTED:     bump(s, STAT_SURGES, 1); break;
+    case EVT_SHIELD_ABSORBED:   bump(s, STAT_SHIELDS, 1); break;
     default: break;
     }
 }

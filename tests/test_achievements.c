@@ -258,7 +258,7 @@ static void test_real_data_file(void)
     }
     Achievements a;
     CHECK(achievements_load_defs(&a, path));
-    CHECK(a.count == 47);   /* 11 from the core loop (M1-M3) and 36 from the big pass (M11) */
+    CHECK(a.count == 52);   /* 11 from the core loop (M1-M3), 36 from the big pass (M11) and 5 for the surges */
     for (int i = 0; i < a.count; i++) {
         CHECK(a.defs[i].desc[0] != '\0');
         CHECK(a.defs[i].icon >= 0 && a.defs[i].icon < ACH_ICON_COUNT);

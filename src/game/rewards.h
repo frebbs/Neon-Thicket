@@ -32,6 +32,7 @@ typedef enum WeaponType {
     WEAPON_RAPID,    /* more shots in flight, and faster ones */
     WEAPON_SPREAD,   /* every shot is a fan of three (then five) */
     WEAPON_LANCE,    /* LANCE+: the lance charges from fewer crystals and its beam is wider */
+    WEAPON_PIERCE,   /* PIERCE: a shot goes THROUGH the first segments it destroys (1, 2, then 3) */
     WEAPON_COUNT
 } WeaponType;
 
@@ -44,12 +45,33 @@ typedef enum SpecialType {
     SPECIAL_STASIS,  /* STASIS: the Coils hold still for a few seconds */
     SPECIAL_BURST,   /* LUMEN BURST: everything near the Pruner is damaged, in a great flash */
     SPECIAL_DRONE,   /* GUARDIAN: a drone orbits the Pruner and destroys what it touches */
+    SPECIAL_ARC,     /* ARC: lightning leaps from the Pruner to the nearest segments and destroys them */
+    SPECIAL_SHIELD,  /* SHIELD: the next hit that would destroy the Pruner is absorbed instead */
     SPECIAL_COUNT
 } SpecialType;
 
 /* What a capsule holds. The three weapons each have their own capsule (a
  * pill); a special capsule is a round badge showing which special is inside. */
-typedef enum CapsuleKind { CAPSULE_RAPID, CAPSULE_SPREAD, CAPSULE_LANCE, CAPSULE_SPECIAL, CAPSULE_KIND_COUNT } CapsuleKind;
+typedef enum CapsuleKind {
+    CAPSULE_RAPID, CAPSULE_SPREAD, CAPSULE_LANCE, CAPSULE_PIERCE,   /* the four weapons, in WeaponType order */
+    CAPSULE_SPECIAL,                                                /* a special for the rack */
+    CAPSULE_SURGE,                                                  /* rare: a SURGE, short and game-changing */
+    CAPSULE_KIND_COUNT
+} CapsuleKind;
+
+/* SURGES: a rarer kind of capsule whose effect lasts only seconds (tune.surge_time,
+ * one column each) but changes how the game plays. One at a time: a new one
+ * replaces the old. The clock runs only while a wave is being played. */
+typedef enum SurgeType {
+    SURGE_NONE,
+    SURGE_OVERDRIVE,   /* OVERDRIVE: many more shots, fast, piercing, and everything scores double */
+    SURGE_CHAIN,       /* CHAIN: every segment a shot destroys blows up the Coils around it */
+    SURGE_BEAM,        /* BEAM: the lance fires by itself, again and again */
+    SURGE_GHOST,       /* GHOST: Coils pass through the Pruner: nothing can hurt it */
+    SURGE_COUNT
+} SurgeType;
+
+enum { ARC_MAX = 12 };   /* the most segments one ARC can strike (structural: the drawing keeps its points) */
 
 /* The creatures that can drop one, in the order of tune.capsule_chance's columns. */
 typedef enum CreatureKind { CREATURE_MOTH, CREATURE_SOWER, CREATURE_WISP, CREATURE_WEAVER, CREATURE_KIND_COUNT } CreatureKind;
@@ -83,7 +105,7 @@ enum {
 typedef struct Capsule {
     bool  active;
     Uint8 kind;            /* a CapsuleKind */
-    Uint8 special;         /* a special capsule: the SpecialType inside, rolled when it drops (so its badge shows which) */
+    Uint8 special;         /* a special capsule: the SpecialType inside; a SURGE capsule: the SurgeType (rolled when it drops, so its badge shows which) */
     Vec2  pos, prev_pos;   /* prev_pos: last tick (drawing interpolates) */
     float ground_time;     /* seconds it has lain in the root zone (0 while still falling) */
 } Capsule;
@@ -109,6 +131,14 @@ typedef struct Rewards {
     float    drone_angle;             /* where on its orbit it is (radians) */
     float    drone_cool;              /* seconds until it may hit again */
     Vec2     drone_pos, drone_prev;
+    Uint8    surge;                   /* the SurgeType that is on (SURGE_NONE: none) */
+    float    surge_time;              /* seconds of it left */
+    float    surge_beam_cool;         /* BEAM: seconds until the lance fires again */
+    float    shield_time;             /* SHIELD: seconds it still holds (0 = no shield up) */
+    float    drought;                 /* seconds of play since a capsule last dropped (it raises the chance of the next drop) */
+    Vec2     arc_to[ARC_MAX];         /* where the last ARC struck (drawing only) */
+    int      arc_count;
+    float    arc_flash;               /* seconds the lightning is still drawn */
     float    burst_flash;             /* seconds the Lumen Burst's flash is still drawn (drawing only) */
     Vec2     burst_at;
     float    prune_flash;             /* the same for the Prune Wave's sweep */
@@ -124,6 +154,7 @@ typedef struct Rewards {
 /* Names for the HUD and the choice screen ("RAPID", "PRUNE WAVE"); "" for NONE. */
 const char *weapon_name(WeaponType type);
 const char *special_name(SpecialType type);
+const char *surge_name(SurgeType type);
 
 /* The upgrade's texts (an out-of-range type gives the first one's). The
  * pointer is into a static table: never free it. */

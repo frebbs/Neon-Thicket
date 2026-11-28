@@ -343,3 +343,37 @@ desc  = HIT 50 ARMOURED COIL PLATES
 event = coil_plate_hit
 count = 50
 icon  = hard
+
+[surge_protocol]
+name  = SURGE PROTOCOL
+desc  = TAKE YOUR FIRST SURGE
+event = surge_started
+icon  = power
+
+[overcharged]
+name  = OVERCHARGED
+desc  = TAKE 15 SURGES
+event = surge_started
+count = 15
+icon  = power
+
+[overdriven]
+name  = FULL THROTTLE
+desc  = TAKE AN OVERDRIVE
+event = surge_started
+value = 1
+icon  = power
+
+[chain_master]
+name  = CHAIN MASTER
+desc  = BLOW UP 5 SEGMENTS IN ONE CHAIN BLAST
+event = chain_blast
+min_value = 5
+icon  = kill
+
+[close_call]
+name  = CLOSE CALL
+desc  = LET A SHIELD TAKE 5 HITS
+event = shield_absorbed
+count = 5
+icon  = skill

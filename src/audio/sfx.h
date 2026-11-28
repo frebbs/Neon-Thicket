@@ -117,6 +117,9 @@ typedef enum SfxId {
     SFX_GUARD_PULSE,      /* the Heart pulses blight: a deep beat */
     SFX_MODIFIER,         /* a grove modifier starts: a two-tone fanfare */
     SFX_VICTORY,          /* THE THICKET IS QUIET: a long rising run */
+    SFX_SURGE_ON,         /* a SURGE is taken: a big rising sweep over a chord */
+    SFX_SPECIAL_ARC,      /* ARC: a crackle of lightning */
+    SFX_SPECIAL_SHIELD,   /* SHIELD raised: a rising bell-like hum */
     SFX_COUNT
 } SfxId;
 

@@ -361,6 +361,7 @@ static void draw_pruner(const World *w, Renderer *r, const Art *art, float alpha
     }
     Vec2 pos = vec2_lerp(p->prev_pos, p->pos, alpha);
     if (p->dash_time > 0.0f) lit = 1.6f;   /* dashing: it flares (and can't be hit) */
+    if (w->rewards.surge == SURGE_GHOST) lit = 0.55f + 0.15f * SDL_sinf(w->time * 8.0f);   /* GHOST FORM: translucent, steady (not the respawn blink) */
     draw_lance_meter(w, r, pos, SDL_min(lit, 1.0f));
     /* The craft chosen on the launch screen: its sprite or its vector hull (game/ship.c). */
     ship_draw(r, art, w->ship, pos, tune.pruner_size * tune.pruner_draw_scale, p->tilt, lit);

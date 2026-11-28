@@ -53,6 +53,8 @@ typedef enum StatId {
     STAT_HEARTS_HEALED,    /* rings healed round the Blight Heart */
     STAT_MINES,            /* Coil heads that tripped a Seed Mine */
     STAT_QUIET,            /* times Classic's list was finished ("THE THICKET IS QUIET") */
+    STAT_SURGES,           /* surges taken */
+    STAT_SHIELDS,          /* hits a shield absorbed */
     STAT_COUNT
 } StatId;
 

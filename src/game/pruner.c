@@ -99,7 +99,7 @@ static bool launch_shot(Pruner *p, float angle, bool side)
         if (s->active) continue;
         /* A compound literal assigns the WHOLE struct, so no field of the
          * shot that used this slot before (bounced, its mirror) is left over. */
-        *s = (Shot){ .active = true, .side = side, .dir = SHOT_UP, .mirror_col = -1, .mirror_row = -1 };
+        *s = (Shot){ .active = true, .side = side, .dir = SHOT_UP, .mirror_col = -1, .mirror_row = -1, .pierce = p->stats.pierce };
         if (side) s->dir = vec2(SDL_sinf(angle), -SDL_cosf(angle));   /* length 1: sin^2 + cos^2 = 1 */
         s->pos = s->prev_pos = vec2(p->pos.x, p->pos.y - tune.pruner_size * 0.5f);
         return true;

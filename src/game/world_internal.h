@@ -60,7 +60,16 @@ void rewards_update(World *w, const Input *in, float dt);
 /* A capsule of 'kind' appears at 'at' and starts sinking. False: the pool is full. */
 bool rewards_drop_capsule(World *w, Vec2 at, CapsuleKind kind);
 /* Which capsule a drop is: a special, or one of the three weapons (rolled). */
-CapsuleKind rewards_roll_capsule(World *w);
+CapsuleKind rewards_roll_capsule(World *w, bool elite);   /* a surge (rare), a special or one of the weapons */
+void rewards_head_killed(World *w, Vec2 pos);            /* a Coil head was destroyed: maybe a capsule (with the pity clock) */
+void rewards_wave_cleared(World *w);                     /* a wave was cleared: a flawless one pays a capsule */
+/* world_surges.c: SURGES, the SHIELD and CHAIN REACTION */
+void  surge_start(World *w, SurgeType type);
+void  surges_update(World *w, float dt);
+void  surge_chain_blast(World *w, Vec2 at);              /* CHAIN REACTION: blows up the Coils round 'at' (nothing unless that surge is on) */
+bool  shield_absorb(World *w);                           /* a SHIELD takes this hit: true = the Pruner lives */
+void  shield_raise(World *w);                            /* the SHIELD special */
+void  world_fire_lance(World *w);                        /* the lance, from the Pruner (also LANCE STORM's) */
 /* The Pruner takes a capsule: a weapon applies (or levels up); a special
  * capsule's 'special' goes into a free slot (or scores if all are full). */
 void rewards_take(World *w, CapsuleKind kind, SpecialType special);

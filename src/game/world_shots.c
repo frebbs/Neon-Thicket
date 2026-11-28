@@ -94,7 +94,14 @@ static ShotResult shot_hits(World *w, Shot *s, Vec2 p)
     if (seg < 0 && coil_segment_at(&w->coils, p, tune.coil_hit_radius) >= 0) particles_sparks(&w->particles, p, PHASE_SPARK, 2, 1.0f);
     if (seg >= 0 && w->coils.segs[seg].kind != SEG_PLAIN) return guardian_shot(w, seg) ? SHOT_SPENT : SHOT_FLIES;
     if (seg >= 0) {
-        if (!coils_plate_shot(w, seg)) world_destroy_segment(w, seg, true);   /* (an Armoured head's plate takes the shot instead) */
+        if (!coils_plate_shot(w, seg)) {   /* (an Armoured head's plate takes the shot instead) */
+            world_destroy_segment(w, seg, true);
+            surge_chain_blast(w, p);       /* CHAIN REACTION: it takes the Coils round it too */
+            if (s->pierce > 0) {           /* PIERCE / OVERDRIVE: this shot goes on through */
+                s->pierce--;
+                return SHOT_FLIES;
+            }
+        }
         return SHOT_SPENT;
     }
     int col, row;
