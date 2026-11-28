@@ -28,7 +28,7 @@ enum {
     AUDIO_SAME_START  = 3,      /* M14: copies of one sound that may start together...   */
     AUDIO_SAME_WINDOW = 2400,   /* ...within this many samples of each other (50 ms)      */
     AUDIO_MIX_FRAMES  = 1024,   /* frames mixed per chunk (1 frame = L + R) */
-    AUDIO_MAX_MUSIC   = 4,      /* music tracks that can be loaded */
+    AUDIO_MAX_MUSIC   = 12,     /* music slots: one per track (audio/music_stream.h has the list); only a few are loaded at once */
     AUDIO_MAX_SFX_SETS = 4,     /* sound sets: 0 = retro synth, 1.. = generated samples */
     AUDIO_SFX_SET_RETRO = 0,
 };
@@ -105,8 +105,19 @@ int audio_load_sfx_set(Audio *a, int set, const char *dir);
 void audio_set_sfx_set(Audio *a, int set);
 
 /* Loads an .ogg into music slot 'slot' (0..AUDIO_MAX_MUSIC-1). Start-up
- * only (it allocates). Returns false if the file is missing or invalid. */
+ * only (it allocates and decodes on the calling thread; the other tracks
+ * come through audio/music_stream.h). False if the file is missing or invalid. */
 bool audio_load_music(Audio *a, int slot, const char *path);
+
+/* The on-demand loader's side (audio/music_stream.h), all on the main
+ * thread. audio_music_loaded: slot 'slot' holds a track. audio_adopt_music:
+ * the mixer TAKES OWNERSHIP of the two decoded buffers (the calm one may be
+ * empty) and '*full' / '*calm' are emptied; if that slot is the one playing
+ * it refuses and frees them instead. audio_drop_music: frees a slot's
+ * track; does nothing to the one playing. */
+bool audio_music_loaded(const Audio *a, int slot);
+void audio_adopt_music(Audio *a, int slot, Music *full, Music *calm);
+void audio_drop_music(Audio *a, int slot);
 
 /* Sets the master and music volumes (0..1 each, already scaled by the
  * caller). Takes the stream lock, because the audio thread reads them. */

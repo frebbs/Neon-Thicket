@@ -33,20 +33,10 @@ static void app_render(App *app, float alpha);
 static void app_update_fps(App *app, Uint64 now_ns);
 static void ships_listener(void *ctx, const GameEvent *e);   /* earns the craft (below, with app_ship_unlocked) */
 
-/* Music loops, loaded into the mixer's music slots (slot = MusicId). None
- * exist yet (the ACE-Step tracks come in M5): a missing file is logged and
- * that track is silence. Each track can have a calm layer (the adaptive
- * music, M12; made without Demucs, TECH_DEBT TD-003). */
-static const char *const APP_MUSIC_PATHS[MUSIC_COUNT] = {
-    [MUSIC_MENU] = "assets/music/menu.ogg",
-    [MUSIC_GAME] = "assets/music/glasswood.ogg",
-    [MUSIC_GUARDIAN] = "assets/music/wyrm.ogg",
-};
-static const char *const APP_MUSIC_CALM_PATHS[MUSIC_COUNT] = {
-    [MUSIC_MENU] = "assets/music/menu_calm.ogg",
-    [MUSIC_GAME] = "assets/music/glasswood_calm.ogg",
-    [MUSIC_GUARDIAN] = "assets/music/wyrm_calm.ogg",   /* none yet: always full */
-};
+/* The music tracks (the menu's, one per grove, one per guardian) and their
+ * files are listed in audio/music_stream.h; the tracks are in grove order,
+ * so there must be as many as groves. */
+_Static_assert((int)MUSIC_GROVES == (int)GROVE_COUNT, "a music loop and a guardian track per grove");
 
 /* Which monitor to open on. Normally 0 ("let the desktop decide", which on
  * KDE means the monitor under the mouse). Setting the environment variable
@@ -188,11 +178,10 @@ static void load_progress(App *app)
 static void load_audio(App *app)
 {
     if (audio_init(&app->audio)) {
-        /* Any music that fails to load is skipped (silence instead). */
-        for (int i = 0; i < MUSIC_COUNT; i++) {
-            audio_load_music(&app->audio, i, APP_MUSIC_PATHS[i]);
-            audio_load_music_calm(&app->audio, i, APP_MUSIC_CALM_PATHS[i]);
-        }
+        /* The menu's loop now; every other track is decoded by a worker
+         * thread when the game is about to need it (audio/music_stream.h).
+         * Any that fails to load is skipped (the track before plays on). */
+        music_stream_start(&app->music_stream, &app->audio);
 
         /* Sound effects use the retro synth (set 0, the default). Sample
          * layers made with Stable Audio Open (DESIGN.md 3) would be a sound
@@ -369,6 +358,7 @@ void app_shutdown(App *app)
         app_save(app);
     }
     input_shutdown(&app->input);
+    music_stream_stop(&app->music_stream);   /* the music loader's thread first: it hands tracks to the mixer */
     audio_shutdown(&app->audio);   /* stops the audio thread before SDL_Quit */
 
     if (app->gpu != NULL) {
@@ -442,6 +432,9 @@ static void app_render(App *app, float alpha)
     ArtId want[3 * GROVE_LAYER_COUNT];
     int wanted = world_art_wanted(&app->world, want, (int)SDL_arraysize(want));
     art_stream(&app->art, app->gpu, want, wanted, app->renderer.scene_width > (Uint32)GAME_WIDTH);
+    /* The music tracks needed now or soon, the same way (most urgent first). */
+    MusicId tracks[5];
+    music_stream_update(&app->music_stream, &app->audio, tracks, app_music_wanted(&app->world, tracks));
     if (!renderer_begin_frame(&app->renderer)) {
         return;
     }
@@ -543,10 +536,26 @@ static Uint64 daily_seed(void)
 
 MusicId app_music_for_world(const World *w)
 {
-    /* The guardian's own track from its intro card until it is beaten (the
-     * Harvest Run and the waves after go back to the grove's track). */
-    if (w->guardian && w->phase != PHASE_GAME_OVER) return MUSIC_GUARDIAN;
-    return MUSIC_GAME;
+    /* The grove's own loop; its guardian's own track from the intro card
+     * until it is beaten (the Harvest Run goes back to the grove's loop). */
+    const int grove = SDL_clamp(w->grove, 0, MUSIC_GROVES - 1);
+    if (w->guardian && w->phase != PHASE_GAME_OVER) return (MusicId)(MUSIC_GUARDIAN_FIRST + grove);
+    return (MusicId)(MUSIC_GROVE_FIRST + grove);
+}
+
+int app_music_wanted(const World *w, MusicId want[5])
+{
+    const int grove = SDL_clamp(w->grove, 0, MUSIC_GROVES - 1);
+    int n = 0;
+    want[n++] = app_music_for_world(w);                       /* what should be playing */
+    want[n++] = (MusicId)(MUSIC_GROVE_FIRST + grove);         /* this grove's loop... */
+    want[n++] = (MusicId)(MUSIC_GUARDIAN_FIRST + grove);      /* ...and its guardian's, ready before its wave */
+    /* The grove is ending (its guardian, the Harvest Run, the choice): the next one's loop. */
+    if (w->guardian || w->phase == PHASE_HARVEST_RUN || w->phase == PHASE_UPGRADE) {
+        want[n++] = (MusicId)(MUSIC_GROVE_FIRST + (grove + 1) % MUSIC_GROVES);
+    }
+    if (w->phase == PHASE_GAME_OVER) want[n++] = MUSIC_GAME;   /* "play again" starts in the first grove */
+    return n;
 }
 
 bool app_ship_earned(const App *app, ShipType ship)

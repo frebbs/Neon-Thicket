@@ -95,6 +95,17 @@ typedef enum EventType {
     EVT_UPGRADE_OFFERED, /* the choose-1-of-3 screen opened; value = how many are offered */
     EVT_UPGRADE_MOVED,   /* the cursor on it moved */
     EVT_UPGRADE_CHOSEN,  /* an upgrade was taken; value = its UpgradeType */
+    /* The four guardians that aren't Coils (M8, 2026-11-28; game/boss.h). */
+    EVT_GUARDIAN_ARRIVED,  /* its fight began; value = its GuardianKind */
+    EVT_GUARDIAN_HIT,      /* its weak point was hurt; value = health left */
+    EVT_GUARDIAN_GLANCE,   /* a shot did nothing to it (closed petals, a closed heart, a chip off a vine's root) */
+    EVT_GUARDIAN_OPENED,   /* its weak point opened (petals apart, the lure lit, the core recoiling, the heart open) */
+    EVT_GUARDIAN_CLOSED,   /* ...and closed again */
+    EVT_GUARDIAN_PHASE,    /* its health passed a phase mark; value = the phase now (1 or 2) */
+    EVT_GUARDIAN_ATTACK,   /* it did its thing; value = a BossAttack (seeds, a pull, a vine, a pulse) */
+    EVT_VINE_CUT,          /* one of Tanglewood's vines was cut at the root; value = how many so far */
+    EVT_RING_HEALED,       /* a ring round the Blight Heart was healed; value = which (0 = the outermost) */
+    EVT_GUARDIAN_DEFEATED, /* ANY guardian was beaten, the Wyrm too; value = its GuardianKind */
     /* New events are added here as each milestone builds its rules
      * (crystal types in M6, creatures in M7...), each with a name in
      * events.c, a sound row in audio/sound_events.c if it makes one, and

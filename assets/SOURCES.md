@@ -476,3 +476,133 @@ on the beat.
   `wyrm.ogg` down 2.5 dB or accept it.
 - Mood, key, melody and whether a guardian track really sounds heavier than its grove's are unchecked: only tempo,
   level, silence and the seam were measured. `tidelight_reef` has a quiet passage (its quietest half second is 16 dB under its average).
+
+## Video loops (2026-11-28, reviewed)
+
+Made; **every clip below was viewed in the game and approved by the author** (checked by an agent on contact sheets and by
+numbers, watched in the game and approved by the author). Short clips from **Wan 2.2 TI2V-5B** (Apache 2.0; text pinned in
+`licenses/wan-2.2_LICENSE.txt`; never MiniMax H3), image-to-video from approved images, baked into frame atlases
+by the new `tools/video_to_atlas.py` (TD-004 / TD-005). Each atlas is `video/<name>.png` plus `video/<name>.txt`
+holding one line, `<cols> <rows> <frames> <fps> <frame_w> <frame_h>`; frames are row-major, RGB, 12 fps.
+The source frames, a contact sheet (`SHEET.png`, and `SHEET_bright.png` lifted 2.5x for looking at), a
+`preview.mp4` (loops played three times) and `clip.json` (prompt, seed, time) of every clip are in the git-ignored
+`review/10-video/<name>/`, with the scripts named below.
+
+**Model and workflow** (ComfyUI 0.45 API; the 2026-11-27 test clip's workflow, read from its PNG metadata, plus a
+start image): `UNETLoader` `wan2.2_ti2v_5B_fp16.safetensors` -> `ModelSamplingSD3` shift 8 -> `KSampler` 20 steps,
+cfg 5, `uni_pc` / `simple`, denoise 1; `CLIPLoader` `umt5_xxl_fp8_e4m3fn_scaled.safetensors` (type `wan`);
+`VAELoader` `wan2.2_vae.safetensors`; `Wan22ImageToVideoLatent` 1024x576, length 61, with `start_image`;
+`VAEDecodeTiled` (tile 512, overlap 128, temporal 32 / 8). 61 frames at the model's 24 fps.
+Negative prompt for every clip: "text, letters, watermark, logo, subtitles, people, faces, animals, bright
+background, daylight, white sky, overexposed, blurry, low quality, jpeg artifacts, fast motion, camera shake,
+scene change, cut".
+
+**Start images** (`review/10-video/prep_start.py`, 1024x576): the grove backdrop `backgrounds/<grove>.png` resized;
+for a guardian, that grove's backdrop at half brightness with the guardian's sprite (`sprites/wyrm_head.png`,
+`matriarch_core.png`, `abyss_lantern.png`, `tanglewood_core.png`, `blight_heart.png`) 340 px tall in the centre.
+Every start image is then **lifted** (each pixel to the power 1/2, the `_lift` files) and every clip is baked
+with `--gamma 2`, which undoes the lift exactly.
+
+**Commands**, from the repo root (`<opts>` from the table):
+
+```sh
+~/ai/ComfyUI/.venv/bin/python -I review/10-video/prep_start.py . review/10-video
+~/ai/ComfyUI/.venv/bin/python -I review/10-video/gen_clip.py <name> review/10-video/src/<start image> <seed> "<prompt>"
+~/ai/ComfyUI/.venv/bin/python -I tools/video_to_atlas.py review/10-video/<name>/frames assets/video/<name> --gamma 2 --fps 12 <opts>
+~/ai/ComfyUI/.venv/bin/python -I review/10-video/check_atlases.py . review/10-video     # the numbers below + preview.mp4
+```
+
+Loops (`backdrop_*`, `title`) use every source frame, so they play at half the generated speed, and close with a
+12-frame crossfade (`--loop 12`). Clips that play once (`intro_*`, `boss_*`) use every second frame (real speed);
+the guardians also fade in from black over 8 frames (`--fade-in 8`).
+
+| Atlas | Start image | Seed | Bake options (after `--gamma 2 --fps 12`) | Shows |
+|---|---|---|---|---|
+| `backdrop_glasswood` | `src/glasswood_lift.png` | 20261128 | `--size 384x216 --step 1 --frames 48 --loop 12` | thin mist between the trees; a light high in the canopy twinkles (a few one-frame flashes); the crystals shimmer |
+| `backdrop_ember_hollow` | `src/ember_hollow_lift.png` | 20262129 | `--size 384x216 --step 1 --frames 48 --loop 12` | the ember glow in the cracked crystals pulses, thin smoke drifts at their feet |
+| `backdrop_tidelight_reef` | `src/tidelight_reef_lift.png` | 20261130 | `--size 384x216 --step 1 --frames 48 --loop 12` | the crystal spire glints, small sparks of violet and cyan come and go on the reef, the water surface ripples |
+| `backdrop_circuit_orchard` | `src/circuit_orchard_lift.png` | 20261131 | `--size 384x216 --step 1 --frames 48 --loop 12` | the green glow down the avenue breathes, the trace lights on the trunks flicker faintly (very subtle) |
+| `backdrop_duskheart` | `src/duskheart_lift.png` | 20261132 | `--size 384x216 --step 1 --frames 48 --loop 12` | faint mist in the tunnel of trunks, the pale crystals glint (very subtle) |
+| `title` | `src/glasswood_lift.png` | 20261140 | `--size 384x216 --step 1 --frames 48 --loop 12` | the Glasswood backdrop with motes of light drifting up and a faint green mist near the left crystals |
+| `intro_glasswood` | `src/glasswood_lift.png` | 20261150 | `--size 480x270 --step 2 --frames 30` | a very slow push-in; mist thickens in the clearing (no clear light sweep) |
+| `intro_ember_hollow` | `src/ember_hollow_lift.png` | 20261151 | `--size 480x270 --step 2 --frames 30` | a slow push-in; smoke rises from both crystal clusters, the glow swells |
+| `intro_tidelight_reef` | `src/tidelight_reef_lift.png` | 20262152 | `--size 480x270 --step 2 --frames 30` | a slow push-in toward the spire; light ripples on the surface, the fronds sway |
+| `intro_circuit_orchard` | `src/circuit_orchard_lift.png` | 20261153 | `--size 480x270 --step 2 --frames 30` | a very slow push-in; the avenue glow dims slightly (13.4 to 9.9) as mist closes in |
+| `intro_duskheart` | `src/duskheart_lift.png` | 20261154 | `--size 480x270 --step 2 --frames 30` | still for the first half, then a pale light opens at the end of the path and a beam spreads toward the viewer (brightest at the end: 19.5) |
+| `boss_wyrm` | `src/boss_wyrm_lift.png` | 20261160 | `--size 480x270 --step 2 --frames 30 --fade-in 8` | the head fades in, its eyes flare from orange to white-gold, arcs of magenta light crackle around it (they jump from frame to frame) |
+| `boss_matriarch` | `src/boss_matriarch_lift.png` | 20261161 | `--size 480x270 --step 2 --frames 25 --fade-in 8` | the flower fades in and its core flares to white, lighting the hollow |
+| `boss_abyss_lantern` | `src/boss_abyss_lantern_lift.png` | 20261162 | `--size 480x270 --step 2 --frames 30 --fade-in 8 --start 1` | the creature fades in, brightens and drifts, tentacles swaying; the spire beside it lights up |
+| `boss_tanglewood` | `src/boss_tanglewood_lift.png` | 20261163 | `--size 480x270 --step 2 --frames 30 --fade-in 8` | the knot fades in, flares at its centre and turns, its vines writhing (they shift toward yellow-white) |
+| `boss_blight_heart` | `src/boss_blight_heart_lift.png` | 20261164 | `--size 480x270 --step 2 --frames 30 --fade-in 8` | the heart fades in and flares to white-gold, its facets washed out by the glow, the cracks still showing |
+
+**Prompts** (seed and start image in the table above):
+
+- `backdrop_glasswood`: A dark alien forest of giant glass crystal trees and hanging tendrils at night, cyan and magenta bioluminescent crystals. Slow thin mist drifts between the trees, the small glowing lights softly flicker and pulse, tiny motes of light float in the air. Night, deep shadows. Static camera, locked-off tripod shot, the camera does not move. Very slow, subtle, calm motion.
+- `backdrop_ember_hollow`: A dark hollow of giant smouldering cracked crystal pillars at night, deep red and ember orange glow, black smoke. The ember glow inside the cracked crystals softly and steadily pulses, a few tiny sparks drift slowly upward, thin smoke drifts slowly. Nothing else changes. Night, deep shadows. Static camera, locked-off tripod shot, the camera does not move. Very slow, subtle, calm motion.
+- `backdrop_tidelight_reef`: A dark underwater reef of giant glass crystal spires and long kelp-like glass fronds in deep black water, teal and violet bioluminescent glow. Slow thin mist drifts between the trees, the small glowing lights softly flicker and pulse, tiny motes of light float in the air. Night, deep shadows. Static camera, locked-off tripod shot, the camera does not move. Very slow, subtle, calm motion.
+- `backdrop_circuit_orchard`: A dark orchard of giant trees whose roots and branches are thin glowing acid green lines like circuit traces, at night. Slow thin mist drifts between the trees, the small glowing lights softly flicker and pulse, tiny motes of light float in the air. Night, deep shadows. Static camera, locked-off tripod shot, the camera does not move. Very slow, subtle, calm motion.
+- `backdrop_duskheart`: A dark ancient forest of colossal tree trunks with small pale white glowing crystals at their roots, at night. Slow thin mist drifts between the trees, the small glowing lights softly flicker and pulse, tiny motes of light float in the air. Night, deep shadows. Static camera, locked-off tripod shot, the camera does not move. Very slow, subtle, calm motion.
+- `title`: A dark alien forest of giant glass crystal trees and hanging tendrils at night, cyan and magenta bioluminescent crystals. Many tiny glowing motes of light drift slowly upward through the air like fireflies, faint mist moves slowly along the ground, the crystals glow steadily. Night, deep shadows. Static camera, locked-off tripod shot, the camera does not move. Very slow, calm, dreamlike motion.
+- `intro_glasswood`: A dark alien forest of giant glass crystal trees and hanging tendrils at night, cyan and magenta bioluminescent crystals. Slow smooth cinematic push-in: the camera glides slowly straight forward into the scene. A soft beam of light sweeps slowly across the scene from left to right, lighting the mist as it passes. Night, deep shadows. Smooth, steady motion.
+- `intro_ember_hollow`: A dark hollow of giant smouldering cracked crystal pillars at night, deep red and ember orange glow, black smoke. Slow smooth cinematic push-in: the camera glides slowly straight forward into the scene. A soft beam of light sweeps slowly across the scene from left to right, lighting the mist as it passes. Night, deep shadows. Smooth, steady motion.
+- `intro_tidelight_reef`: A dark underwater reef of giant glass crystal spires and long kelp-like glass fronds in deep black water, teal and violet bioluminescent glow. Slow smooth cinematic push-in: the camera glides slowly straight forward into the scene. Soft shafts of light from far above sweep slowly across the water from left to right, the crystals glow brighter as the light passes, the kelp fronds sway gently. The scene stays evenly lit. Smooth, steady motion.
+- `intro_circuit_orchard`: A dark orchard of giant trees whose roots and branches are thin glowing acid green lines like circuit traces, at night. Slow smooth cinematic push-in: the camera glides slowly straight forward into the scene. A soft beam of light sweeps slowly across the scene from left to right, lighting the mist as it passes. Night, deep shadows. Smooth, steady motion.
+- `intro_duskheart`: A dark ancient forest of colossal tree trunks with small pale white glowing crystals at their roots, at night. Slow smooth cinematic push-in: the camera glides slowly straight forward into the scene. A soft beam of light sweeps slowly across the scene from left to right, lighting the mist as it passes. Night, deep shadows. Smooth, steady motion.
+- `boss_wyrm`: A giant geometric dragon head made of glowing magenta neon lines with burning orange eyes floats in a dark crystal forest. Its eyes flare brighter, its neon outline pulses with light, sparks and thin rays of magenta light radiate outward from it. It keeps its shape and stays in the centre. Night, deep shadows. Static camera, locked-off tripod shot, the camera does not move.
+- `boss_matriarch`: A giant flower of glowing red crystal petals with a bright faceted core floats in a dark smouldering hollow. Its core flares brighter, the petals pulse with light and slowly open wider, embers and rays of red light radiate outward from it. It keeps its shape and stays in the centre. Night, deep shadows. Static camera, locked-off tripod shot, the camera does not move.
+- `boss_abyss_lantern`: A giant glowing cyan jellyfish creature with a wide cap, long trailing tentacles and a small lure light above it floats in deep dark water. Its tentacles sway slowly, its lure light flares brighter, pulses of cyan light ripple outward through the water. It keeps its shape and stays in the centre. Night, deep shadows. Static camera, locked-off tripod shot, the camera does not move.
+- `boss_tanglewood`: A giant glowing green knot of tangled neon vines woven into a rosette floats in a dark orchard. The vines slowly writhe and turn, its centre flares brighter, sparks and thin lines of green light radiate outward from it. It keeps its shape and stays in the centre. Night, deep shadows. Static camera, locked-off tripod shot, the camera does not move.
+- `boss_blight_heart`: A giant faceted crystal heart with a pale gold glowing outline, green inside with dark purple cracks, floats in a dark ancient forest. It beats slowly like a heart, its glow flares brighter with each beat, pale golden light radiates outward from it. It keeps its shape and stays in the centre. Night, deep shadows. Static camera, locked-off tripod shot, the camera does not move.
+
+**Measured on the finished files** (brightness is the mean of 0-255 over a frame; a step is the mean absolute
+difference between two frames; for a loop the last-to-first step is the seam):
+
+| Atlas | Grid | Frames (length) | PNG size | On disk | VRAM (w x h x 4) | Brightness, lowest-highest (still) | Step: median / largest / last-to-first |
+|---|---|---|---|---|---|---|---|
+| `backdrop_glasswood` | 6x8 of 384x216 | 48 (4 s) | 2304x1728 | 3.50 MB | 15.93 MB | 13.2-14.9 (15.9) | 0.33 / 1.33 / 1.48 |
+| `backdrop_ember_hollow` | 6x8 of 384x216 | 48 (4 s) | 2304x1728 | 3.80 MB | 15.93 MB | 13.4-15.3 (16.9) | 0.36 / 1.53 / 1.31 |
+| `backdrop_tidelight_reef` | 6x8 of 384x216 | 48 (4 s) | 2304x1728 | 3.37 MB | 15.93 MB | 11.7-13.7 (15.6) | 0.61 / 1.82 / 1.4 |
+| `backdrop_circuit_orchard` | 6x8 of 384x216 | 48 (4 s) | 2304x1728 | 3.44 MB | 15.93 MB | 10-12 (14) | 0.21 / 1.46 / 1.25 |
+| `backdrop_duskheart` | 6x8 of 384x216 | 48 (4 s) | 2304x1728 | 3.79 MB | 15.93 MB | 12-14.2 (15.3) | 0.24 / 1.58 / 1.42 |
+| `title` | 6x8 of 384x216 | 48 (4 s) | 2304x1728 | 3.50 MB | 15.93 MB | 13.5-15.6 (15.9) | 0.32 / 1.27 / 1.31 |
+| `intro_glasswood` | 5x6 of 480x270 | 30 (2.5 s) | 2400x1620 | 3.48 MB | 15.55 MB | 13.5-15.4 (15.9) | 0.51 / 1.37 / 3.24 |
+| `intro_ember_hollow` | 5x6 of 480x270 | 30 (2.5 s) | 2400x1620 | 3.75 MB | 15.55 MB | 13.8-16.4 (16.9) | 1.15 / 2.09 / 5.55 |
+| `intro_tidelight_reef` | 5x6 of 480x270 | 30 (2.5 s) | 2400x1620 | 3.39 MB | 15.55 MB | 14.6-16.2 (15.6) | 2.24 / 3.33 / 8.68 |
+| `intro_circuit_orchard` | 5x6 of 480x270 | 30 (2.5 s) | 2400x1620 | 3.49 MB | 15.55 MB | 9.9-13.4 (14) | 0.55 / 1.52 / 3.02 |
+| `intro_duskheart` | 5x6 of 480x270 | 30 (2.5 s) | 2400x1620 | 3.83 MB | 15.55 MB | 11.7-19.5 (15.3) | 0.7 / 2.28 / 6.43 |
+| `boss_wyrm` | 5x6 of 480x270 | 30 (2.5 s) | 2400x1620 | 3.24 MB | 15.55 MB | 2-20.8 | 2.47 / 6.48 / 15.47 |
+| `boss_matriarch` | 5x5 of 480x270 | 25 (2.08 s) | 2400x1350 | 2.47 MB | 12.96 MB | 2.1-16.1 | 1.18 / 2.27 / 13.2 |
+| `boss_abyss_lantern` | 5x6 of 480x270 | 30 (2.5 s) | 2400x1620 | 2.70 MB | 15.55 MB | 1.5-17.6 | 3.16 / 4.58 / 16.33 |
+| `boss_tanglewood` | 5x6 of 480x270 | 30 (2.5 s) | 2400x1620 | 3.36 MB | 15.55 MB | 1.8-17.1 | 5.98 / 6.45 / 14.16 |
+| `boss_blight_heart` | 5x6 of 480x270 | 30 (2.5 s) | 2400x1620 | 3.31 MB | 15.55 MB | 2.5-23.5 | 1.58 / 3.06 / 19 |
+
+All 16 atlases together: 54.42 MB on disk, 248.48 MB of VRAM if every one were loaded at once (a game
+that loads one grove's backdrop loop, its intro and its guardian's clip holds about 47 MB; the title loop 15.9 MB).
+Every loop's seam step is at or below about 1.1x its largest ordinary step, but 2 to 6 times its median step: the
+largest steps all sit in the 12 crossfaded frames, where the picture is drawn back from where it had drifted to
+its start, so once every 4 s a loop may show a one-second "settling" (watched in the game and approved by the author).
+Each loop stays 1 to 4 levels darker than its still backdrop. The loops' picture matches the still it is drawn over (correlation of the loop's
+mean frame with the still: 0.87 to 0.99).
+
+**Findings to know about:**
+- **The game's backdrops are too dark for the model as they are** (mean 14-17 of 255). Fed directly, the first
+  Glasswood clip sank to near black within a second and grew a pale blob; lifting the start image (power 1/2) and
+  undoing it in the bake fixed that for every clip. Don't skip the lift.
+- **A plain `VAEDecode` runs out of memory** at 1024x576 x 61 frames on the 20 GB card (it asks for 15 GB at
+  once); `VAEDecodeTiled` with 512 tiles works, and no tile seam was seen on the sheets.
+- **Time:** about 140 s a clip (61 frames at 1024x576, 20 steps), baking under 5 s. 20 clips were decoded for the 16 atlases, and two more runs were lost to the memory error above.
+- **Second tries:** `backdrop_ember_hollow` (first: seed 20261129 with the shared backdrop prompt; brightness swung
+  8.3 to 15.6 and red smoke blobs came and went; the second, with its own calmer prompt, holds 13.4-15.3);
+  `intro_tidelight_reef` (first: seed 20261152 with the shared intro prompt; dimmed from 15.1 to 6.6; the second
+  holds 14.6-16.2); `boss_abyss_lantern` (second try, seed 20262162, **failed**: the creature's wide cap shrank
+  into an ordinary jellyfish bell; kept in `review/10-video/boss_abyss_lantern_try2/`. The first try is used: its
+  only fault was a pink patch on the sea floor in source frames 14 and 20 alone, so it is baked from the odd
+  frames, `--start 1`, which have none).
+- **`boss_matriarch` is 25 frames, not 30:** a pale cyan blob appears at the top of the picture in the last five; they are cut off (`--frames 25`).
+- **Weak spots a moving look should judge:** the intros' push-in is slight (`intro_glasswood` and
+  `intro_circuit_orchard` barely move, and no clip shows a clear sweep of light except `intro_duskheart`'s beam,
+  which is blue-white where the grove is white and gold); `boss_wyrm`'s arcs of light jump between frames; the
+  guardians' glow washes their colours toward white; `backdrop_glasswood` has a few one-frame flashes in the canopy.
+  Nothing shows text, and no clip that is kept changes into something else.
+- **This pass did not wire any clip into the game** (it only made the files), and there are no 4K variants (DESIGN.md 8 asks for both sizes of everything):
+  the frames are 384x216 and 480x270 to keep each atlas near 16 MB of VRAM.

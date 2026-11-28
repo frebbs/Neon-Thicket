@@ -3,7 +3,8 @@
  *
  * The rules of a session are split by job: world.c (the tick, waves, the
  * Pruner), world_shots.c, world_coils.c, world_guardian.c (the Lattice Wyrm
- * and the Harvest Run), one file per creature, world_rewards.c /
+ * and the Harvest Run), world_bosses.c and a world_boss_<name>.c for each of
+ * the other four guardians, one file per creature, world_rewards.c /
  * world_specials.c / world_upgrades.c (M8's rewards) and world_cheats.c.
  * They share these helpers. Only world*.c include this file: everything else
  * uses world.h. (CLAUDE.md: a module split over several files shares its
@@ -120,6 +121,10 @@ bool wisps_shot(World *w, Vec2 p);
 void wisps_lance(World *w, float x, float half, float below_y);
 bool blight_shot(World *w, int col, int row);           /* a shot reached blighted crystal (col, row): it is cleansed */
 bool blight_infect(World *w, int col, int row);         /* blights the crystal there if it can be (plain or lumen, under blight_max) */
+/* The Blight Heart's pulse: blight at (col, row) whatever blight_max says,
+ * in the crystal there or in a new plain one grown for it. False: it can't
+ * be (a bloom, mirror or thorn, a thread, barren ground, already blighted). */
+bool blight_seed(World *w, int col, int row);
 
 /* world_weaver.c: the Weaver and its threads ------------------------------- */
 bool weaver_spawn_now(World *w);
@@ -186,8 +191,57 @@ bool guardian_shot(World *w, int seg);
  * left. */
 void guardian_update(World *w);
 
-/* Every Wyrm segment is gone: the bonus, and the Harvest Run begins. */
+/* The guardian is beaten (every Wyrm segment gone, or a Boss's health): the
+ * bonus, and the Harvest Run begins. */
 void guardian_defeated(World *w);
+
+/* world_bosses.c: the five guardians as one ------------------------------- */
+
+/* A guardian's functions (see the top of world_bosses.c for what a function
+ * pointer is). 'void (*update)(World *w, float dt)' reads: "update is a
+ * POINTER to a function that takes (World *, float) and returns nothing".
+ * blast and cleansed may be NULL: not every guardian needs them. */
+typedef struct BossOps {
+    const char *name;       /* over its health bar */
+    const char *hint;       /* on its intro card: how to hurt it */
+    CoilType    coil_type;  /* the Coils it calls */
+    void (*begin)(World *w);                           /* the guardian wave is planned: place it */
+    void (*update)(World *w, float dt);                /* one tick of the fight */
+    bool (*shot)(World *w, Vec2 p);                    /* a shot is at p: true if it stops here */
+    void (*lance)(World *w, float x, float half);      /* the lance's beam: column x, 'half' wide each side */
+    void (*blast)(World *w, Vec2 centre, float radius);   /* a Lumen Burst: its seeds, vines... in reach */
+    void (*cleansed)(World *w, int col, int row);      /* a blighted crystal there was cleansed */
+    bool (*aim)(const World *w, float *x);             /* where the demo bot should stand, if anywhere */
+} BossOps;
+
+/* Each boss file defines its own (extern: "it exists, in another .c file"). */
+extern const BossOps BOSS_MATRIARCH_OPS, BOSS_LANTERN_OPS, BOSS_TANGLEWOOD_OPS, BOSS_HEART_OPS;
+
+GuardianKind guardian_kind_for_wave(int wave);          /* the guardian of that wave's grove */
+/* A guardian wave is being planned: the Wyrm goes into the wave's schedule
+ * (entering from 'side'), any other guardian is placed at once. */
+void guardians_plan(World *w, int side);
+bool guardians_alive(const World *w);                   /* a Boss still to beat (the Wyrm is counted by its segments) */
+/* Once a tick while PLAYING a guardian wave. 'frozen': STASIS holds. */
+void guardians_update(World *w, float dt, bool frozen);
+bool bosses_shot(World *w, Vec2 p);                     /* a shot (or the drone) at p: true if a Boss took or stopped it */
+void bosses_lance(World *w, float x, float half);       /* the lance's beam */
+void bosses_blast(World *w, Vec2 centre, float radius); /* a Lumen Burst */
+void bosses_cleansed(World *w, int col, int row);       /* a blighted crystal was cleansed (the Blight Heart counts them) */
+
+/* Shared by the world_boss_*.c files. */
+void boss_damage(World *w, int hits, Vec2 at);          /* health off, the flash, points, phases; at 0 it is beaten */
+void boss_glance(World *w, Vec2 at);                    /* a shot that did nothing: sparks and the sound */
+void boss_set_open(World *w, bool open, float seconds); /* the weak point opens or closes, for 'seconds' */
+bool boss_point_in(Vec2 p, Vec2 centre, float radius);
+bool boss_heart_in_ring(const World *w, int col, int row);    /* (col, row) is in the ring the Blight Heart wants healed now (drawing) */
+
+/* world_draw_bosses.c ---------------------------------------------------- */
+
+void world_draw_bosses(const World *w, Renderer *r, const Art *art, float alpha);       /* the guardian, its seeds, vines and rings */
+/* The Abyss Lantern's darkness over the field, with a hole of light round
+ * everything that glows, and then the lure itself on top of it. */
+void world_draw_boss_dark(const World *w, Renderer *r, const Art *art, float alpha);
 
 /* One tick of the Harvest Run; at its end, the next wave. */
 void harvest_run_update(World *w, const Input *in, float dt);

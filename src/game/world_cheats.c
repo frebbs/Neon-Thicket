@@ -48,6 +48,8 @@ void world_cheat_clear_wave(World *w)
     if (w->phase != PHASE_PLAYING && w->phase != PHASE_WAVE_INTRO) return;
     w->cheated = true;
     for (int k = 0; k < COIL_MAX; k++) w->coils.coils[k].active = false;   /* every Coil (or Wyrm piece) gone */
+    w->boss.alive = false;                                                  /* and a guardian that isn't a Coil */
+    w->boss.dark  = 0.0f;
     w->spawn_next = w->spawn_count;                                         /* and none still to come */
     if (w->phase == PHASE_WAVE_INTRO) world_set_phase(w, PHASE_PLAYING);    /* the clear happens next tick */
 }

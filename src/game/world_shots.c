@@ -5,6 +5,8 @@
  * Every tick each shot moves along its own direction (pruner.c) and this
  * file looks along the path it just flew for the first thing it meets:
  *   a creature, a seed or a thread   -> hit, the shot is spent;
+ *   a grove guardian (world_bosses.c) -> hurt if its weak point is open,
+ *                                        else the shot glances off;
  *   a Coil segment                    -> destroyed (a GHOST segment of a Phase
  *                                        Coil lets the shot through; an
  *                                        Armoured head's plate takes it);
@@ -83,6 +85,7 @@ static void chip_crystal(World *w, Vec2 p, int col, int row)
 static ShotResult shot_hits(World *w, Shot *s, Vec2 p)
 {
     if (creatures_shot(w, p)) return SHOT_SPENT;   /* seeds and threads too */
+    if (bosses_shot(w, p)) return SHOT_SPENT;      /* a guardian (not the Wyrm: that is a Coil): hurt, or the shot glanced off */
     /* '_solid': a Phase Coil's ghost segments aren't there for a shot. */
     int seg = coil_segment_at_solid(&w->coils, p, tune.coil_hit_radius);
     if (seg >= 0 && w->coils.segs[seg].kind != SEG_PLAIN) return guardian_shot(w, seg) ? SHOT_SPENT : SHOT_FLIES;

@@ -24,6 +24,7 @@
 #include "input/input.h"
 #include "render/renderer.h"
 #include "game/art.h"
+#include "game/boss.h"
 #include "game/coil.h"
 #include "game/critters.h"
 #include "game/difficulty.h"
@@ -61,7 +62,7 @@ typedef struct WaveSpawn {
     float delay;     /* seconds into the wave */
     int   length;    /* segments */
     int   side;      /* +1 enters from the left, -1 from the right */
-    bool  wyrm;      /* the Lattice Wyrm instead of a Coil (a guardian wave) */
+    bool  wyrm;      /* the Lattice Wyrm instead of a Coil (Glasswood's guardian wave) */
     Uint8 type;      /* a CoilType: plain, Armoured, Phase or Root (world_coils.c picks it by grove) */
 } WaveSpawn;
 
@@ -93,7 +94,8 @@ typedef struct World {
     float      lance_flash;     /* seconds the last lance's beam is still drawn (drawing only) */
     float      lance_x, lance_y;/* where it was fired from */
     float      root_alarm;      /* 0..1: eases towards 1 while a Coil is in the root zone (drawing only) */
-    bool       guardian;        /* this is a guardian wave: the Lattice Wyrm (world_guardian.c) */
+    bool       guardian;        /* this is a guardian wave (until the guardian is beaten): world_bosses.c */
+    Boss       boss;            /* which guardian, and the four that aren't Coils (game/boss.h); the Wyrm's own numbers are below */
     int        wyrm_cores_total, wyrm_cores_alive;   /* its weak points: the health bar */
     int        wyrm_phase;      /* 0 walks, 1 moults, 2 frenzied (by the cores left) */
     int        run_lumens;      /* lumens shot in this Harvest Run */
@@ -181,6 +183,18 @@ float world_lance_half_width(const World *w);  /* half the beam's width now */
 float world_combo_window(const World *w);      /* seconds between cuts that keep the combo */
 int   world_lumen_score(const World *w);       /* points for one lumen at the harvest */
 int   world_run_lumen_score(const World *w);   /* ...and for one shot in a Harvest Run */
+
+/* The guardian of this wave, for the HUD and the demo bot (world_bosses.c).
+ * Name and hint: of the guardian this wave has or would have. Health: 0..1
+ * of what it started with (the Wyrm: its cores), below 0 when there is no
+ * guardian now; '*phase' (may be NULL) gets its phase, 0..2. */
+const char *world_guardian_name(const World *w);
+const char *world_guardian_hint(const World *w);
+float world_guardian_health(const World *w, int *phase);
+/* Where to stand to hit it: true and '*x' set if there is something worth
+ * aiming at right now (its weak point while open, a vine's root, blight to
+ * cleanse). The demo bot asks; false for the Wyrm (a Coil like any other). */
+bool  world_guardian_aim(const World *w, float *x);
 
 /* How many Coils wave 'wave' brings and how long the first one is (the
  * others are half as long). Used by the wave set-up and the tests. */

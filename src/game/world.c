@@ -117,9 +117,8 @@ static void plan_wave(World *w)
     w->spawn_count = world_wave_coils(w->wave);
     w->spawn_next  = 0;
     w->guardian    = guardian_wave(w->wave);
-    if (w->guardian) {   /* a guardian wave: the Lattice Wyrm alone (world_guardian.c) */
-        w->spawn_count = 1;
-        w->spawns[0] = (WaveSpawn){ .delay = 0.0f, .length = tune.wyrm_length, .side = side, .wyrm = true };
+    if (w->guardian) {   /* a guardian wave: the grove's guardian alone (world_bosses.c) */
+        guardians_plan(w, side);
         w->wave_time = 0.0f;
         return;
     }
@@ -315,6 +314,7 @@ static void fire_lance(World *w)
     }
     for (int i = 0; i < count; i++) world_destroy_segment(w, hit[i], false);
     creatures_lance(w, x, half, p->pos.y);
+    bosses_lance(w, x, half);              /* a guardian: the beam hurts it, open or closed */
     int col0, col1, row, unused;
     grid_cell_at(vec2(x - half, p->pos.y), &col0, &unused);
     grid_cell_at(vec2(x + half, p->pos.y), &col1, &row);
@@ -390,7 +390,7 @@ static void regroup_coils(World *w)
 {
     int alive = coil_segments_alive(&w->coils);
     if (alive == 0) return;                      /* nothing on the field: the schedule just carries on */
-    if (w->guardian) return;                     /* the Wyrm carries on where it is: its plates and cores stay as they are */
+    if (w->guardian) return;                     /* a guardian's fight carries on: the Wyrm (or a Boss's Coils) stay where they are */
     int alive_of[COIL_TYPE_COUNT] = { 0 };       /* the survivors, counted by Coil type: each comes back as its type */
     for (int k = 0; k < COIL_MAX; k++) {
         const Coil *c = &w->coils.coils[k];
@@ -505,7 +505,7 @@ static void update_playing(World *w, const Input *in, float dt)
     for (int i = 0; i < bounces; i++) rootline_sprout(w);
     coils_update(w);                       /* Root Coils blight the crystals they pass through */
     dim_touched_lumens(w);
-    if (w->guardian) guardian_update(w);   /* armour for new heads, crumbling, phases */
+    if (w->guardian) guardians_update(w, dt, frozen);   /* the Wyrm's armour and phases, or a Boss's fight */
 
     Pruner *p = &w->pruner;
     if (world_pruner_hittable(w) && coil_segment_at(&w->coils, p->pos, tune.pruner_hit_radius * world_pruner_hit_scale(w)) >= 0) {
@@ -514,9 +514,9 @@ static void update_playing(World *w, const Input *in, float dt)
     update_dead_pruner(w);
     if (w->phase != PHASE_PLAYING) return;   /* game over */
 
-    if (p->alive && w->spawn_next >= w->spawn_count && coil_segments_alive(&w->coils) == 0) {
+    if (p->alive && w->spawn_next >= w->spawn_count && coil_segments_alive(&w->coils) == 0 && !guardians_alive(w)) {
         creatures_scatter(w);       /* any moths still here fly off */
-        if (w->guardian) {          /* the Wyrm is gone: its bonus and the Harvest Run */
+        if (w->guardian) {          /* the guardian is beaten: its bonus and the Harvest Run */
             guardian_defeated(w);
             return;
         }

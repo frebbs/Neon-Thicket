@@ -167,6 +167,18 @@ void wisps_lance(World *w, float x, float half, float below_y)
     }
 }
 
+bool blight_seed(World *w, int col, int row)
+{
+    if (!grid_in_bounds(col, row) || w->grid.blight[row][col]) return false;
+    if (w->grid.cells[row][col] == CELL_EMPTY) {
+        if (w->grid.thread[row][col]) return false;
+        grid_set(&w->grid, col, row, CELL_CRYSTAL);    /* a plain crystal for the blight to live in (not on barren ground) */
+    }
+    if (!can_blight(&w->grid, col, row)) return false;
+    infect(w, col, row, false);
+    return true;
+}
+
 bool blight_shot(World *w, int col, int row)
 {
     if (!grid_in_bounds(col, row) || !w->grid.blight[row][col]) return false;
@@ -178,6 +190,7 @@ bool blight_shot(World *w, int col, int row)
             w->grid.blight[r][c] = false;
             particles_sparks(&w->particles, grid_cell_center(c, r), CLEANSE_SPARK, 6, -1.0f);
             cleansed++;
+            bosses_cleansed(w, c, r);   /* the Blight Heart counts the ones in its ring */
         }
     }
     Vec2 at = grid_cell_center(col, row);

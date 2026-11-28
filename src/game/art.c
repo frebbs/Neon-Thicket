@@ -38,6 +38,13 @@ static const char *const ART_PATHS[ART_COUNT] = {
     [ART_SPECIAL_DRONE]  = "assets/sprites/special_drone.png",
     [ART_DRONE]          = "assets/sprites/drone.png",
     [ART_SEED_MINE]      = "assets/sprites/seed_mine.png",
+    [ART_MATRIARCH_CORE]  = "assets/sprites/matriarch_core.png",
+    [ART_MATRIARCH_PETAL] = "assets/sprites/matriarch_petal.png",
+    [ART_ABYSS_LANTERN]   = "assets/sprites/abyss_lantern.png",
+    [ART_ABYSS_LURE]      = "assets/sprites/abyss_lure.png",
+    [ART_TANGLEWOOD_CORE] = "assets/sprites/tanglewood_core.png",
+    [ART_TANGLEWOOD_VINE] = "assets/sprites/tanglewood_vine.png",
+    [ART_BLIGHT_HEART]    = "assets/sprites/blight_heart.png",
 };
 
 /* The soft dot: a 64x64 white disc whose alpha falls off smoothly from the

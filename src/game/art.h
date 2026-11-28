@@ -50,6 +50,14 @@ typedef enum ArtId {
     ART_SPECIAL_PRUNE, ART_SPECIAL_MINE, ART_SPECIAL_STASIS, ART_SPECIAL_BURST, ART_SPECIAL_DRONE,
     ART_DRONE,           /* the Guardian special's orbiting drone */
     ART_SEED_MINE,       /* a Seed Mine lying in the root zone */
+    /* M8 (2026-11-28): the four guardians that aren't Coils (world_draw_bosses.c). */
+    ART_MATRIARCH_CORE,  /* the Bloom Matriarch's flower heart */
+    ART_MATRIARCH_PETAL, /* ...one petal of its shield (drawn eight times, turned) */
+    ART_ABYSS_LANTERN,   /* the Abyss Lantern's body */
+    ART_ABYSS_LURE,      /* ...and its lure, the weak point */
+    ART_TANGLEWOOD_CORE, /* Tanglewood's core */
+    ART_TANGLEWOOD_VINE, /* ...one cell of a vine */
+    ART_BLIGHT_HEART,    /* the Blight Heart */
     /* Achievement icons (M11 art round), one per AchIcon, IN AchIcon ORDER:
      * the achievements screen finds one as ART_ICON_KILL + icon. No files
      * yet, so they stay empty and the screen draws no icon. */

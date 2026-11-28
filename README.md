@@ -12,7 +12,7 @@ an AI coding agent working together.
 > crystals behind; crystals regrow, gold lumen crystals are harvested at the end of a wave and orange blooms burst
 > in chains; waves get longer and faster; lives, a combo, high-score tables, an attract mode and a first set of
 > achievements work, with first-pass sprites, sounds and music in 1080p and 4K. Every wave has its own colours (the
-> field itself carries over, as in the classic games); every fifth wave is Glasswood's guardian, the Lattice Wyrm, followed by a Harvest Run
+> field itself carries over, as in the classic games); every fifth wave is the grove's guardian (the Lattice Wyrm, the Bloom Matriarch, the Abyss Lantern, Tanglewood, the Blight Heart), followed by a Harvest Run
 > and a choice of one of three upgrades. Creatures drop power-up capsules (three weapons that level up, five
 > specials kept in three slots), Elites turn up from wave 4, and there are three craft to fly (two to unlock). The rest of "Planned features" is still to come;
 > [DESIGN.md](DESIGN.md) has the details and milestones.
@@ -69,6 +69,14 @@ Capsules are picked up by touch: a **pill** is a weapon (RAPID, SPREAD or LANCE+
 level, up to 3), a **round badge** is the special it shows. On the launch screen, **CRAFT** picks the Pruner, the
 Sickle (unlocked by beating a guardian) or the Mattock (by reaching Tidelight Reef, wave 11).
 
+**The guardians** (every fifth wave; the health bar is in the top strip; the lance hurts every one of them, open or
+closed): the **Lattice Wyrm** (break its cores; plates glance), the **Bloom Matriarch** (hit the heart while the
+petals are open; shoot its seeds before they sprout into blooms), the **Abyss Lantern** (the field goes dark: shoot
+its lure while it glows; when it hides, the lit rows are about to slide sideways), **Tanglewood** (shoot the glowing
+root at the top of a vine to cut it: the core opens for a moment and sinks lower; a vine that reaches the root zone
+leaves thorns), the **Blight Heart** (cleanse the blight in the bright ring, ring by ring inwards, and the heart
+opens).
+
 Move (all four directions), fire, dash, use special and pause can be rebound in **Settings > Controls**. **Settings > Graphics** switches between the
 generated sprites and pure vector shapes.
 
@@ -80,6 +88,7 @@ cmake --build build --target tidy            # clang-tidy with the project's .cl
 cmake --build build --target neon_replay && ./build/neon_replay   # a fingerprint of the rules, for refactoring
 ./build/neon_replay --density                # how full the crystal field gets over a long game
 ./build/neon_replay --density 16             # the same, started at wave 16 (a later grove's crystals and Coils)
+./build/neon_replay --bosses 40              # each guardian's fight over 40 seeds: how often the bot wins, how long, lives lost
 cmake --build build --target neon_sfx_dump && ./build/neon_sfx_dump review/2-sounds   # the synth sounds as WAV
 ```
 
@@ -93,18 +102,19 @@ cmake --build build --target neon_sfx_dump && ./build/neon_sfx_dump review/2-sou
   | F2 | the next gift in turn: a capsule of each kind falls by the Pruner (rapid, spread, lance+, a special), then each special goes straight into the rack |
   | F4 | game speed: 1x, 2x, 4x, 1/2x |
   | F5 | the next in turn, now: a Lantern Moth, a Sower, a Blight Wisp, a Weaver, an Armoured, a Phase and a Root Coil, then an Elite moth, Sower, Wisp and Weaver |
-  | F6 | clear the wave (every Coil, or the Wyrm, gone; a guardian wave goes on to the Harvest Run); in a Harvest Run: end it (on to the upgrade choice) |
+  | F6 | clear the wave (every Coil and the guardian gone; a guardian wave goes on to the Harvest Run); in a Harvest Run: end it (on to the upgrade choice) |
   | F7 | reload `data/tuning.cfg` |
   | F8 | charge the lance; on the launch screen: every craft unlocked for this session (a game in an unearned craft is cheated) |
   | F9 | immortal: nothing can kill the Pruner (stays on for the next game) |
   | F10 | skip to the next wave |
-  | F11 | skip to the next guardian wave |
+  | F11 | skip to the next guardian wave (press again for the next grove's: Wyrm, Matriarch, Lantern, Tanglewood, Heart) |
 - **`NEON_SCENE=play ./build/neon_thicket`** (Debug): opens straight into a game; **`NEON_SCENE=bot`** opens the
   attract-mode demo (a simple scripted player; nothing it does counts). Leaving the title alone for 25 seconds
   starts the same demo. **`NEON_SCENE=launch`** opens the launch screen (the craft preview).
 - **`NEON_GIFTS=7`** (Debug, with `NEON_SCENE`): the F2 cheat that many times at the start, and an Elite of each
   creature; **`NEON_GIFTS=upgrade`** opens straight on the choose-1-of-3 screen.
-- **`NEON_WAVE=5`** (Debug, with `NEON_SCENE`): starts at that wave, e.g. the guardian (a cheat: nothing counts).
+- **`NEON_WAVE=5`** (Debug, with `NEON_SCENE`): starts at that wave, e.g. the guardian (a cheat: nothing counts):
+  5 the Lattice Wyrm, 10 the Bloom Matriarch, 15 the Abyss Lantern, 20 Tanglewood, 25 the Blight Heart.
   Each grove's first wave shows what is new in it: 6 Ember Hollow (more blooms, Armoured Coils), 11 Tidelight Reef
   (mirror crystals, Phase Coils), 16 Circuit Orchard (thorn crystals, Root Coils), 21 Duskheart (all of them).
 - **`NEON_SNAP=/tmp/shot NEON_SNAP_AT=5,10`** (Debug): saves the game's own frame at 5 s and 10 s as raw

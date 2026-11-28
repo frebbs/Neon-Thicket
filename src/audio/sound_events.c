@@ -90,6 +90,18 @@ static const EventSound EVENT_SOUNDS[EVT_COUNT] = {
     [EVT_UPGRADE_OFFERED] = { true, SFX_MEDAL,        1.0f },
     [EVT_UPGRADE_MOVED]  = { true, SFX_MENU_MOVE,     1.0f },
     [EVT_UPGRADE_CHOSEN] = { true, SFX_ACHIEVEMENT,   1.0f },
+    /* The four other guardians (2026-11-28): the Wyrm's sounds and other
+     * stand-ins (TD-013) until the M12 sound pass gives each its own voice. */
+    [EVT_GUARDIAN_ARRIVED]  = { true, SFX_WYRM_ARRIVE,  1.0f },
+    [EVT_GUARDIAN_HIT]      = { true, SFX_WYRM_CORE,    0.8f },
+    [EVT_GUARDIAN_GLANCE]   = { true, SFX_WYRM_GLANCE,  0.7f },
+    [EVT_GUARDIAN_OPENED]   = { true, SFX_LANCE_READY,  0.9f },
+    [EVT_GUARDIAN_CLOSED]   = { true, SFX_LUMEN_DIM,    0.9f },
+    [EVT_GUARDIAN_PHASE]    = { true, SFX_WYRM_PHASE,   0.9f },
+    [EVT_GUARDIAN_ATTACK]   = { true, SFX_BOSS_ALARM,   0.6f },
+    [EVT_VINE_CUT]          = { true, SFX_THREAD_CUT,   1.0f },
+    [EVT_RING_HEALED]       = { true, SFX_MEDAL,        0.9f },
+    [EVT_GUARDIAN_DEFEATED] = { true, SFX_WYRM_DEFEAT,  1.0f },   /* not for the Wyrm (it has EVT_WYRM_DEFEATED): see below */
 };
 
 bool sound_for_event(const GameEvent *e, SfxId *id, float *volume, float *pan)
@@ -102,6 +114,9 @@ bool sound_for_event(const GameEvent *e, SfxId *id, float *volume, float *pan)
     }
     if (e->type == EVT_WEAPON_CHANGED && e->value > 0) {
         return false;   /* gained or levelled up: the capsule's own chime says it; only running out sounds */
+    }
+    if (e->type == EVT_GUARDIAN_DEFEATED && e->value == 0) {
+        return false;   /* GuardianKind 0 is the Wyrm: EVT_WYRM_DEFEATED already played this sound */
     }
     *id     = EVENT_SOUNDS[e->type].id;
     *volume = EVENT_SOUNDS[e->type].volume;

@@ -28,7 +28,9 @@ src/
     sanitizer_suppressions.c  LeakSanitizer rules (GPU driver noise), ASan builds only
     snap.h/.c               Debug: NEON_SNAP / NEON_SNAP_AT save the game's own frames (GPU read-back) at given
                             seconds, with an unfocusable window, then quit
-  audio/                    mixer (24 voices, music + calm layer), retro synth, Ogg (stb_vorbis), WAV, event -> sound table
+  audio/                    mixer (24 voices, music + calm layer, a gain per track), retro synth, Ogg (stb_vorbis), WAV,
+                            event -> sound table; music_stream (the list of the 11 tracks, and a worker thread that
+                            decodes them on demand)
   input/input.h/.c          keyboard + gamepad -> Actions, rebindable (two per action)
   render/                   SDL_GPU batcher, RGBA16F HDR scene, bloom, ACES, CRT; neon lines; vector stroke font; textures
   ui/                       menu (rows, values, key repeat), toast (achievement popup)
@@ -44,6 +46,11 @@ src/
     coil.h/.c               the Coils: one segment array, Coils as slices of it, stepping, following, splitting
     world_internal.h        helpers the world*.c files share (emit, scoring, destroy_segment...), for them only
     world_guardian.c        the Lattice Wyrm (Glasswood's guardian) and the Harvest Run
+    boss.h                  the data of the four guardians that aren't Coils (one Boss struct in the World)
+    world_bosses.c          the hub: which guardian a wave has, a table of function pointers per guardian, and what
+                            the four share (health, phases, open / closed, the lance, their Coils, defeat)
+    world_boss_matriarch.c, world_boss_lantern.c, world_boss_tanglewood.c, world_boss_heart.c   one guardian each
+    world_draw_bosses.c     their sprites and vector shapes, and the Abyss Lantern's darkness
     world_shots.c           the Pruner's shots in flight: what each meets along its path, and the mirror crystals' reflection
     world_coils.c           the Coil types in a session: which a wave brings (by grove), the Armoured head's plate,
                             the Root Coil's blight (the Phase Coil's ghosts and the Root Coil's path are in coil.c)
@@ -183,8 +190,57 @@ skips it). The wave's field is Glasswood's own (scatter, palette 0). When every 
 (`harvest_run_density`), `harvest_run_score` each, no Coils, for `harvest_run_time` or until none is left; then the
 field from before the run comes back (`World.run_saved`) and the next wave starts. The HUD shows the Wyrm's health in the top strip (in place of HI) and the
 run's count and clock. Adaptive music (as in Neon Bulwark): every track has a calm layer (a low-pass copy, `tools/make_calm.py`), blended by
-`world_music_intensity` (the Harvest Run 0.8). Music: `app_music_for_world` picks `MUSIC_GUARDIAN` (`assets/music/wyrm.ogg`) while
-`World.guardian` is set, the grove's track otherwise (the play and demo screens ask every tick).
+`world_music_intensity` (the Harvest Run 0.8). Music: `app_music_for_world` picks the grove's guardian track (`MUSIC_GUARDIAN_FIRST + grove`; Glasswood's is `assets/music/wyrm.ogg`) while
+`World.guardian` is set, the grove's own loop otherwise (the play and demo screens ask every tick).
+
+## The other four guardians (`game/boss.h`, `world_bosses.c`, `world_boss_*.c`; M8, 2026-11-28)
+`guardian_kind_for_wave` is the wave's grove (`GuardianKind` is in grove order). `plan_wave` calls
+`guardians_plan`: the Wyrm goes into the wave's schedule as before; any other guardian is a **`Boss`** (one struct
+embedded in the World: shared fields, then each guardian's own, with fixed pools for the Matriarch's seeds and
+Tanglewood's vines) placed at once, with no scheduled Coils. **world.c never asks which guardian it is**: it calls
+`guardians_update(w, dt, frozen)` each PLAYING tick, `bosses_lance` from the lance, and ends the wave when
+`spawn_next >= spawn_count`, no segment is alive AND `!guardians_alive(w)`. `shot_hits` asks `bosses_shot` after
+the creatures and before the Coils and crystals; the burst calls `bosses_blast`, the drone `bosses_shot`;
+`blight_shot` reports each cleansed crystal to `bosses_cleansed`.
+- **The table:** `BossOps` (world_internal.h) is a struct of function pointers (`begin`, `update`, `shot`, `lance`,
+  `blast`, `cleansed`, `aim`) plus the name, the intro hint and the Coil type; each `world_boss_<name>.c` defines one
+  `const BossOps`, and `OPS[GuardianKind]` in world_bosses.c lists them (the Wyrm's entry is NULL). Adding a guardian
+  is a new file and one line of the table.
+- **Shared rules (world_bosses.c):** `boss_damage` (health, the hurt flash, `boss_score_hit`, phases by
+  `boss_phase_at`, and at 0: `alive = false` and every Coil segment destroyed), `boss_glance`, `boss_set_open`,
+  `call_coil` (a Coil of `ops->coil_type` every `boss_coil_gap[phase]` under `boss_coil_cap` segments; the
+  per-wave segment array is cleared when it would run out and the field is empty). STASIS: `guardians_update` returns
+  before the guardian's own update. A death: `regroup_coils` returns early in any guardian wave. Beaten:
+  `guardian_defeated` (world_guardian.c) emits `EVT_GUARDIAN_DEFEATED` (value: the kind; the Wyrm also still emits
+  `EVT_WYRM_DEFEATED`), pays `boss_score_defeat`, then the same Harvest Run, capsule and upgrade choice.
+- **Each guardian** (the rules are at the top of its file and in DESIGN.md 4): the Matriarch's petal clock and seeds
+  (`BossSeed`: flies to a cell, sprouts a bloom); the Lantern's lit / hidden lure, `Boss.dark` and the pull
+  (`shift_row` moves a row's cells, hp, regrow, dimmed and blight; barren squares and thread rows stay); Tanglewood's
+  vines (`BossVine`: a root node in row `coil_entry_row + 1`, a length, hits left), the core's sink and the thorns;
+  the Heart's rings (`in_ring`: a band of cell distances, on its level and below), pulses (`blight_seed` in
+  world_blight.c: blight regardless of `blight_max`, growing a crystal if needed) and the cleanse count.
+- **For the HUD and the bot (world.h):** `world_guardian_name`, `world_guardian_hint`, `world_guardian_health`
+  (the Wyrm's cores or a Boss's health, and the phase) and `world_guardian_aim` (where to stand).
+- **Drawing (`world_draw_bosses.c`):** `world_draw_bosses` after the crystals and before the Coils;
+  `world_draw_boss_dark` after the rewards and before the Pruner: the darkness is a grid of
+  `renderer_rect_gradient` cells (a colour per corner, new in the renderer), each corner's alpha
+  `Boss.dark x (1 - light)` from a list of up to 96 lights gathered that frame; then the pull warning and the lure.
+- **Events:** `EVT_GUARDIAN_ARRIVED / HIT / GLANCE / OPENED / CLOSED / PHASE / ATTACK` (value: a `BossAttack`),
+  `EVT_VINE_CUT`, `EVT_RING_HEALED`, `EVT_GUARDIAN_DEFEATED`. Sounds are stand-ins (TD-013).
+
+## Music on demand (`audio/music_stream.h/.c`; M9, 2026-11-28)
+Eleven tracks (`MusicId`: the menu's, five groves', five guardians', in grove order), each with a calm layer; a
+`MusicId` is also its mixer slot and its column of `tune.music_gain` (the mixer multiplies the music by it: the
+Wyrm's track is 0.75, 2.5 dB down, to match the other guardians'). Decoded whole, all of them would be 130 MB and
+4.5 s of decoding (Debug); so only the menu's is loaded at start-up (14 MB, 0.5 s) and `MusicStream` (owned by the
+App) decodes the rest on a worker thread, one track and its calm layer at a time. Each frame `app_render` passes
+`app_music_wanted` (what should play, this grove's loop and guardian track, the next grove's loop while the grove
+is ending, Glasswood's on the game-over screen) to `music_stream_update`, which adopts a finished decode into the
+mixer (`audio_adopt_music`, under the stream lock), frees tracks no longer wanted (`audio_drop_music`, never the
+one playing) and posts the next job. Until a track is there `app_play_music` keeps the one before (`audio_play_music`
+ignores an empty slot). In play that is 2-3 tracks beside the menu's: about 37-52 MB in all. The worker shares only
+`job` / `busy` / `done*` with the main thread, under `MusicStream.lock`; `music_stream_stop` joins it before
+`audio_shutdown`.
 
 ## The Lantern Moth (`game/moth.c`, `game/world_creatures.c`)
 The first creature. From `moth_first_wave` (2), one comes every `moth_gap_min..max` seconds of PLAYING (never in a
@@ -435,11 +491,16 @@ grown crystals, Coil types by grove, the Armoured plate, Phase ghosts, the Root 
 by type, the F5 cheat, the bot getting through every grove), `rewards` (M8 / M7: capsule drops by chance and from
 Elites, sinking, lying, fading, pickup; weapon levels, clock and loss; RAPID, SPREAD and LANCE+; the three slots and
 USE; each of the five specials; CHOOSE 1 OF 3 by hand, by timeout and by the bot; every upgrade's effect; Elites; the
-three craft, their unlock events and the save file; the F2 / F5 cheats), `audio` (mixer, synth, adaptive blend), `systems` (save file,
+three craft, their unlock events and the save file; the F2 / F5 cheats), `bosses` (M8: each grove's guardian and
+its music; the Matriarch's petals and seeds; the Lantern's dark, hiding and pull; Tanglewood's vines, cut, sink and
+thorns; the Heart's rings; phases and defeat into the Harvest Run and the upgrade choice; a death; their Coils and
+STASIS; the lance, the burst and a mine; F11 / F6; the bot ending every fight; the music wanted), `audio` (mixer,
+synth, adaptive blend, and every music track and its calm layer decoding to the same length), `systems` (save file,
 menus, bindings, score tables, tuning table), `achievements` (bus, sounds, definitions, unlocking, progress files,
 stats), `tuning_bake_rejects` (a broken tuning file stops the build), `sizes` (800 lines a file, 80 a function).
 `neon_replay` plays 13 games with the scripted bot and prints a fingerprint of each (events and final state), for
-refactors.
+refactors; `neon_replay --bosses [seeds]` plays each guardian's fight over many seeds and prints how often the bot
+won, how long it took and the lives lost.
 
 ## Build
 CMake + Ninja, `neon_core` static library shared by `neon_thicket` and the tests. Debug: ASan + UBSan, GPU debug

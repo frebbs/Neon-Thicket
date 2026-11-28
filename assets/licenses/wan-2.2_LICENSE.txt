@@ -6,8 +6,8 @@ Model: Wan 2.2 TI2V-5B (Wan-AI, Alibaba). Declared Apache 2.0 by the model's Hug
   921dbaf3f1674a56f47e83fb80a34bac8a8f203e; its card: "The models in this repository are licensed under the
   Apache 2.0 License. We claim no rights over the your generated contents, granting you the freedom to use them
   while ensuring that your usage complies with the provisions of this license.") and by the ComfyUI repackage
-  the weights came from, https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged (API: license apache-2.0, not
-  gated). Local files, downloaded 2026-11-22: wan2.2_ti2v_5B_fp16.safetensors, wan2.2_vae.safetensors,
+  the weights came from, https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged (the API now answers under the
+  name Comfy-Org/Wan-2.2: license apache-2.0, not gated). Local files, downloaded 2026-11-22: wan2.2_ti2v_5B_fp16.safetensors, wan2.2_vae.safetensors,
   umt5_xxl_fp8_e4m3fn_scaled.safetensors (the text encoder, Google's umT5-XXL, also Apache 2.0).
 Verified: 2026-11-28 (both repositories' metadata and the card text)
 

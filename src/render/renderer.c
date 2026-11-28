@@ -610,6 +610,17 @@ void renderer_rect(Renderer *r, Vec2 center, float w, float h, Color color)
     push_vertex(r, tl, color); push_vertex(r, br, color); push_vertex(r, bl, color);
 }
 
+void renderer_rect_gradient(Renderer *r, Vec2 top_left, Vec2 bottom_right, const Color corners[4])
+{
+    if (!has_room(r, 6)) return;
+    Vec2 tl = top_left, br = bottom_right;
+    Vec2 tr = { br.x, tl.y }, bl = { tl.x, br.y };
+    /* The same two triangles as renderer_rect, but every corner brings its
+     * own colour: the GPU blends between them across the rectangle. */
+    push_vertex(r, tl, corners[0]); push_vertex(r, tr, corners[1]); push_vertex(r, br, corners[2]);
+    push_vertex(r, tl, corners[0]); push_vertex(r, br, corners[2]); push_vertex(r, bl, corners[3]);
+}
+
 void renderer_line(Renderer *r, Vec2 a, Vec2 b, float thickness, Color color)
 {
     Vec2 d = vec2_sub(b, a);

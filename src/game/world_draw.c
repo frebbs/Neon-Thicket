@@ -391,11 +391,13 @@ void world_draw(const World *w, Renderer *r, const Art *art, Uint64 ui_tick, flo
     world_draw_barren(w, r, dim);
     draw_crystals(w, r, art, dim);
     draw_entry_warning(w, r);
+    world_draw_bosses(w, r, art, alpha);    /* a guardian that isn't a Coil: over the crystals, under its Coils */
     draw_coils(w, r, art, alpha);
     draw_lance(w, r);
     draw_moths(w, r, art, alpha);
     world_draw_critters(w, r, art, alpha);
     world_draw_rewards(w, r, art, alpha);   /* capsules, mines, the drone, frost and flashes */
+    world_draw_boss_dark(w, r, art, alpha); /* the Abyss Lantern's darkness: the Pruner, its shots and the sparks shine over it */
     draw_pruner(w, r, art, alpha);
     particles_draw(&w->particles, r, alpha, art_dot(art));
     renderer_set_offset(r, vec2(0.0f, 0.0f));   /* the HUD never shakes */

@@ -176,6 +176,11 @@ void renderer_triangle(Renderer *r, Vec2 a, Vec2 b, Vec2 c, Color color);
 void renderer_glow(Renderer *r, Vec2 center, float radius, Color color);
 /* Axis-aligned rectangle given by its CENTRE and full width and height. */
 void renderer_rect(Renderer *r, Vec2 center, float w, float h, Color color);
+/* A rectangle from its top-left to its bottom-right corner with a colour
+ * PER CORNER (in the order top-left, top-right, bottom-right, bottom-left),
+ * blended smoothly between them. Used for the Abyss Lantern's darkness: a
+ * grid of these, each corner as dark as that spot is far from a light. */
+void renderer_rect_gradient(Renderer *r, Vec2 top_left, Vec2 bottom_right, const Color corners[4]);
 /* A straight line from a to b, 'thickness' units wide, with square ends
  * that extend half the thickness past each end, so corners join up neatly. */
 void renderer_line(Renderer *r, Vec2 a, Vec2 b, float thickness, Color color);

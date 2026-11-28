@@ -15,6 +15,7 @@
 #include "audio/music.h"
 #include "audio/wav.h"
 #include "audio/audio.h"
+#include "audio/music_stream.h"   /* the list of tracks and their files */
 #include "test_common.h"
 #include "game/tuning.h"   /* tune.*: the tuned numbers */
 
@@ -97,25 +98,42 @@ int main(void)
     CHECK(missing.frames == NULL && missing.frame_count == 0);
     music_free(&missing);   /* must be safe on an empty Music */
 
-    /* Music: the real loops (copied next to the test by the build). */
-    static const char *const LOOPS[] = { "assets/music/menu.ogg", "assets/music/glasswood.ogg" };
-    for (size_t i = 0; i < sizeof LOOPS / sizeof LOOPS[0]; i++) {
-        Music m;
-        bool ok = music_load(&m, LOOPS[i]);
-        CHECK(ok);
-        if (!ok) continue;
-        CHECK(m.frame_count > rate * 10);   /* longer than 10 s */
-        CHECK(m.frame_count < rate * 120);  /* shorter than 2 min */
-        int peak = 0;
-        for (int s = 0; s < m.frame_count * 2; s++) {
-            peak = SDL_max(peak, SDL_abs(m.frames[s]));
+    /* Music: EVERY track the game lists (the menu's, each grove's, each
+     * guardian's: audio/music_stream.h), copied next to the test by the
+     * build, and its calm layer, which must be exactly as long (the two
+     * play at the same position). Also printed: how long each takes to
+     * decode and how much memory it holds, the numbers behind loading them
+     * on demand instead of all at start-up. */
+    Uint64 decode_ns = 0;
+    size_t bytes = 0;
+    for (int id = 0; id < MUSIC_COUNT; id++) {
+        Music m, calm;
+        const Uint64 start = SDL_GetTicksNS();
+        bool ok = music_load(&m, music_track_path((MusicId)id, false));
+        bool calm_ok = music_load(&calm, music_track_path((MusicId)id, true));
+        const Uint64 took = SDL_GetTicksNS() - start;
+        CHECK(ok && calm_ok);
+        if (ok && calm_ok) {
+            CHECK(m.frame_count > rate * 10);   /* longer than 10 s */
+            CHECK(m.frame_count < rate * 120);  /* shorter than 2 min */
+            CHECK(calm.frame_count == m.frame_count);
+            int peak = 0, calm_peak = 0;
+            for (int s = 0; s < m.frame_count * 2; s++) {
+                peak = SDL_max(peak, SDL_abs(m.frames[s]));
+                calm_peak = SDL_max(calm_peak, SDL_abs(calm.frames[s]));
+            }
+            CHECK(peak > 3000 && calm_peak > 1000);   /* neither is silent */
+            const size_t size = (size_t)m.frame_count * 2 * sizeof(Sint16) * 2;   /* both layers */
+            printf("  %-36s %5.1f s, peak %5d (calm %5d), %4.1f MB with its calm layer, decoded in %3d ms\n", music_track_path((MusicId)id, false),
+                   (double)m.frame_count / (double)rate, peak, calm_peak, (double)size / 1.0e6, (int)(took / 1000000));
+            decode_ns += took;
+            bytes += size;
         }
-        CHECK(peak > 3000);                 /* not silent */
-        printf("  %s: %d frames, peak %d\n", LOOPS[i], m.frame_count, peak);
-        music_free(&m);
+        music_free(&m);       /* (safe on a failed load: it is empty) */
+        music_free(&calm);
     }
-    /* (The calm layers for the adaptive music come in M12, made without
-     * Demucs: TECH_DEBT TD-003. Their length check returns with them.) */
+    printf("  all %d tracks: %.0f MB, %d ms to decode (this build)\n", MUSIC_COUNT, (double)bytes / 1.0e6, (int)(decode_ns / 1000000));
+    CHECK(tune.music_gain[MUSIC_GUARDIAN] < 1.0f);   /* the Wyrm's track is mastered hotter than the others: turned down to match */
 
     /* The layer blend, on a hand-built Audio (no device): full track = a
      * constant 300, calm layer = a constant 60 (quiet, so the soft clip stays linear-ish). At intensity 0 the mix is

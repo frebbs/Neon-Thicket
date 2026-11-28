@@ -66,8 +66,8 @@ static void draw_dev(const App *app, Renderer *r)
 {
     static const char *const LINES[] = {
         "F1  THIS LIST", "F2  A CAPSULE OR A SPECIAL NOW (IN TURN)", "F4  GAME SPEED", "F5  A CREATURE / A COIL TYPE / AN ELITE NOW (IN TURN)",
-        "F6  CLEAR THE WAVE (ENDS A HARVEST RUN)", "F7  RELOAD TUNING", "F8  CHARGE THE LANCE (LAUNCH SCREEN: EVERY CRAFT)",
-        "F9  IMMORTAL", "F10 SKIP A WAVE", "F11 SKIP TO THE GUARDIAN",
+        "F6  CLEAR THE WAVE (BEATS A GUARDIAN, ENDS A HARVEST RUN)", "F7  RELOAD TUNING", "F8  CHARGE THE LANCE (LAUNCH SCREEN: EVERY CRAFT)",
+        "F9  IMMORTAL", "F10 SKIP A WAVE", "F11 SKIP TO THE NEXT GUARDIAN (EACH GROVE HAS ITS OWN)",
     };
     static const char *const SPEED_NAMES[] = { "", "SPEED 2X", "SPEED 4X", "SPEED 1/2X" };
     const Color dev = { 1.0f, 0.55f, 0.1f, 1.0f };

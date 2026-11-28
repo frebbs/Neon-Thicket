@@ -70,17 +70,18 @@ static void draw_top_strip(const World *w, Renderer *r)
     }
 }
 
-/* The guardian's health: its cores left, under the HUD strip. */
+/* The guardian's name and health, under the HUD strip. */
 static void draw_boss_bar(const World *w, Renderer *r)
 {
-    if (!w->guardian || w->wyrm_cores_total <= 0 || w->phase != PHASE_PLAYING) return;
+    int phase = 0;
+    float k = world_guardian_health(w, &phase);   /* the Wyrm's cores, or another guardian's health (world_bosses.c) */
+    if (k < 0.0f || w->phase != PHASE_PLAYING) return;
     const float cx = (float)GAME_WIDTH * 0.5f, y = tune.hud_boss_bar_y, bw = tune.hud_boss_bar_width;
-    float k = (float)w->wyrm_cores_alive / (float)w->wyrm_cores_total;
     static const Color PHASE_COLORS[3] = { { 1.0f, 0.3f, 0.85f, 1.0f }, { 1.0f, 0.5f, 0.3f, 1.0f }, { 1.0f, 0.2f, 0.25f, 1.0f } };
-    Color c = PHASE_COLORS[SDL_clamp(w->wyrm_phase, 0, 2)];
+    Color c = PHASE_COLORS[SDL_clamp(phase, 0, 2)];
     /* In the top strip, where the HI score is (draw_top_strip leaves it out
      * during the fight): clear of the field the Wyrm enters. */
-    font_draw_text(r, "THE LATTICE WYRM", vec2(cx, tune.hud_text_y), hud_size(r, tune.hud_hint_size), FONT_ALIGN_CENTER, c);
+    font_draw_text(r, world_guardian_name(w), vec2(cx, tune.hud_text_y), hud_size(r, tune.hud_hint_size), FONT_ALIGN_CENTER, c);
     renderer_rect(r, vec2(cx, y), bw, 6.0f, color_with_alpha(c, 0.25f));
     renderer_rect(r, vec2(cx - bw * 0.5f + bw * k * 0.5f, y), bw * k, 6.0f, c);
 }
@@ -114,8 +115,11 @@ void hud_draw(const World *w, Renderer *r)
         }
         snprintf(text, sizeof text, w->guardian ? "GUARDIAN" : "WAVE %d", w->wave);
         font_draw_text(r, text, vec2(cx, cy - tune.hud_message_size), tune.hud_message_size, FONT_ALIGN_CENTER, TITLE_COLOR);
-        font_draw_text(r, w->guardian ? "THE LATTICE WYRM: BREAK ITS CORES" : "GET READY", vec2(cx, cy + tune.hud_message_size * 0.4f),
-                       tune.hud_message_size * 0.5f, FONT_ALIGN_CENTER, HUD_COLOR);
+        char card[96] = "GET READY";
+        if (w->guardian) snprintf(card, sizeof card, "%s: %s", world_guardian_name(w), world_guardian_hint(w));
+        /* A guardian's line is long: smaller, so the longest still fits the screen. */
+        font_draw_text(r, card, vec2(cx, cy + tune.hud_message_size * 0.4f),
+                       tune.hud_message_size * (w->guardian ? 0.4f : 0.5f), FONT_ALIGN_CENTER, HUD_COLOR);
         const char *hint = grove_get(w->grove)->hint;      /* a new grove: what is new in it */
         if (hint != NULL && w->wave > 1 && w->grove != w->grove_from && !w->guardian) {
             font_draw_text(r, hint, vec2(cx, cy + tune.hud_message_size * 1.3f), tune.hud_hint_size, FONT_ALIGN_CENTER, HUD_DIM);

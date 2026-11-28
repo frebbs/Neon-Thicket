@@ -24,6 +24,10 @@
  * and a bloom's burst: it would only fill the lane it cleared). Against the
  * Lattice Wyrm a special counts as a SHOT on each segment it reaches, so
  * plates still glance and cores break; only the mine blows straight through.
+ * The other guardians (world_bosses.c): the burst and the drone count as a
+ * shot on the weak point if they reach it, the burst also takes the
+ * Matriarch's seeds and cuts Tanglewood's vines in reach, a mine cuts the
+ * vine that grows onto it, and STASIS freezes the guardian too.
  * ============================================================================= */
 
 #include "game/world_internal.h"
@@ -195,6 +199,7 @@ static void lumen_burst(World *w)
         else if (v >= 0) creatures_shot(w, w->critters.weavers[v].pos);
         else break;
     }
+    bosses_blast(w, centre, tune.burst_radius);   /* a guardian's seeds or vines in reach; its weak point takes it as a shot */
     burst_crystals(w, centre);
     particles_explosion(&w->particles, centre, BURST_SPARK);
     w->rewards.burst_flash = tune.burst_flash_time;
@@ -231,7 +236,7 @@ static void update_drone(World *w, float dt)
     if (rw->drone_cool > 0.0f || !w->pruner.alive) return;
     int seg = coil_segment_at(&w->coils, rw->drone_pos, tune.drone_hit_radius);
     if (seg >= 0) strike_segment(w, seg);
-    else if (!creatures_shot(w, rw->drone_pos)) return;   /* nothing there */
+    else if (!creatures_shot(w, rw->drone_pos) && !bosses_shot(w, rw->drone_pos)) return;   /* nothing there (a guardian takes it as a shot) */
     particles_sparks(&w->particles, rw->drone_pos, DRONE_SPARK, 6, -1.0f);
     rw->drone_cool = tune.drone_hit_gap;
 }

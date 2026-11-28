@@ -115,6 +115,16 @@ static const char *const EVENT_NAMES[EVT_COUNT] = {
     [EVT_UPGRADE_OFFERED] = "upgrade_offered",
     [EVT_UPGRADE_MOVED]  = "upgrade_moved",
     [EVT_UPGRADE_CHOSEN] = "upgrade_chosen",
+    [EVT_GUARDIAN_ARRIVED]  = "guardian_arrived",
+    [EVT_GUARDIAN_HIT]      = "guardian_hit",
+    [EVT_GUARDIAN_GLANCE]   = "guardian_glance",
+    [EVT_GUARDIAN_OPENED]   = "guardian_opened",
+    [EVT_GUARDIAN_CLOSED]   = "guardian_closed",
+    [EVT_GUARDIAN_PHASE]    = "guardian_phase",
+    [EVT_GUARDIAN_ATTACK]   = "guardian_attack",
+    [EVT_VINE_CUT]          = "vine_cut",
+    [EVT_RING_HEALED]       = "ring_healed",
+    [EVT_GUARDIAN_DEFEATED] = "guardian_defeated",
 };
 
 const char *event_type_name(EventType type)

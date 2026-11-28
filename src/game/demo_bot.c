@@ -55,6 +55,10 @@ void demo_bot_input(const World *w, Input *in, Uint64 tick)
             }
         }
     }
+    /* A guardian that isn't a Coil: stand under what can be hurt (its weak
+     * point, a vine's root, blight to cleanse) while the Coils are still far off. */
+    float aim = 0.0f;
+    if (lowest < grid_root_row() - tune.demo_guardian_rows && world_guardian_aim(w, &aim)) target = aim;
     /* A capsule on the ground comes first while the Coils are still high up. */
     const Capsule *capsule = landed_capsule(w);
     if (capsule != NULL && lowest < grid_root_row() - tune.demo_capsule_rows) target = capsule->pos.x;

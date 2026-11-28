@@ -62,9 +62,9 @@ def list_frames(src: str, tmp: str) -> list[str]:
     if os.path.isdir(src):
         names = sorted(n for n in os.listdir(src) if n.lower().endswith(IMAGE_TYPES))
         return [os.path.join(src, n) for n in names]
-    # A video file: let ffmpeg write every frame as a PNG. "-vsync 0" keeps the
-    # clip's own frames (no duplicating or dropping to reach a frame rate).
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-i", src, "-vsync", "0",
+    # A video file: let ffmpeg write every frame as a PNG. "-fps_mode passthrough"
+    # keeps the clip's own frames (no duplicating or dropping to reach a frame rate).
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-i", src, "-fps_mode", "passthrough",
                     os.path.join(tmp, "f_%05d.png")], check=True)
     return [os.path.join(tmp, n) for n in sorted(os.listdir(tmp))]
 

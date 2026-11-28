@@ -72,8 +72,9 @@ A shared library between the two games is not worth it yet (TD-001).
     atlases at asset time**, so the game ships no video decoder. Each use has to earn its memory
     cost (see M9). **Model: Wan 2.2 TI2V-5B** (Apache 2.0, installed; decided 2026-11-27, see 8).
 - **Groves** (biomes), each with its own palette, crystal mix, backdrop and music:
-  (Built 2026-11-28: a game moves through them every `wyrm_every` waves, round and round. Each grove's guardian
-  is the Lattice Wyrm, and its music Glasswood's, until each has its own: TECH_DEBT TD-010.)
+  (Built 2026-11-28: a game moves through them every `wyrm_every` waves, round and round. Each grove has its own
+  guardian and its own music loop and guardian track since 2026-11-28, built: see
+  "Bosses" below.)
   1. **Glasswood**: cyan and magenta, plain and lumen crystals. The tutorial grove.
   2. **Ember Hollow**: orange and red, bloom crystals that burst in chains.
   3. **Tidelight Reef**: teal and violet, underwater bioluminescence, mirror crystals.
@@ -301,6 +302,73 @@ and a generated sprite with vector fallback:
 5. **Blight Heart** (Duskheart): a pulsing core that spreads blight in rings. Heal the field ring
    by ring to open it up.
 
+**Guardians 2-5: BUILT 2026-11-28 (`world_bosses.c`, `world_boss_*.c`), every choice below decided.** Numbers are `boss_*`, `matriarch_*`,
+`lantern_*`, `tangle_*`, `heart_*` in `data/tuning.cfg`.
+- **What all four share** (so one is learnt and the next is half known):
+  - Not a Coil: one big thing hanging over the upper field (it changes none of the crystals under it), with a
+    **weak point** that is OPEN (bright, glowing warm) or CLOSED (dim). A shot on the open weak point takes 1 of its
+    health; on a closed one it glances off. Health in hits: Matriarch 26, Lantern 20, Tanglewood 26, Heart 28.
+  - **Three phases** by health left (above 66%, 66-33%, under 33%): each guardian's own numbers get harder per phase.
+    The health bar and name are in the top strip, as the Wyrm's.
+  - **The lance** takes 4 health off, open or closed (as it pierces the Wyrm's plates): it is the way to hurry a fight.
+  - It **calls Coils** of its grove's type (a short one every 16 / 13 / 10 s by phase, 4 / 5 / 6 segments, none while 8
+    segments are still out). They are the thing that kills: none of the four costs a life by touch, because all
+    four stay above the root zone (the Pruner can't reach them).
+  - **Specials:** STASIS freezes the guardian (and its seeds, vines and pulses) as well as the Coils, open or closed
+    as it was; a LUMEN BURST or the drone that reaches the weak point counts as one shot (in practice only
+    Tanglewood's sunk core comes near); the burst also takes the Matriarch's seeds and cuts Tanglewood's vines in
+    its reach; a SEED MINE cuts the vine that grows onto it; mines and PRUNE WAVE work on its Coils as always.
+  - A **death** changes nothing about the guardian or its Coils. When its health is gone its Coils shatter with it
+    (points, no crystals), then exactly the Wyrm's ending: the bonus (6,000 / 7,000 / 8,000 / 10,000), a special
+    capsule, the Harvest Run, CHOOSE 1 OF 3.
+  - No creatures come by themselves in a guardian wave (as with the Wyrm).
+- **Bloom Matriarch.** Sways slowly across the top middle (260 px each way). Eight petals: CLOSED (4 / 3.5 / 3 s) every
+  shot within the petals' reach glances off; OPEN (4.5 / 4 / 3.5 s) they spread and the heart in the middle can be hit
+  (a shot between the spread petals flies on). Each time they CLOSE it throws a volley of 3 / 4 / 6 **seeds**: each flies
+  in a straight line to a random cell between the flower and the root zone (its landing cell glows faintly) and
+  sprouts there into a **bloom** crystal, unless shot on the way (the Sower's seed points). Calls **Armoured** Coils.
+  *Choices:* the petals work on a clock, not on damage; seeds become blooms (useful and dangerous) rather than plain
+  crystals; seeds never land in the root zone.
+- **Abyss Lantern.** Drifts to and fro across the upper field (620 px each way) with its **lure** hanging 170 px under
+  it. While it lives the field is **dark** (70% / 78% / 85% black away from any light; drawn as a sheet of darkness
+  with holes of light round the lit lure, the Pruner, shots, bright lumens, Coils, capsules and crystals just hit).
+  LIT, the lure is the weak point. After 4 / 4 / 5 hits (or 8 s) it **hides**: the lure goes out for 4 / 4.5 / 5 s,
+  nothing can hurt it, the field is a little darker still, and it **pulls the field**: three neighbouring rows of
+  crystals light up with running arrows for 1.6 s, then slide 2 / 3 / 4 cells that way (crystals pushed off the edge
+  are gone; a row held by a Weaver's thread stays; the root zone is never pulled). Calls **plain** Coils.
+  *Choices:* darkness is drawing only (the rules and the bot see everything); every Coil segment glows a little in the
+  dark, so nothing can kill unseen; its body stops no shots; plain Coils rather than Tidelight's Phase Coils (ghost
+  segments in the dark seemed too much; in a first trial with Phase Coils and a faster Coil clock the bot lost 7
+  fights in 10, against 5 in 40 now).
+- **Tanglewood.** A knot of circuitry at the top middle, wound tight: shots glance off. Every 5 / 4 / 3.2 s it starts a
+  **vine** (2 / 3 / 4 at once) in a free lane: a glowing **root** node at the top, and a stem that grows one cell every
+  0.9 / 0.75 / 0.62 s, **eating** any crystal in its way (thorns too). Shots pass through the stem; the root takes
+  3 / 3 / 4 hits (pips show them), and the lance cuts every root in its beam. A **cut** vine withers (30% of its cells
+  turn to crystals), and the core **recoils**: open for 3 s, and one row lower for good (at most 6), so it gets nearer
+  and quicker to hit. A vine that reaches the root zone **takes root**: three **thorn** crystals across the top row of
+  the root zone in its lane (never on the Pruner). From its second phase a new vine may bring a Weaver (35%). Calls
+  **Root** Coils. *Choices:* thorns rather than a lost life when a vine arrives ("the fairer": it costs room and
+  firing lanes, and a thorn leaves barren ground, but never a life out of nowhere), only in the zone's TOP row so the
+  Pruner can never be walled in; the core is hurt only after a cut (otherwise the vines could be ignored); the vine
+  eats crystals, so the lane above its tip is always clear to the root.
+- **Blight Heart.** A heart in the upper middle, closed. Three **rings** of the field lie round it (bands 3 cells wide,
+  from 2.5 cells out, on its level and below so shots can reach). Every 3 / 2.6 / 2.2 s it **pulses**: blight breaks
+  out in 3 / 4 / 5 crystals of the ACTIVE ring (it grows a crystal for the blight where there is none). The active ring
+  starts as the outermost: **cleanse** 3 / 3 / 4 blighted crystals in it and that ring is healed, the next one inwards
+  is active; heal the innermost and the heart **opens** for 5 s. Then it closes and the rings begin again from the
+  outside. The rings are drawn as dashed arcs (the active one bright), and pips under the heart count what is left
+  to cleanse. Calls **Root** Coils (which blight what they pass through); its blight spreads and frenzies as blight does.
+  *Choices:* outside-in order; only cleansing by a shot counts (breaking a blighted crystal, the lance or a burst
+  don't); its pulses ignore `blight_max`; blight outside the active ring is just blight.
+- **The demo bot** stands under whatever can be hurt (the weak point while open, the longest vine's root, the lowest
+  blight of the active ring) while no Coil is within 4 rows of the root zone (`demo_guardian_rows`). Over 40 seeds on
+  Normal with the starting three lives (`neon_replay --bosses 40`): Wyrm beaten 39 / 40 in 26 s, Matriarch 36 / 40 in
+  29 s, Lantern 35 / 40 in 43 s, Tanglewood 40 / 40 in 29 s, Heart 40 / 40 in 39 s; no fight ran out of time.
+  Tanglewood and the Heart never killed the bot (their Root Coils start slow): they may be too gentle for the last
+  two groves.
+- **Music (M9, built 2026-11-28):** each grove plays its own loop and each guardian its own track, with calm layers.
+  Tracks are loaded on demand by a worker thread (`audio/music_stream.c`), not all at start-up.
+
 ### Scoring and rewards
 - **Severance (new):** splitting a Coil into many pieces quickly builds a multiplier; a
   **clean cut** (taking a head) scores more than a body shot.
@@ -430,8 +498,8 @@ every file starts with a comment block; files at most 800 lines, functions at mo
 | 5 (part) | **Assets pass 1** reviewed sprites (Pruner, Coil head and segment, crystal), Glasswood backdrop in 1080p and 4K, menu and game music, sprites / vectors switch are in (reviewed by the author); the atlas is not |
 | 6 ✅ (built) | **The living thicket** regrowth, lumen and bloom crystals (2026-11-27), blight (with the Wisp), mirror and thorn crystals and a crystal mix per grove (2026-11-28, built) | Regrowth, lumen, bloom, mirror and thorn crystals, blight. |
 | 7 ✅ (built) | **Creatures** the Lantern Moth (2026-11-27), the Sower, the Blight Wisp with blight and frenzy, the Weaver with threads, the Armoured, Phase and Root Coils, and the three craft with their unlocks (2026-11-28, the last two built) | Lantern Moth, Sower, Blight Wisp, Weaver, Coil variants, ships and unlocks. |
-| 8 (part) | **Guardians and rewards** the Lattice Wyrm and the Harvest Run are in (Glasswood slice); power-up capsules, the three weapons, the five specials, upgrades and Elites are in (2026-11-28, built); the other four guardians are not | Five bosses, Harvest Run bonus stage, power-ups, specials, upgrades, Elites. |
-| 9 (part) | **Groves and the video pipeline** the five groves with palettes, backdrops and depth layers are in (2026-11-28); their music and the video loops are not | Five groves with palettes, backdrops and music; video loops tried for the title, grove intros and boss entrances (`video_to_atlas.py`), kept only where they earn their memory. |
+| 8 ✅ (built) | **Guardians and rewards** the Lattice Wyrm and the Harvest Run (Glasswood slice); power-up capsules, the three weapons, the five specials, upgrades and Elites; the Bloom Matriarch, the Abyss Lantern, Tanglewood and the Blight Heart (all 2026-11-28, built) | Five bosses, Harvest Run bonus stage, power-ups, specials, upgrades, Elites. |
+| 9 (part) | **Groves and the video pipeline** the five groves with palettes, backdrops and depth layers are in (2026-11-28), and a music loop per grove and a track per guardian, loaded on demand (2026-11-28, wired); the video loops are not | Five groves with palettes, backdrops and music; video loops tried for the title, grove intros and boss entrances (`video_to_atlas.py`), kept only where they earn their memory. |
 | 10 | **Modes** | Classic data file, Endless generator and modifiers, Daily, top-10 tables. |
 | 11 | **Achievements and stats** | Achievement data and screen, toasts, lifetime stats. |
 | 12 | **Adaptive audio** | Intensity layers, sample layer trial, boss and bonus music. |

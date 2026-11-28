@@ -55,7 +55,9 @@ void audio_mix(Audio *a, float *out, int frames)
         const bool   layered = (calm->frames != NULL);
         /* The loop length: the shorter of the two layers, so both wrap together. */
         const int    length  = layered ? SDL_min(m->frame_count, calm->frame_count) : m->frame_count;
-        const float  scale   = a->music_volume / 32768.0f;   /* 16-bit -> -1..1, then volume */
+        /* Each track has its own gain, so they all sound as loud (tune.music_gain: the Wyrm's is mastered hotter). */
+        const float  gain    = tune.music_gain[SDL_min(a->music_current, (int)SDL_arraysize(tune.music_gain) - 1)];
+        const float  scale   = a->music_volume * gain / 32768.0f;   /* 16-bit -> -1..1, then volume */
         /* The intensity glides a little every FRAME (not every chunk), so even
          * a fast change is a smooth ramp: one frame's step is 1 / (rate x time). */
         const float  up   = 1.0f / ((float)AUDIO_SAMPLE_RATE * tune.music_intensity_rise);
@@ -268,6 +270,44 @@ bool audio_load_music_calm(Audio *a, int slot, const char *path)
     }
     music_free(&a->music_calm[slot]);
     return music_load(&a->music_calm[slot], path);
+}
+
+bool audio_music_loaded(const Audio *a, int slot)
+{
+    return slot >= 0 && slot < AUDIO_MAX_MUSIC && a->music[slot].frames != NULL;
+}
+
+void audio_adopt_music(Audio *a, int slot, Music *full, Music *calm)
+{
+    /* music_current is only ever WRITTEN by this (the main) thread, so
+     * reading it here needs no lock; the audio thread only reads the slot
+     * it names, and we never touch that one. */
+    if (a->stream == NULL || slot < 0 || slot >= AUDIO_MAX_MUSIC || slot == a->music_current) {
+        music_free(full);
+        music_free(calm);
+        return;
+    }
+    Music old_full = a->music[slot], old_calm = a->music_calm[slot];
+    SDL_LockAudioStream(a->stream);
+    a->music[slot]      = *full;   /* struct copies: the pointers change hands */
+    a->music_calm[slot] = *calm;
+    SDL_UnlockAudioStream(a->stream);
+    music_free(&old_full);         /* (normally empty) */
+    music_free(&old_calm);
+    SDL_memset(full, 0, sizeof *full);   /* the caller no longer owns them */
+    SDL_memset(calm, 0, sizeof *calm);
+}
+
+void audio_drop_music(Audio *a, int slot)
+{
+    if (slot < 0 || slot >= AUDIO_MAX_MUSIC || slot == a->music_current) return;
+    Music old_full = a->music[slot], old_calm = a->music_calm[slot];
+    if (a->stream != NULL) SDL_LockAudioStream(a->stream);
+    SDL_memset(&a->music[slot], 0, sizeof a->music[slot]);
+    SDL_memset(&a->music_calm[slot], 0, sizeof a->music_calm[slot]);
+    if (a->stream != NULL) SDL_UnlockAudioStream(a->stream);
+    music_free(&old_full);
+    music_free(&old_calm);
 }
 
 void audio_set_music_intensity(Audio *a, float target)

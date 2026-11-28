@@ -24,6 +24,7 @@
 #include "states/state.h"
 #include "ui/menu.h"
 #include "audio/audio.h"
+#include "audio/music_stream.h"   /* MusicId: every music track, and the loader thread */
 #include "core/events.h"
 #include "core/snap.h"
 #include "systems/achievements.h"
@@ -49,6 +50,7 @@ typedef struct App {
     World          world;
     Art            art;      /* generated sprites/background (GPU textures) */
     Audio          audio;    /* sound mixer; silent if no audio device */
+    MusicStream    music_stream;   /* loads music tracks when they are wanted (OWNS a worker thread; audio/music_stream.h) */
     bool           running;  /* the main loop keeps going while this is true */
 
     /* Settings and hi-scores, loaded at start-up and written when they
@@ -106,13 +108,6 @@ void app_shutdown(App *app);
 
 /* ---- Services for the screens in states/ ----------------------------- */
 
-typedef enum MusicId {
-    MUSIC_MENU,   /* title and menus */
-    MUSIC_GAME,   /* gameplay (one track per grove from M9) */
-    MUSIC_GUARDIAN, /* a guardian wave (the Lattice Wyrm) */
-    MUSIC_COUNT
-} MusicId;
-
 /* Pushes app->save.settings into the renderer, art, audio, world and
  * window. Call after changing a setting. */
 void app_apply_settings(App *app);
@@ -129,9 +124,14 @@ void app_start_game(App *app);
 bool app_ship_unlocked(const App *app, ShipType ship);
 bool app_ship_earned(const App *app, ShipType ship);
 
-/* The track a game in this state should play (boss and bonus music join
- * it with the bosses, M8). */
+/* The track a game in this state should play: its grove's loop, or its
+ * guardian's during a guardian wave (M9). A track that isn't loaded yet
+ * (audio/music_stream.h) simply starts a moment later: app_play_music
+ * keeps the one before until it is there. */
 MusicId app_music_for_world(const World *w);
+/* The tracks that World needs now or soon, most urgent first, into want[]
+ * (room for 5); returns how many. For the music loader. */
+int app_music_wanted(const World *w, MusicId want[5]);
 
 /* Starts a demo game (attract mode) in app->world for the scripted player:
  * Classic on Normal, the next of a few fixed seeds, nothing saved. */

@@ -148,10 +148,13 @@ void guardian_update(World *w)
 
 void guardian_defeated(World *w)
 {
+    const GuardianKind kind = (GuardianKind)w->boss.kind;   /* which one it was (world_bosses.c) */
+    const bool wyrm = kind == GUARDIAN_WYRM || kind >= GUARDIAN_COUNT;
     w->guardian = false;
     world_add_trauma(w, tune.trauma_death);
-    world_emit(w, EVT_WYRM_DEFEATED, w->wave, (float)GAME_WIDTH * 0.5f);
-    world_add_score(w, tune.score_wyrm_defeat, (float)GAME_WIDTH * 0.5f);
+    if (wyrm) world_emit(w, EVT_WYRM_DEFEATED, w->wave, (float)GAME_WIDTH * 0.5f);
+    world_emit(w, EVT_GUARDIAN_DEFEATED, (int)kind, (float)GAME_WIDTH * 0.5f);   /* whichever guardian: what stats and unlocks should count */
+    world_add_score(w, wyrm ? tune.score_wyrm_defeat : tune.boss_score_defeat[BOSS_COLUMN(kind)], (float)GAME_WIDTH * 0.5f);
     /* The Harvest Run: a field of one-hit lumens above the root zone. The
      * real field is kept aside and comes back after it. */
     w->run_saved = w->grid;   /* struct assignment: copies every array in the Grid */

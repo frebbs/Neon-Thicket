@@ -21,6 +21,15 @@
  * It answers "does the thicket fill up over a game?" (REVIEW NT-03).
  * ./build/neon_replay --density 16   starts those games at wave 16 (any
  * wave), to look at a later grove's crystal mix and Coil types the same way.
+ *
+ * ./build/neon_replay --bosses [seeds]   is the GUARDIAN report: for each
+ * of the five guardian waves the bot (Normal, the starting lives) plays
+ * from that wave's start over 'seeds' seeds (20 if not given), for at most
+ * 300 s a fight. One line per guardian: how often the bot beat it, how long
+ * the fights it won took, and the lives it lost (net: a life earned by
+ * score in the fight counts back, so it can be below 0). It answers "can each
+ * guardian be beaten, and does every fight end?" (the bot never dodges, so
+ * a person does better).
  * ============================================================================= */
 
 #include <stdio.h>
@@ -112,8 +121,62 @@ static void density(Uint64 seed, int seconds, int every, int start_wave)
     printf("  field (above root zone): %s\n  root zone:               %s\n  (wave %d at the end; 'h' = during a Harvest Run, the real field counted)\n", field, root, w.wave);
 }
 
+/* One guardian fight: from the start of 'wave' until the guardian is
+ * beaten (the Harvest Run starts), the bot is out of lives, or 'limit'
+ * seconds. Returns the seconds it took if won, -1 if not; '*lives_lost'
+ * is set either way. */
+static float boss_fight(Uint64 seed, int wave, int limit, int *lives_lost)
+{
+    static World w;
+    GameSetup setup = { .mode = MODE_CLASSIC, .difficulty = DIFFICULTY_NORMAL, .seed = seed };
+    world_start(&w, &setup);
+    while (w.wave < wave) world_cheat_skip_wave(&w);
+    Input in;
+    memset(&in, 0, sizeof in);
+    const int lives = w.lives;
+    float won = -1.0f;
+    for (int t = 0; t < limit * GAME_TICK_RATE && w.phase != PHASE_GAME_OVER; t++) {
+        demo_bot_input(&w, &in, (Uint64)t);
+        world_update(&w, &in, GAME_TICK_DT);
+        if (w.phase == PHASE_HARVEST_RUN) {
+            won = (float)t / (float)GAME_TICK_RATE;
+            break;
+        }
+    }
+    *lives_lost = lives - w.lives;
+    return won;
+}
+
+static void bosses(int seeds)
+{
+    static World probe;
+    GameSetup setup = { .mode = MODE_CLASSIC, .difficulty = DIFFICULTY_NORMAL, .seed = 1 };
+    world_start(&probe, &setup);
+    for (int wave = 1, found = 0; wave < 200 && found < 5; wave++) {
+        while (probe.wave < wave) world_cheat_skip_wave(&probe);
+        if (!probe.guardian) continue;
+        found++;
+        int wins = 0, lost_total = 0, over = 0;
+        float time_total = 0.0f;
+        for (int s = 0; s < seeds; s++) {
+            int lost = 0;
+            float took = boss_fight(1000u + (Uint64)s * 7919u, wave, 300, &lost);
+            lost_total += lost;
+            if (took >= 0.0f) { wins++; time_total += took; }
+            else if (lost >= probe.lives) over++;
+        }
+        printf("wave %2d %-20s beaten %2d / %2d   avg fight %5.1f s   net lives lost %.2f   bot died %d   timed out %d\n", wave,
+               world_guardian_name(&probe), wins, seeds, wins > 0 ? (double)(time_total / (float)wins) : 0.0,
+               (double)lost_total / (double)seeds, over, seeds - wins - over);
+    }
+}
+
 int main(int argc, char **argv)
 {
+    if (argc > 1 && strcmp(argv[1], "--bosses") == 0) {
+        bosses(argc > 2 ? atoi(argv[2]) : 20);
+        return 0;
+    }
     if (argc > 1 && strcmp(argv[1], "--density") == 0) {
         static const Uint64 SEEDS[] = { 1, 2027, 31337 };
         int start_wave = argc > 2 ? atoi(argv[2]) : 1;
