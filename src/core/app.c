@@ -278,6 +278,9 @@ void app_run(App *app)
         if (state_top(&app->states) == STATE_PLAY) {
             frame_seconds *= (double)save_speed_percent(app->save.settings.game_speed) / 100.0;
         }
+        /* A recording (NEON_SNAP_REC, core/snap.c) fixes the clock: every frame is
+         * exactly 1/30 s of game time, however long saving it took. */
+        if (snap_fixed_step(&app->snap) > 0.0f) frame_seconds = (double)snap_fixed_step(&app->snap);
         accumulator += frame_seconds;
 
         app_handle_events(app);
@@ -306,6 +309,7 @@ void app_shutdown(App *app)
         app_record_progress(app);
         app_save(app);
     }
+    snap_stop(&app->snap);           /* a recording cut short still closes its file */
     input_shutdown(&app->input);
     music_stream_stop(&app->music_stream);   /* the music loader's thread first: it hands tracks to the mixer */
     audio_shutdown(&app->audio);   /* stops the audio thread before SDL_Quit */

@@ -8,6 +8,7 @@
  *   NEON_SCENE=play      straight into a game (the saved mode, difficulty, craft)
  *   NEON_SCENE=bot       the attract-mode demo: the bot plays
  *   NEON_SCENE=launch    the launch screen
+ *   NEON_SCENE=achievements   the achievements (NEON_STATS=1: the stats page)
  *   NEON_SCENE=howto     HOW TO PLAY
  *   NEON_SCENE=scores    the high-score tables (NEON_MODE picks which mode's)
  *   NEON_MODE=endless    (with play or bot) that mode: classic, endless or daily
@@ -95,6 +96,9 @@ void app_dev_scene(App *app)
         dev_scene_mode(app);
     } else if (scene != NULL && SDL_strcmp(scene, "launch") == 0) {
         state_push(app, STATE_LAUNCH);  /* the launch screen (mode, difficulty, craft), over the title */
+    } else if (scene != NULL && SDL_strcmp(scene, "achievements") == 0) {
+        state_push(app, STATE_ACHIEVEMENTS);   /* the achievements, or the STATS page with NEON_STATS=1 */
+        app->screens.achievements.show_stats = SDL_getenv("NEON_STATS") != NULL;
     } else if (scene != NULL && SDL_strcmp(scene, "howto") == 0) {
         state_push(app, STATE_HOWTO);   /* HOW TO PLAY, over the title (NEON_HOWTO_PAGE=3 opens page 4) */
         const char *pg = SDL_getenv("NEON_HOWTO_PAGE");
