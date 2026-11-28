@@ -7,6 +7,7 @@
 
 #include "test_common.h"
 #include "game/demo_bot.h"
+#include "game/grove.h"
 #include "game/tuning.h"
 #include "game/world_internal.h"
 #include "systems/save.h"
@@ -670,6 +671,13 @@ static void test_drop_frequency(void)
     CHECK(drops >= 9);   /* at least three a two minutes */
 }
 
+/* The Mattock's unlock text says "TIDELIGHT REEF": the wave in tuning must be that grove's first. */
+static void test_mattock_unlock_matches_text(void)
+{
+    CHECK(SDL_strstr(ship_def(SHIP_HEAVY)->unlock_text, grove_get(2)->name) != NULL);
+    CHECK(grove_for_wave(tune.ship_unlock_wave) == 2 && (tune.ship_unlock_wave - 1) % tune.wyrm_every == 0);
+}
+
 /* M14 debt: a special still running when a wave ends does not carry into the next one. */
 static void test_special_ends_with_wave(void)
 {
@@ -683,6 +691,7 @@ static void test_special_ends_with_wave(void)
 int main(void)
 {
     test_special_ends_with_wave();
+    test_mattock_unlock_matches_text();
     test_surges();
     test_ghost_and_shield();
     test_arc_and_pierce();

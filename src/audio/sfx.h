@@ -16,47 +16,28 @@
 
 /* One entry per sound the game can play. */
 typedef enum SfxId {
-    SFX_PLAYER_SHOT,
-    SFX_ENEMY_SHOT,
     SFX_ENEMY_EXPLODE,
     SFX_PLAYER_EXPLODE,
-    SFX_BULLET_CLASH,     /* player shot hits an enemy shot */
-    SFX_GROUND_FIZZLE,    /* enemy shot hits the ground line */
     SFX_WAVE_START,
     SFX_WAVE_CLEAR,
     SFX_MENU_MOVE,        /* menu selection moved / value changed */
     SFX_MENU_SELECT,      /* menu item confirmed */
     SFX_ACHIEVEMENT,      /* jingle for an unlocked achievement */
-    SFX_SHIELD_HIT,       /* a shot bounced off a Shielded enemy's shield */
-    SFX_DIVE,             /* a Diver peels off the formation */
-    SFX_BOMB_DROP,        /* a Diver lets go of a bomb */
-    SFX_BLAST,            /* a bomb or Splitling explodes on the ground */
-    SFX_BARRIER_HIT,      /* a shot fizzles on a barrier segment */
-    SFX_BARRIER_BREAK,    /* barrier segments shatter */
+    SFX_BLAST,            /* a deep blast: a bloom bursts, an Elite or a mine goes */
     SFX_BOSS_ALARM,       /* a boss arrives / gets angrier: a two-tone siren */
-    SFX_BOSS_HIT,         /* a shot hurts the boss: a deep metallic thud */
-    SFX_LASER_CHARGE,     /* the boss laser warming up: a rising whine */
-    SFX_LASER_FIRE,       /* the beam: a harsh buzzing roar */
     /* M9 power-ups */
     SFX_PICKUP_DROP,      /* a capsule dropped: a soft two-note chime */
     SFX_POWERUP,          /* a capsule caught: a fast rising sparkle */
     SFX_POWER_DOWN,       /* a power-up weapon ran out: two falling notes */
-    SFX_PLAYER_LASER,     /* the laser weapon's shot: a bright zap */
     SFX_SPECIAL_USE,      /* a special switched on: a rising whoosh with a chime */
     SFX_SMART_BOMB,       /* the smart bomb: a huge deep boom */
-    SFX_SLOWMO,           /* slow-mo: a long falling "tape slowing down" sweep */
     SFX_SHIELD_BREAK,     /* the shield popped: a glassy crack */
     SFX_DENIED,           /* can't use that now: a short low buzz */
     /* M9 stage 3: bonuses */
     SFX_COMBO_UP,         /* the combo multiplier went up: a quick bright blip pair */
     SFX_EXTRA_LIFE,       /* an extra life: a longer triumphant arpeggio */
     SFX_MEDAL,            /* a medal caught: a sparkly ping */
-    SFX_CARRIER,          /* the carrier arrives: a warbling two-tone hum */
-    SFX_TELEPORT,         /* M11: a Teleporter jumps: a quick rising shimmer */
-    SFX_KAMIKAZE,         /* M11: a Kamikaze goes: a rising scream */
-    /* Neon Thicket's own sounds: glassy and organic rather than metallic.
-     * (The Bulwark sounds above that nothing plays go when the full set is
-     * designed: TECH_DEBT TD-006.) */
+    /* The game's own sounds: glassy and organic rather than metallic. */
     SFX_PRUNER_SHOT,      /* the Pruner's shot: a short glassy "pew" */
     SFX_SEGMENT_POP,      /* a Coil body segment shot: a bright rising pop */
     SFX_HEAD_BURST,       /* a Coil head shot: a thump under a falling chime */

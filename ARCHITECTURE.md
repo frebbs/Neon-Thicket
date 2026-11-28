@@ -250,7 +250,7 @@ the creatures and before the Coils and crystals; the burst calls `bosses_blast`,
   `renderer_rect_gradient` cells (a colour per corner, new in the renderer), each corner's alpha
   `Boss.dark x (1 - light)` from a list of up to 96 lights gathered that frame; then the pull warning and the lure.
 - **Events:** `EVT_GUARDIAN_ARRIVED / HIT / GLANCE / OPENED / CLOSED / PHASE / ATTACK` (value: a `BossAttack`),
-  `EVT_VINE_CUT`, `EVT_RING_HEALED`, `EVT_GUARDIAN_DEFEATED`. Sounds are stand-ins (TD-013).
+  `EVT_VINE_CUT`, `EVT_RING_HEALED`, `EVT_GUARDIAN_DEFEATED`. Each guardian has its own entrance and attack sounds (`audio/sfx_m12.c`).
 
 ## Music on demand (`audio/music_stream.h/.c`; M9, 2026-11-28)
 Eleven tracks (`MusicId`: the menu's, five groves', five guardians', in grove order), each with a calm layer; a
@@ -383,7 +383,7 @@ The App's `ships_listener` (on the event bus) sets `Settings.ship_unlocked[]`, s
 `save.cfg` holds `ship`, `ship_fast_unlocked`, `ship_heavy_unlocked`. The launch screen has a CRAFT row and a
 preview (sprite, text, numbers; a locked craft dim, with how to earn it) and refuses to start a locked craft. F8 on
 the launch screen (Debug) opens every craft for the session; a game in an unearned one is cheated
-(`GameSetup.cheat_ship`). The craft is stored with a hi-score (`ScoreEntry.ship`; not shown yet, TD-012).
+(`GameSetup.cheat_ship`). The craft is stored with a hi-score (`ScoreEntry.ship`; shown as the CRAFT column of the tables).
 
 ## Rewards (`game/rewards.h`, `world_rewards.c`, `world_specials.c`, `world_upgrades.c`; M8, 2026-11-28)
 All state is the `Rewards` struct embedded in the World (fixed pools: 8 capsules, 3 slots, 4 mines); `world_start`
@@ -416,7 +416,7 @@ zeroes it. `rewards_update` runs at the end of `world_update_player` (so in ever
   is asked before the random number, so earlier waves' random stream is untouched): `elite` + `hp` on the Moth,
   Sower, Wisp and Weaver. A shot takes one hit off (`rewards_elite_absorbs`); the lance kills at once; `*_at`
   reach `elite_scale` further; `elite_score` x the points; always a capsule.
-Twelve events (`EVT_CAPSULE_DROPPED` ... `EVT_UPGRADE_CHOSEN`); sounds are Neon Bulwark's power-up set and stand-ins (TD-012).
+Twelve events (`EVT_CAPSULE_DROPPED` ... `EVT_UPGRADE_CHOSEN`); the specials, Elites and the upgrade offer have their own sounds (`audio/sfx_m12.c`).
 
 ## Game rules (`game/world.c`)
 `World` is plain data, embedded in `App`, with no owned pointers. `world_start` copies the setup, grows the field
