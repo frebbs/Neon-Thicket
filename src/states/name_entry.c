@@ -156,7 +156,7 @@ static void name_entry_draw(App *app, float alpha)
 
     /* Its own screen over the calm space backdrop: the game-over text is
      * HDR-bright and glowed through even a 90 % dark veil. */
-    backdrop_draw(r, &app->art, app->ui_ticks, alpha, 1.0f);
+    backdrop_draw(r, &app->art, app->ui_ticks, alpha, 1.0f, NULL);
 
     float pulse = tune.name_entry_pulse_base + tune.name_entry_pulse_amp * SDL_sinf(n->time * tune.name_entry_pulse_speed);
     font_draw_text(r, "NEW HIGH SCORE", vec2(cx, tune.name_entry_heading_y), tune.name_entry_heading_size, FONT_ALIGN_CENTER, color_scale(GOLD, tune.name_entry_heading_brightness * pulse));

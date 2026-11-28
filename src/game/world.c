@@ -13,6 +13,7 @@
 
 #include <SDL3/SDL.h>
 #include "core/config.h"
+#include "game/grove.h"
 #include "game/layout.h"
 #include "game/tuning.h"
 
@@ -133,6 +134,8 @@ static void new_field(World *w);   /* below: a wave's new colours */
 void world_start_wave(World *w, int wave)
 {
     w->wave = wave;
+    w->grove_from = w->grove;            /* its backdrop crossfades to the new one's (drawing) */
+    w->grove = grove_for_wave(wave);
     w->wave_life_lost = false;
     w->wave_misses = 0;
     if (wave > 1) new_field(w);    /* new colours every wave; the field stays */
@@ -157,18 +160,20 @@ void world_clear_spawn_area(World *w)
 }
 
 /* A wave after the first: the field STAYS as it is (as in the classic
- * games); only its colours change. A guardian wave is in Glasswood's own
- * palette, and the wave before it avoids that one so two waves in a row
- * never look the same. */
+ * games); only its colours change, to one of the grove's palettes. A
+ * guardian wave is in the grove's own palette, and the wave before it
+ * avoids that one so two waves in a row never look the same. */
 static void new_field(World *w)
 {
+    w->palette_from = w->palette;   /* the colours crossfade from these (world_draw) */
+    const int own = grove_get(w->grove)->palettes[0];   /* the grove's own look */
     if (guardian_wave(w->wave)) {
-        w->palette = 0;
+        w->palette = own;
         return;
     }
     bool before_guardian = guardian_wave(w->wave + 1);
     int previous = w->palette;
-    do { w->palette = palette_pick(&w->rng, previous); } while (before_guardian && w->palette == 0);   /* 'do' runs at least once */
+    do { w->palette = palette_pick(&w->rng, w->grove, previous); } while (before_guardian && w->palette == own);   /* 'do' runs at least once */
 }
 
 void world_start(World *w, const GameSetup *setup)
@@ -206,6 +211,7 @@ void world_start(World *w, const GameSetup *setup)
 void world_grow_crystal_at(World *w, int col, int row)
 {
     if (!grid_in_bounds(col, row) || w->grid.cells[row][col] != CELL_EMPTY) return;
+    if (w->grid.thread[row][col]) return;               /* a Weaver's thread crosses it */
     if (row > pruner_lowest_shootable_row()) return;   /* too low to ever be shot (the author's playtest) */
     if (w->pruner.alive && pruner_touches_cell(&w->pruner, col, row)) return;
     grid_set_crystal(&w->grid, col, row);
@@ -269,7 +275,7 @@ void world_bloom_burst(World *w, int col, int row)
  * crystal. Returns true if the shot is used up. */
 static bool shot_hits(World *w, Vec2 p)
 {
-    if (creatures_shot(w, p)) return true;   /* a moth, first: it flies in front of everything */
+    if (creatures_shot(w, p)) return true;   /* creatures first (they fly in front); seeds and threads too */
     int seg = coil_segment_at(&w->coils, p, tune.coil_hit_radius);
     if (seg >= 0 && w->coils.segs[seg].kind != SEG_PLAIN) return guardian_shot(w, seg);
     if (seg >= 0) {
@@ -278,6 +284,7 @@ static bool shot_hits(World *w, Vec2 p)
     }
     int col, row;
     if (grid_cell_at(p, &col, &row) && grid_has_crystal(&w->grid, col, row)) {
+        if (blight_shot(w, col, row)) return true;   /* blighted: the shot cleanses it instead of chipping it */
         Vec2 at = grid_cell_center(col, row);
         CellKind kind = (CellKind)w->grid.cells[row][col];
         bool bloom = kind == CELL_BLOOM;
@@ -658,6 +665,17 @@ void world_cheat_charge_lance(World *w)
 {
     w->cheated = true;
     w->lance_charge = tune.lance_crystals;
+}
+
+void world_cheat_spawn_creature(World *w)
+{
+    w->cheated = true;
+    int kind = w->cheat_creature;
+    w->cheat_creature = (kind + 1) % 4;
+    if (kind == 0) creatures_spawn_moth(w);
+    else if (kind == 1) sower_spawn_now(w);
+    else if (kind == 2) wisp_spawn_now(w);
+    else weaver_spawn_now(w);
 }
 
 void world_cheat_spawn_moth(World *w)

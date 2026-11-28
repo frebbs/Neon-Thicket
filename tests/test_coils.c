@@ -6,6 +6,7 @@
 #include "test_common.h"
 #include "game/coil.h"
 #include "game/demo_bot.h"
+#include "game/grove.h"
 #include "game/layout.h"
 #include "game/tuning.h"
 
@@ -539,7 +540,41 @@ static void test_new_wave_keeps_the_field(void)
         palette = w.palette;
         world_cheat_skip_wave(&w);
         CHECK(w.palette != palette);
+        CHECK(w.palette_from == palette);             /* ...and the colours crossfade from the last one */
     }
+}
+
+/* Groves: every tune.wyrm_every waves the next one, round and round; a
+ * wave takes one of its grove's palettes, a guardian wave the grove's own. */
+static void test_groves(void)
+{
+    const int per = tune.wyrm_every;
+    CHECK(grove_for_wave(1) == 0 && grove_for_wave(per) == 0 && grove_for_wave(per + 1) == 1);
+    CHECK(grove_for_wave(per * GROVE_COUNT) == GROVE_COUNT - 1 && grove_for_wave(per * GROVE_COUNT + 1) == 0);
+    start_game(&w, 62, DIFFICULTY_NORMAL);
+    while (w.wave < per * 2 + 2) {
+        world_cheat_skip_wave(&w);
+        const Grove *grove = grove_get(w.grove);
+        bool in_set = false;
+        for (int i = 0; i < grove->palette_count; i++) in_set = in_set || grove->palettes[i] == w.palette;
+        CHECK(w.grove == grove_for_wave(w.wave) && in_set);
+        if (w.guardian) CHECK(w.palette == grove->palettes[0]);
+    }
+    CHECK(w.grove == 2 && w.grove_from == 2);
+}
+
+/* The crossfade's ends are exactly the two palettes, and the original
+ * (Glasswood) crystal sprite's share follows the 'original' flags. */
+static void test_palette_mix(void)
+{
+    const Palette *a = palette_get(0), *b = palette_get(3);
+    Palette start = palette_mix(0, 3, 0.0f), end = palette_mix(0, 3, 1.0f), mid = palette_mix(0, 3, 0.5f);
+    CHECK(start.crystal.r == a->crystal.r && start.root.b == a->root.b);
+    CHECK(end.crystal.r == b->crystal.r && end.lattice.g == b->lattice.g);
+    CHECK(SDL_fabsf(mid.inner.g - (a->inner.g + b->inner.g) * 0.5f) < 1e-5f);
+    CHECK(palette_original_share(0, 3, 0.0f) == 1.0f && palette_original_share(0, 3, 1.0f) == 0.0f);
+    CHECK(palette_original_share(2, 3, 0.5f) == 0.0f);   /* neither is Glasswood's */
+    CHECK(palette_mix(0, 3, 7.0f).crystal.b == b->crystal.b);   /* k past the end is clamped */
 }
 
 /* A Coil head beside a lumen dims it, and a dimmed lumen pays nothing. */
@@ -665,6 +700,8 @@ int main(void)
     test_fast_shot_never_skips();
     test_starting_field();
     test_new_wave_keeps_the_field();
+    test_palette_mix();
+    test_groves();
     test_lumen_dims();
     test_lance();
     test_dash();

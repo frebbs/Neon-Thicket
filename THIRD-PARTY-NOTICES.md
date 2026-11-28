@@ -44,8 +44,8 @@ Not third-party: the engine is the same author's own code from Neon Bulwark
 |---|---|---|---|
 | Sprites and backgrounds | Z-Image-Turbo (Tongyi-MAI) | Apache 2.0 | **In use** |
 | The Coil head (an edit of the segment sprite); later sprite variants and damage states | Qwen-Image-Edit-2509 (Qwen team, Alibaba) | Apache 2.0 (verified 2026-11-27, pinned in assets/licenses/) | Used |
-| Cut-outs | BiRefNet | to be verified | Planned, if needed |
-| 4K upscaling | 4xNomosWebPhoto_RealPLKSR by Philip Hofmann (github.com/Phhofm/models), RealPLKSR architecture | CC BY 4.0 (attribution: this line) | **In use** |
+| Cut-outs | BiRefNet (github.com/ZhengPeng7/BiRefNet) | MIT, pinned in `assets/licenses/birefnet_LICENSE.txt` | **In use** (the groves' trees, `assets/groves/`, 2026-11-28) |
+| 4K upscaling | 4xNomosWebPhoto_RealPLKSR by Philip Hofmann (github.com/Phhofm/models), RealPLKSR architecture | CC BY 4.0 (attribution: this line) | **In use** (backgrounds and the groves' layers in 4K) |
 | Music | ACE-Step 1.5 | MIT | **In use** |
 | Organic sound layers (optional) | Stable Audio Open 1.0, Stability AI | Stability AI Community Licence ("Powered by Stability AI") | Approved; only if a sample beats the synth |
 | Video loops and motion reference | Wan 2.2 TI2V-5B (Wan-AI, Alibaba) | Apache 2.0 | Planned (M9) |

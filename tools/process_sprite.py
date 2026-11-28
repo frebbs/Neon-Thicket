@@ -56,9 +56,19 @@ def main() -> int:
     x0, x1 = cx - half_w, cx + half_w
     y0, y1 = y0 - m, y1 + m
     H, W = alpha.shape
-    if x0 < 0 or y0 < 0 or x1 > W or y1 > H:
-        print(f"content too close to the edge: {x0},{y0} {x1},{y1}", file=sys.stderr)
+    # Content that TOUCHES the image's edge was cut off by the generator:
+    # refuse it. Content that is merely close (only the margin runs off the
+    # image) is fine: pad with transparent black so the margin fits. (The moth
+    # was refused here before 2026-11-28 and never reached the game.)
+    raw_x0, raw_x1, raw_y0, raw_y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    if raw_x0 == 0 or raw_y0 == 0 or raw_x1 == W or raw_y1 == H:
+        print(f"content touches the edge: {raw_x0},{raw_y0} {raw_x1},{raw_y1}", file=sys.stderr)
         return 1
+    pad = max(0, -x0, -y0, x1 - W, y1 - H)
+    if pad > 0:
+        alpha = np.pad(alpha, pad)
+        straight = np.pad(straight, ((pad, pad), (pad, pad), (0, 0)))
+        x0, x1, y0, y1 = x0 + pad, x1 + pad, y0 + pad, y1 + pad
 
     rgba = np.dstack([straight, alpha])[y0:y1, x0:x1]
     img = Image.fromarray((rgba * 255.0 + 0.5).astype(np.uint8), "RGBA")

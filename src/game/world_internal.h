@@ -38,6 +38,42 @@ void creatures_harvest_run(World *w);                  /* harmless moths for the
 void creatures_scatter(World *w);                      /* the wave is over: off they go */
 void creatures_spawn_moth(World *w);                   /* a moth now (the dev cheat) */
 
+/* A creature comes every gap_min..gap_max seconds of play from 'first_wave'
+ * on (never in a guardian wave), while fewer than 'max_alive' are out.
+ * True when one is due now (and the timer is reset). Shared by every kind. */
+bool creatures_due(World *w, float *timer, float dt, int first_wave, float gap_min, float gap_max, int alive, int max_alive);
+
+/* world_sower.c: the Sower and its seeds ----------------------------------- */
+bool sower_spawn_now(World *w);                         /* a Sower now (false: none could come) */
+void sowers_update(World *w, float dt);                 /* spawn, drift, drop seeds, seeds sprout */
+bool sowers_shot(World *w, Vec2 p);                     /* a shot at p hit a Sower or a seed */
+void sowers_lance(World *w, float x, float half, float below_y);
+
+/* world_blight.c: the Blight Wisp, blight and frenzy ----------------------- */
+bool wisp_spawn_now(World *w);
+void blight_update(World *w, float dt);                 /* Wisps fly and infect, blight spreads, Coils frenzy */
+bool wisps_shot(World *w, Vec2 p);
+void wisps_lance(World *w, float x, float half, float below_y);
+bool blight_shot(World *w, int col, int row);           /* a shot reached blighted crystal (col, row): it is cleansed */
+
+/* world_weaver.c: the Weaver and its threads ------------------------------- */
+bool weaver_spawn_now(World *w);
+void weavers_update(World *w, float dt);                /* spawn, fly, spin, threads checked for cut anchors */
+bool weavers_shot(World *w, Vec2 p);                    /* a shot at p hit a Weaver, or was stopped by a thread */
+void weavers_lance(World *w, float x, float half, float below_y);
+
+/* world_grove.c ---------------------------------------------------------- */
+
+/* Draws the grove behind the field: backdrop, giant trees, tendrils (drawing only). */
+void world_draw_grove(const World *w, Renderer *r, const Art *art, Uint64 ui_tick, float alpha);
+
+/* world_draw_critters.c -------------------------------------------------- */
+
+void world_draw_critters_under(const World *w, Renderer *r);   /* threads (under the crystals) */
+void world_draw_critters(const World *w, Renderer *r, const Art *art, float alpha);   /* seeds, Sowers, Wisps, Weavers */
+/* A blighted crystal at c, 's' across, at brightness 'lit'; 'cell' sets its own clock. */
+void world_draw_blight(Renderer *r, const Art *art, Vec2 c, float s, float lit, float time, int cell);
+
 /* world_guardian.c ------------------------------------------------------- */
 
 /* True if 'wave' is a guardian wave (every tune.wyrm_every-th). */

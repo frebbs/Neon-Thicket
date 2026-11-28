@@ -118,7 +118,7 @@ static void access_draw(App *app, float alpha)
     const Settings *s = &app->save.settings;
     const float cx = (float)GAME_WIDTH * 0.5f;
 
-    backdrop_draw(r, &app->art, app->ui_ticks, alpha, 1.0f);
+    backdrop_draw(r, &app->art, app->ui_ticks, alpha, 1.0f, NULL);
     font_draw_text(r, "ACCESSIBILITY", vec2(cx, tune.access_heading_y), tune.access_heading_size, FONT_ALIGN_CENTER, HEADING);
 
     char speed[16];

@@ -1,7 +1,8 @@
 /* =============================================================================
- * game/world_creatures.c: the creatures in a session (for now the Lantern
- * Moth, game/moth.h): when they come, what they eat, shooting them, and what
- * touching one costs
+ * game/world_creatures.c: the creatures in a session: the Lantern Moth
+ * (game/moth.h) here, and the hub that hands every tick, shot and lance on
+ * to the Sower (world_sower.c), the Blight Wisp (world_blight.c) and the
+ * Weaver (world_weaver.c)
  *
  * From tune.moth_first_wave on, a moth comes every moth_gap_min..max seconds
  * of PLAYING (never in a guardian wave), up to moth_max_alive at once. A
@@ -20,7 +21,24 @@ static const Color MOTH_SPARK = { 1.0f, 0.8f, 0.5f, 1.0f };
 void creatures_wave_start(World *w)
 {
     moth_swarm_clear(&w->moths);
-    w->moth_timer = tune.moth_gap_min;
+    w->moth_timer   = tune.moth_gap_min;
+    w->sower_timer  = tune.sower_gap_min;
+    w->wisp_timer   = tune.wisp_gap_min;
+    w->weaver_timer = tune.weaver_every_min;
+    /* Flying creatures left over from the last wave are gone; seeds,
+     * blight and threads are part of the field, so they stay. */
+    SDL_memset(w->critters.sowers, 0, sizeof w->critters.sowers);
+    SDL_memset(w->critters.wisps, 0, sizeof w->critters.wisps);
+    SDL_memset(w->critters.weavers, 0, sizeof w->critters.weavers);
+}
+
+bool creatures_due(World *w, float *timer, float dt, int first_wave, float gap_min, float gap_max, int alive, int max_alive)
+{
+    if (w->wave < first_wave || w->guardian) return false;
+    *timer -= dt;
+    if (*timer > 0.0f) return false;
+    *timer = gap_min + (gap_max - gap_min) * rng_float01(&w->rng);
+    return alive < max_alive;
 }
 
 /* The height a hunting moth settles at: the middle of the root zone. */
@@ -37,12 +55,10 @@ void creatures_spawn_moth(World *w)
 
 static void spawn_moths(World *w, float dt)
 {
-    if (w->wave < tune.moth_first_wave || w->guardian) return;
-    w->moth_timer -= dt;
-    if (w->moth_timer > 0.0f) return;
-    w->moth_timer = tune.moth_gap_min + (tune.moth_gap_max - tune.moth_gap_min) * rng_float01(&w->rng);
-    if (moth_count(&w->moths) >= tune.moth_max_alive) return;
-    creatures_spawn_moth(w);
+    if (creatures_due(w, &w->moth_timer, dt, tune.moth_first_wave, tune.moth_gap_min, tune.moth_gap_max,
+                      moth_count(&w->moths), tune.moth_max_alive)) {
+        creatures_spawn_moth(w);
+    }
 }
 
 /* A hungry moth eats the crystal in the cell under it. */
@@ -62,6 +78,9 @@ static void eat(World *w, Moth *m)
 void creatures_update(World *w, float dt)
 {
     if (w->phase == PHASE_PLAYING) spawn_moths(w, dt);
+    sowers_update(w, dt);
+    blight_update(w, dt);
+    weavers_update(w, dt);
     moth_update(&w->moths, w->pruner.pos.x, dt);
     for (int i = 0; i < MOTH_MAX; i++) {
         Moth *m = &w->moths.moths[i];
@@ -88,9 +107,11 @@ static void kill_moth(World *w, int i)
 bool creatures_shot(World *w, Vec2 p)
 {
     int i = moth_at(&w->moths, p, tune.moth_hit_radius);
-    if (i < 0) return false;
-    kill_moth(w, i);
-    return true;
+    if (i >= 0) {
+        kill_moth(w, i);
+        return true;
+    }
+    return sowers_shot(w, p) || wisps_shot(w, p) || weavers_shot(w, p);
 }
 
 void creatures_lance(World *w, float x, float half, float below_y)
@@ -99,11 +120,21 @@ void creatures_lance(World *w, float x, float half, float below_y)
         const Moth *m = &w->moths.moths[i];
         if (m->alive && SDL_fabsf(m->pos.x - x) <= half + tune.moth_hit_radius && m->pos.y < below_y) kill_moth(w, i);
     }
+    sowers_lance(w, x, half, below_y);
+    wisps_lance(w, x, half, below_y);
+    weavers_lance(w, x, half, below_y);
 }
 
 void creatures_harvest_run(World *w)
 {
     moth_swarm_clear(&w->moths);
+    /* The run's field is a different one: nothing else flies, and seeds
+     * (which belong to the real field's cells) are dropped. Threads stay
+     * listed; their cells come back with the real field after the run. */
+    SDL_memset(w->critters.sowers, 0, sizeof w->critters.sowers);
+    SDL_memset(w->critters.seeds, 0, sizeof w->critters.seeds);
+    SDL_memset(w->critters.wisps, 0, sizeof w->critters.wisps);
+    SDL_memset(w->critters.weavers, 0, sizeof w->critters.weavers);
     for (int i = 0; i < tune.harvest_run_moths; i++) {
         float y = (float)(tune.coil_entry_row + 3) * GRID_CELL + rng_float01(&w->rng) * (float)(grid_root_row() - tune.coil_entry_row - 6) * GRID_CELL;
         moth_spawn(&w->moths, &w->rng, y, true);
@@ -113,4 +144,5 @@ void creatures_harvest_run(World *w)
 void creatures_scatter(World *w)
 {
     moth_scatter(&w->moths);
+    critters_scatter(&w->critters);
 }

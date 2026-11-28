@@ -24,6 +24,7 @@
 #include "render/renderer.h"
 #include "game/art.h"
 #include "game/coil.h"
+#include "game/critters.h"
 #include "game/difficulty.h"
 #include "game/grid.h"
 #include "game/mode.h"
@@ -91,7 +92,14 @@ typedef struct World {
     Grid       run_saved;       /* the field as it was before the Harvest Run (it comes back after) */
     MothSwarm  moths;           /* the Lantern Moths (world_creatures.c) */
     float      moth_timer;      /* seconds until the next moth may come */
+    CritterSet critters;        /* Sowers and their seeds, Wisps, Weavers and their threads (game/critters.h) */
+    float      sower_timer, wisp_timer, weaver_timer;   /* seconds until the next of each may come */
+    float      blight_timer;    /* seconds until the blight spreads again (world_blight.c) */
+    int        cheat_creature;  /* the dev cheat's next creature (moth, Sower, Wisp, Weaver, round) */
     int        palette;         /* this wave's palette (palette_get) */
+    int        palette_from;    /* the wave before's: the colours crossfade from it in the intro (drawing only) */
+    int        grove;           /* which grove this wave is in (game/grove.h): its palettes and look */
+    int        grove_from;      /* the last wave's grove: a new grove's backdrop fades in over it (drawing only) */
 
     bool       cheated;              /* a dev cheat was used: nothing counts */
     bool       cheat_infinite_lives;
@@ -121,6 +129,12 @@ void world_start(World *w, const GameSetup *setup);
  * at the start of every update, so it holds only this tick's events. */
 void world_update(World *w, const Input *in, float dt);
 
+/* The streamed images (game/art.h) this World needs now or soon, most
+ * urgent first, written into want[0..max-1]; returns how many: the grove's
+ * layers, the last grove's backdrop while the new one fades in, and the
+ * next grove's layers during a guardian wave and the Harvest Run. */
+int world_art_wanted(const World *w, ArtId *want, int max);
+
 /* Draws the field and the HUD (world_draw.c). 'alpha' (0..1) interpolates
  * between the last two ticks. 'art' may be NULL (vector shapes only). */
 void world_draw(const World *w, Renderer *r, const Art *art, Uint64 ui_tick, float alpha);
@@ -148,6 +162,7 @@ void world_cheat_to_guardian(World *w);             /* skip to the next guardian
 void world_cheat_clear_wave(World *w);              /* every Coil (or the Wyrm) gone: the wave ends */
 void world_cheat_charge_lance(World *w);            /* the lance, ready */
 void world_cheat_spawn_moth(World *w);              /* a Lantern Moth, now */
+void world_cheat_spawn_creature(World *w);          /* the next creature in turn (moth, Sower, Wisp, Weaver), now */
 
 /* How many Coils wave 'wave' brings and how long the first one is (the
  * others are half as long). Used by the wave set-up and the tests. */

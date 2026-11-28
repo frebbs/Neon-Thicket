@@ -11,11 +11,13 @@
  * ============================================================================= */
 
 #include "game/world.h"
+#include "game/world_internal.h"
 
 #include <SDL3/SDL.h>
 #include "core/config.h"
 #include "game/backdrop.h"
 #include "game/hud.h"
+#include "game/grove.h"
 #include "game/layout.h"
 #include "game/tuning.h"
 #include "render/neon.h"
@@ -44,9 +46,42 @@ static const CrystalLook CRYSTAL_LOOKS[CELL_KIND_COUNT] = {
 
 /* A crystal dims and shrinks as it loses hit points and flashes white when
  * hit. Lumen crystals glow with a slow pulse; blooms throb faster. */
+/* How far the field's colours have crossfaded into this wave's palette:
+ * 0 at the start of the wave intro, 1 after tune.palette_fade_time. */
+static float palette_blend(const World *w)
+{
+    if (w->phase != PHASE_WAVE_INTRO) return 1.0f;
+    return SDL_min(1.0f, w->phase_time / tune.palette_fade_time);
+}
+
+/* A plain crystal's sprite while the palette crossfades: the tinted grey
+ * one and Glasswood's own (drawn as painted) can't blend by colour, so when
+ * one palette uses each, both are drawn, weighted by 'original_share'. */
+static void plain_crystal_sprite(Renderer *r, const Art *art, Vec2 c, float s, Color mono_tint, Color orig_tint,
+                                 float original_share)
+{
+    const Texture *mono = art_get(art, ART_CRYSTAL_MONO), *orig = art_get(art, ART_CRYSTAL);
+    if (mono == NULL) mono = orig;   /* (a missing file: the cyan one) */
+    /* An array of an unnamed struct type: two "layers", each a texture, its
+     * tint and how much of it shows. */
+    const struct { const Texture *tex; Color tint; float weight; } layers[2] = {
+        { mono, mono_tint, 1.0f - original_share },
+        { orig, orig_tint, original_share },
+    };
+    for (int i = 0; i < 2; i++) {
+        const Texture *tex = layers[i].tex;
+        if (tex == NULL || layers[i].weight <= 0.001f) continue;
+        renderer_sprite(r, tex, c, s, s * (float)tex->height / (float)tex->width, 0.0f,
+                        color_with_alpha(layers[i].tint, layers[i].tint.a * layers[i].weight));
+    }
+}
+
 static void draw_crystals(const World *w, Renderer *r, const Art *art, float dim)
 {
-    const Palette *pal = palette_get(w->palette);
+    const float blend = palette_blend(w);
+    const Palette mixed = palette_mix(w->palette_from, w->palette, blend);
+    const Palette *pal = &mixed;
+    const float original_share = palette_original_share(w->palette_from, w->palette, blend);
     const float size = GRID_CELL * tune.crystal_draw_scale;
     const float full = (float)SDL_max(tune.crystal_hp, 1);
     for (int row = 0; row < GRID_ROWS; row++) {
@@ -54,12 +89,9 @@ static void draw_crystals(const World *w, Renderer *r, const Art *art, float dim
             int kind = w->grid.cells[row][col];
             if (kind == CELL_EMPTY) continue;
             CrystalLook look = CRYSTAL_LOOKS[kind];   /* a copy: plain crystals take the wave's palette */
-            Color tint_base = WHITE;
-            if (kind == CELL_CRYSTAL && !pal->original) {
-                look.art   = ART_CRYSTAL_MONO;     /* grey, tinted to the palette */
-                look.outer = pal->crystal;
+            if (kind == CELL_CRYSTAL) {
+                look.outer = pal->crystal;          /* (Glasswood's palette holds the crystal's own colours) */
                 look.inner = pal->inner;
-                tint_base  = pal->crystal;
             }
             const Texture *tex = art_get(art, look.art);
             if (tex == NULL && look.art == ART_CRYSTAL_MONO) tex = art_get(art, ART_CRYSTAL);   /* (a missing file: the cyan one) */
@@ -70,14 +102,23 @@ static void draw_crystals(const World *w, Renderer *r, const Art *art, float dim
             if (dimmed) lit *= tune.lumen_dimmed_bright;
             float s = size * (tune.crystal_small_min + (1.0f - tune.crystal_small_min) * health);
             bool flash = w->grid.flash[row][col] > 0;
+            if (w->grid.blight[row][col]) {   /* blighted: its own rotten look (world_draw_critters.c) */
+                world_draw_blight(r, art, c, s, flash ? tune.crystal_flash_bright : lit, w->time, row * GRID_COLS + col);
+                continue;
+            }
             /* Each crystal pulses a little out of step with its neighbours
              * (the cell's position sets its phase), so the field shimmers. */
             float pulse = 0.5f + 0.5f * SDL_sinf(w->time * (kind == CELL_BLOOM ? tune.bloom_pulse_speed : tune.lumen_pulse_speed) + (float)(col * 7 + row * 13));
             if (look.halo.a > 0.0f && !dimmed) {
                 renderer_glow(r, c, s * tune.crystal_halo_scale, color_with_alpha(look.halo, look.halo.a * (0.5f + 0.5f * pulse) * lit));
             }
-            if (tex != NULL) {
-                Color tint = flash ? color_scale(WHITE, tune.crystal_flash_bright) : color_scale(tint_base, lit);
+            if (tex != NULL && kind == CELL_CRYSTAL) {
+                /* Grey and tinted to the palette, or Glasswood's as painted; both while they crossfade. */
+                Color flash_tint = color_scale(WHITE, tune.crystal_flash_bright);
+                plain_crystal_sprite(r, art, c, s, flash ? flash_tint : color_scale(pal->crystal, lit),
+                                     flash ? flash_tint : color_scale(WHITE, lit), original_share);
+            } else if (tex != NULL) {
+                Color tint = flash ? color_scale(WHITE, tune.crystal_flash_bright) : color_scale(WHITE, lit);
                 renderer_sprite(r, tex, c, s, s * (float)tex->height / (float)tex->width, 0.0f, tint);
             } else {
                 /* Vector: a diamond with a smaller one inside. */
@@ -220,7 +261,8 @@ static void draw_coils(const World *w, Renderer *r, const Art *art, float alpha)
         if (!c->active) continue;
         /* Where between two steps this frame is: the Coil's own progress,
          * moved on by the part of a tick that has passed since the last update. */
-        float progress = c->progress + alpha * GAME_TICK_DT * f->steps_per_second * c->speed;
+        float pace = c->frenzy > 0.0f ? c->speed * tune.frenzy_speed : c->speed;
+        float progress = c->progress + alpha * GAME_TICK_DT * f->steps_per_second * pace;
         /* Tail first, so the head is drawn on top of its neck. */
         for (int i = c->first + c->count - 1; i >= c->first; i--) {
             Vec2 p = coil_segment_pos(f, i, progress);
@@ -336,21 +378,19 @@ void world_draw(const World *w, Renderer *r, const Art *art, Uint64 ui_tick, flo
     float dim = (w->phase == PHASE_WAVE_INTRO)
               ? SDL_min(1.0f, 0.35f + w->phase_time / SDL_max(tune.wave_intro_time, 0.01f)) : 1.0f;
 
-    const Texture *bg = (art != NULL && art->background_enabled) ? art_get(art, ART_BG_GLASSWOOD) : NULL;
-    if (bg != NULL) {
-        renderer_sprite(r, bg, vec2((float)GAME_WIDTH * 0.5f, (float)GAME_HEIGHT * 0.5f), (float)GAME_WIDTH,
-                        (float)GAME_HEIGHT, 0.0f, color_scale(WHITE, tune.background_brightness));
-    }
-    backdrop_draw(r, art, ui_tick, alpha, tune.backdrop_field_strength);
+    world_draw_grove(w, r, art, ui_tick, alpha);
+    backdrop_draw(r, art, ui_tick, alpha, tune.backdrop_field_strength, grove_get(w->grove)->lights);
 
     renderer_set_offset(r, shake_offset(w));
-    const Palette *pal = palette_get(w->palette);
-    grid_draw(&w->grid, r, w->time, dim, w->root_alarm, pal->lattice, pal->root);
+    const Palette pal = palette_mix(w->palette_from, w->palette, palette_blend(w));
+    grid_draw(&w->grid, r, w->time, dim, w->root_alarm, pal.lattice, pal.root);
+    world_draw_critters_under(w, r);
     draw_crystals(w, r, art, dim);
     draw_entry_warning(w, r);
     draw_coils(w, r, art, alpha);
     draw_lance(w, r);
     draw_moths(w, r, art, alpha);
+    world_draw_critters(w, r, art, alpha);
     draw_pruner(w, r, art, alpha);
     particles_draw(&w->particles, r, alpha, art_dot(art));
     renderer_set_offset(r, vec2(0.0f, 0.0f));   /* the HUD never shakes */

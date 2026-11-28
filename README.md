@@ -82,7 +82,7 @@ cmake --build build --target neon_sfx_dump && ./build/neon_sfx_dump review/2-sou
   |---|---|
   | F1 | show / hide the cheat list |
   | F4 | game speed: 1x, 2x, 4x, 1/2x |
-  | F5 | a Lantern Moth now |
+  | F5 | a creature now: a Lantern Moth, a Sower, a Blight Wisp, a Weaver in turn |
   | F6 | clear the wave (every Coil, or the Wyrm, gone; a guardian wave goes on to the Harvest Run) |
   | F7 | reload `data/tuning.cfg` |
   | F8 | charge the lance |

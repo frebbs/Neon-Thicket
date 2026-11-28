@@ -32,6 +32,7 @@ bool coil_spawn(CoilField *f, int length, int row, int side)
     c->active = true;
     c->progress = 0.0f;
     c->speed    = 1.0f;
+    c->frenzy   = 0.0f;
     f->seg_used += length;
     /* The head starts one cell outside the field and the body queues up
      * behind it, further out: the first steps bring them in one by one. */
@@ -132,7 +133,12 @@ int coil_update(CoilField *f, const Grid *g, float dt)
     for (int k = 0; k < COIL_MAX; k++) {
         Coil *c = &f->coils[k];
         if (!c->active) continue;
-        c->progress += dt * f->steps_per_second * c->speed;
+        float pace = c->speed;
+        if (c->frenzy > 0.0f) {   /* frenzied: faster for a while (world_blight.c starts it) */
+            c->frenzy = SDL_max(0.0f, c->frenzy - dt);
+            pace *= tune.frenzy_speed;
+        }
+        c->progress += dt * f->steps_per_second * pace;
         /* 'while', not 'if': a very fast Coil could owe more than one step. */
         while (c->progress >= 1.0f) {
             c->progress -= 1.0f;
@@ -225,6 +231,7 @@ CoilHit coil_shoot(CoilField *f, int index)
                 tail->active = true;
                 tail->progress = c->progress;   /* the same clock and pace as before the cut */
                 tail->speed    = c->speed;
+                tail->frenzy   = c->frenzy;
                 hit.split = !hit.head;
             }
             /* (No free slot: the piece behind is lost with the segment.

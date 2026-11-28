@@ -72,6 +72,8 @@ A shared library between the two games is not worth it yet (TD-001).
     atlases at asset time**, so the game ships no video decoder. Each use has to earn its memory
     cost (see M9). **Model: Wan 2.2 TI2V-5B** (Apache 2.0, installed; decided 2026-11-27, see 8).
 - **Groves** (biomes), each with its own palette, crystal mix, backdrop and music:
+  (Built 2026-11-28: a game moves through them every `wyrm_every` waves, round and round. Each grove's guardian
+  is the Lattice Wyrm, and its music Glasswood's, until each has its own: TECH_DEBT TD-010.)
   1. **Glasswood**: cyan and magenta, plain and lumen crystals. The tutorial grove.
   2. **Ember Hollow**: orange and red, bloom crystals that burst in chains.
   3. **Tidelight Reef**: teal and violet, underwater bioluminescence, mirror crystals.
@@ -159,9 +161,9 @@ Each has its own behaviour, not a reskin of a classic one (see LEGAL.md, "origin
 | Creature | Behaviour |
 |---|---|
 | **Lantern Moth** (BUILT 2026-11-27) | Flies loops into the root zone towards the Pruner and eats the crystals it touches. Each lumen crystal it eats makes it brighter and worth more. From wave 2, never in a guardian wave; leaves after a few seconds' hunting. Harmless ones join the Harvest Run. |
-| **Sower** | Drifts diagonally and bounces off the edges, dropping **seeds** that sprout into crystals 2 s later. A seed shot before it sprouts scores. |
-| **Blight Wisp** | Weaves across the middle of the field on a sine path and infects the crystals it touches. |
-| **Weaver** | Lands between two crystals and spins a **light thread** between them. The thread blocks shots, and Coils turn at it. Shoot an anchor crystal to cut it. |
+| **Sower** (BUILT 2026-11-28, from wave 3) | Drifts diagonally and bounces off the edges, dropping **seeds** that sprout into crystals 2 s later. A seed shot before it sprouts scores. |
+| **Blight Wisp** (BUILT 2026-11-28, from wave 6: Ember Hollow) | Weaves across the middle of the field on a sine path and infects the crystals it touches. Blight spreads to neighbours, never regrows, pays no harvest and frenzies Coils; a shot cleanses a blighted crystal and the blighted ones touching it. |
+| **Weaver** (BUILT 2026-11-28, from wave 11: Tidelight Reef) | Lands between two crystals and spins a **light thread** between them. The thread blocks shots, and Coils turn at it. Shoot an anchor crystal to cut it. |
 | **Elite** (later) | A mini-boss version of a creature: bigger, several hits, always drops a capsule. |
 
 ### Living groves: DRAFT proposal (2026-11-27, for the author)
@@ -195,6 +197,20 @@ Plus the world REACTS: a ripple of light through the forest when the Wyrm arrive
 as a sweep of light across the field, Coils leaving faint light trails in the far layer.
 **Questions for the author:** start with step 1 (fast, no art to approve)? How much motion is right (Bulwark's nebula
 needed two rounds of "faster")? Glasswood first, the other groves after the same recipe?
+**Step 1 BUILT (2026-11-28, `feature/living-groves-1`; the author: "let's continue"):** the backdrop through the
+flow shader, swaying slowly and drawn a little oversize; the palette crossfades into the new wave's
+(`palette_fade_time`); fireflies that wander and blink, streams of falling spores, sparks rising from the root zone,
+beside the old motes. The motion starts at Neon Bulwark's approved nebula numbers (flow clock x4, drift 0.008, breathe
+0.07); every number is in `tuning.cfg` (section "Living groves, step 1"), F7 reloads. Not done from step 1: the flow
+shader on creatures (the Wisp and blighted crystals don't exist yet: it comes with them). Still open: how much
+motion.
+**Step 2 BUILT (2026-11-28, the author: "do the depth layers and new creatures in one pass, and do the steps for
+Glasswood and the other groves"):** every grove has a backdrop, two giant trees and two hanging tendril images
+(generated, cut out with BiRefNet, 1080p and 4K, streamed; picked reviewed, candidates in `review/8-groves/`).
+Back to front: the backdrop in flux, the trees at the edges (a near pair and a smaller far pair), tendrils swinging
+from the top at the edges; each shifts against the Pruner (parallax). A new grove fades in over the last one. The
+game now moves through the five groves (each `wyrm_every` waves, then round again), each with its own palette set
+and light colours and its name on its first wave's card. Steps 3 (life out there) and 4 (video loops) are next.
 
 ### Bosses ("grove guardians")
 One at the end of every grove (every 5th wave in Classic), with phases, a health bar, its own music
@@ -324,9 +340,9 @@ every file starts with a comment block; files at most 800 lines, functions at mo
 | 4 (part) | **Juice** particles, shake, hit-stop, the charge lance, the slip dash, the head's glow, entry warnings, the root vine and the combo ring are in (on `feature/m4-feel`); the real sound set is not | Hit-stop, shake, particles, split and harvest effects, first synth SFX, charge lance and slip dash. |
 | 5 (part) | **Assets pass 1** reviewed sprites (Pruner, Coil head and segment, crystal), Glasswood backdrop in 1080p and 4K, menu and game music, sprites / vectors switch are in (reviewed by the author); the atlas is not |
 | 6 (part) | **The living thicket** regrowth, lumen crystals with the harvest, and bloom crystals with chain bursts are in (all groves share one field mix for now); mirror and thorn crystals and blight are not | Regrowth, lumen, bloom, mirror and thorn crystals, blight. |
-| 7 (part) | **Creatures** the Lantern Moth is in (2026-11-27) | Lantern Moth, Sower, Blight Wisp, Weaver, Coil variants, ships and unlocks. |
+| 7 (part) | **Creatures** the Lantern Moth (2026-11-27), the Sower, the Blight Wisp with blight and frenzy, and the Weaver with threads (2026-11-28) are in | Lantern Moth, Sower, Blight Wisp, Weaver, Coil variants, ships and unlocks. |
 | 8 (part) | **Guardians and rewards** the Lattice Wyrm and the Harvest Run are in (Glasswood slice) | Five bosses, Harvest Run bonus stage, power-ups, specials, upgrades, Elites. |
-| 9 | **Groves and the video pipeline** | Five groves with palettes, backdrops and music; video loops tried for the title, grove intros and boss entrances (`video_to_atlas.py`), kept only where they earn their memory. |
+| 9 (part) | **Groves and the video pipeline** the five groves with palettes, backdrops and depth layers are in (2026-11-28); their music and the video loops are not | Five groves with palettes, backdrops and music; video loops tried for the title, grove intros and boss entrances (`video_to_atlas.py`), kept only where they earn their memory. |
 | 10 | **Modes** | Classic data file, Endless generator and modifiers, Daily, top-10 tables. |
 | 11 | **Achievements and stats** | Achievement data and screen, toasts, lifetime stats. |
 | 12 | **Adaptive audio** | Intensity layers, sample layer trial, boss and bonus music. |
@@ -361,8 +377,8 @@ every file starts with a comment block; files at most 800 lines, functions at mo
 - Up / down movement is **rebindable** (2026-11-27).
 - **The field stays between waves; only its colours change** (2026-11-27, the author: "go back to how the classic
   game did it"): every wave a new palette at random (never the last one); crystals, damage and sprouts carry over.
-  (Tried and dropped the same day: a new layout every wave, then a layout top-up.) Groves (M9) will choose their own
-  palettes.
+  (Tried and dropped the same day: a new layout every wave, then a layout top-up.) Each grove now has its own
+  palette set (2026-11-28): a wave picks from its grove's.
 - **A little faster fire** (2026-11-27, the author): one shot in flight at 2700 (was 2100). A first try (two shots
   at 3600) let the scripted player reach wave 8-10 on Insane; the author: "just a little faster than the original".
   With 2700 it reaches 8-9 on Easy, 7-8 on Normal, about 5 on Hard, 2-5 on Insane.

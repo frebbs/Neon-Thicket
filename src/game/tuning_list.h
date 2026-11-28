@@ -545,6 +545,66 @@ TF(backdrop_mote_margin, 0.0f, 400.0f,
    "motes start and end this far outside the screen, units")
 TF(backdrop_field_strength, 0.0f, 1.0f,
    "the backdrop behind the play field, x the menus' (1 = the same)")
+TSECTION("Living groves, step 1: the forest breathes (2026-11-28)")
+TF(grove_flow_clock, 0.0f, 40.0f,
+   "how fast the backdrop's mist curls: the flow shader's clock, x real time (Neon Bulwark's nebula: 4)")
+TF(grove_flow_drift, 0.0f, 0.05f,
+   "how far the backdrop's mist drifts and curls, in texture units (0.008 = ~15 units)")
+TF(grove_flow_breathe, 0.0f, 0.5f,
+   "how much the backdrop's glow patches brighten and dim (0.07 = +-7 %)")
+TF(grove_drift, 0.0f, 100.0f,
+   "how far the whole backdrop sways on its slow loop, units")
+TF(grove_oversize, 1.0f, 1.3f,
+   "the backdrop is drawn this much bigger than the screen, so its swaying edges never show")
+TF(palette_fade_time, 0.05f, 10.0f,
+   "seconds the field's colours take to crossfade into the new wave's palette (from the wave intro's start)")
+TF(firefly_size, 0.0f, 100.0f,
+   "a backdrop firefly's glow size, units")
+TF(firefly_alpha, 0.0f, 3.0f,
+   "a firefly's brightness at the peak of its blink")
+TF(firefly_wander, 0.0f, 400.0f,
+   "how far a firefly wanders from its home spot, units")
+TF(firefly_wander_speed, 0.0f, 5.0f,
+   "how fast fireflies wander (radians per second of their wander loops)")
+TF(firefly_blink_rate, 0.0f, 5.0f,
+   "firefly blinks per second, on average")
+TF(spore_fall_speed, 0.0f, 300.0f,
+   "how fast the streams of falling spores come down, units per second")
+TF(spore_stream_width, 0.0f, 400.0f,
+   "how wide a stream of falling spores is, units")
+TF(spore_size, 0.0f, 100.0f,
+   "a falling spore's size, units")
+TF(spore_alpha, 0.0f, 2.0f,
+   "a falling spore's brightness")
+TF(root_rise_speed, 0.0f, 300.0f,
+   "how fast the sparks rising from the root zone climb, units per second")
+TF(root_rise_height, 0.0f, 1080.0f,
+   "how high a root-zone spark climbs before it fades out, units")
+TF(root_rise_alpha, 0.0f, 2.0f,
+   "a root-zone spark's brightness at its start")
+TSECTION("Living groves, step 2: depth layers (2026-11-28)")
+TF(grove_fade_time, 0.05f, 10.0f,
+   "seconds a new grove's layers take to fade in over the last grove's (from its first wave's intro)")
+TF(grove_parallax_far, 0.0f, 200.0f,
+   "how far the backdrop shifts against the Pruner's movement, units (the Pruner at an edge: the full amount)")
+TF(grove_parallax_mid, 0.0f, 300.0f,
+   "how far the giant trees shift against the Pruner's movement, units")
+TF(grove_parallax_near, 0.0f, 400.0f,
+   "how far the hanging tendrils shift against the Pruner's movement, units")
+TF(grove_mid_brightness, 0.0f, 2.0f,
+   "the giant trees' brightness")
+TF(grove_near_brightness, 0.0f, 2.0f,
+   "the hanging tendrils' brightness")
+TF(grove_tree_height, 0.2f, 2.0f,
+   "a giant tree's height, x the screen's height (the small far pair: x 0.62)")
+TF(grove_tree_inset, -400.0f, 800.0f,
+   "how far a giant tree's centre stands in from the screen's edge, units")
+TF(grove_tendril_length, 50.0f, 1080.0f,
+   "the longest hanging tendril's length, units")
+TF(grove_tendril_sway, 0.0f, 0.5f,
+   "how far the tendrils swing, radians")
+TF(grove_tendril_sway_speed, 0.0f, 5.0f,
+   "how fast the tendrils swing, radians per second")
 TF(hud_strip_height, 0.0f, 200.0f,
    "height of the dark strip behind the top HUD line, units")
 TF(hud_strip_alpha, 0.0f, 1.0f,
@@ -801,3 +861,47 @@ TI(hitstop_head, 0, 30,
    "ticks the game freezes when a Coil head is shot (3 = 1/20 s; 0 = none)")
 TF(shake_max, 0.0f, 100.0f,
    "the furthest full shake moves the screen, units")
+
+TSECTION("The Sower, the Blight Wisp and the Weaver (M7, 2026-11-28)")
+TI(sower_first_wave, 1, 999, "the first wave a Sower may come in")
+TF(sower_gap_min, 0.5f, 300.0f, "seconds of play between Sowers, at least")
+TF(sower_gap_max, 0.5f, 300.0f, "seconds of play between Sowers, at most")
+TI(sower_max_alive, 0, 4, "Sowers on the field at once, at most")
+TF(sower_speed, 0.0f, 1000.0f, "a Sower's drifting speed, units per second")
+TF(sower_life, 0.5f, 120.0f, "seconds a Sower drifts before it leaves")
+TF(sower_drop_gap, 0.1f, 30.0f, "seconds between a Sower's seeds")
+TF(sower_hit_radius, 1.0f, 200.0f, "how close a shot must pass to hit a Sower, units")
+TF(sower_size, 1.0f, 400.0f, "a Sower's drawn size, units")
+TF(seed_sprout_time, 0.1f, 30.0f, "seconds before a seed sprouts into a crystal")
+TF(seed_size, 1.0f, 200.0f, "a seed's drawn size when it is about to sprout, units")
+TI(score_sower, 0, 100000, "points for shooting a Sower")
+TI(score_seed, 0, 100000, "points for shooting a seed before it sprouts")
+TI(wisp_first_wave, 1, 999, "the first wave a Blight Wisp may come in (Ember Hollow's first)")
+TF(wisp_gap_min, 0.5f, 300.0f, "seconds of play between Wisps, at least")
+TF(wisp_gap_max, 0.5f, 300.0f, "seconds of play between Wisps, at most")
+TI(wisp_max_alive, 0, 4, "Wisps on the field at once, at most")
+TF(wisp_speed, 0.0f, 1000.0f, "a Wisp's speed across the field, units per second")
+TF(wisp_amplitude, 0.0f, 400.0f, "how far a Wisp's sine path swings up and down, units")
+TF(wisp_wave_speed, 0.0f, 20.0f, "how fast a Wisp's sine path swings, radians per second")
+TF(wisp_infect_chance, 0.0f, 1.0f, "the chance a Wisp infects a crystal it passes over")
+TF(wisp_hit_radius, 1.0f, 200.0f, "how close a shot must pass to hit a Wisp, units")
+TF(wisp_size, 1.0f, 400.0f, "a Wisp's drawn size, units")
+TI(score_wisp, 0, 100000, "points for shooting a Wisp")
+TF(blight_spread_time, 0.1f, 60.0f, "seconds between blight spreading: each time one blighted crystal infects a neighbour")
+TI(blight_max, 0, 1296, "blighted crystals at once, at most (the blight stops spreading there)")
+TI(score_cleanse, 0, 100000, "points for each blighted crystal a shot cleanses")
+TF(frenzy_time, 0.0f, 60.0f, "seconds a Coil stays frenzied after its head touches blight")
+TF(frenzy_speed, 1.0f, 5.0f, "a frenzied Coil's speed, x its own")
+TI(weaver_first_wave, 1, 999, "the first wave a Weaver may come in (Tidelight Reef's first)")
+TF(weaver_every_min, 0.5f, 300.0f, "seconds of play between Weavers, at least")
+TF(weaver_every_max, 0.5f, 300.0f, "seconds of play between Weavers, at most")
+TI(weaver_max_alive, 0, 4, "Weavers on the field at once, at most")
+TI(weaver_max_threads, 0, 8, "threads on the field at once, at most (no Weaver comes while there are this many)")
+TF(weaver_speed, 0.0f, 2000.0f, "a Weaver's flying speed, units per second")
+TF(weaver_spin_time, 0.1f, 30.0f, "seconds a Weaver spins at its gap before the thread is made (it can be shot then)")
+TI(weaver_span_min, 1, 40, "the shortest gap a Weaver spins across, empty cells between its anchors")
+TI(weaver_span_max, 1, 40, "the longest gap a Weaver spins across, empty cells between its anchors")
+TF(weaver_hit_radius, 1.0f, 200.0f, "how close a shot must pass to hit a Weaver, units")
+TF(weaver_size, 1.0f, 400.0f, "a Weaver's drawn size, units")
+TI(score_weaver, 0, 100000, "points for shooting a Weaver")
+TI(score_thread_cut, 0, 100000, "points for cutting a thread (breaking an anchor crystal)")

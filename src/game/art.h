@@ -5,10 +5,10 @@
  * missing stays empty, and the drawing code falls back to the hand-made
  * vector shapes, so the game always runs, even with no asset files at all.
  *
- * The sprites and Glasswood's backdrop are loaded at start-up; the soft DOT
- * is made in code (motes, sparks, glows). Per-grove atlases and the streamed
- * 1080p / 4K backgrounds (Neon Bulwark's worker-thread streamer) arrive
- * with the groves (TECH_DEBT TD-006).
+ * The sprites are loaded at start-up; the soft DOT is made in code (motes,
+ * sparks, glows). The groves' layers (backdrop, trees, tendrils) are
+ * STREAMED in 1080p or 4K by a worker thread (below). Per-grove sprite
+ * atlases are still to come (TECH_DEBT TD-007).
  *
  * Ownership: the App owns the Art struct (embedded) and therefore every GPU
  * texture in it. art_release() must run before the GPU device is destroyed.
@@ -20,6 +20,7 @@
 #include <stdbool.h>
 #include <SDL3/SDL.h>
 #include "render/texture.h"
+#include "game/grove.h"
 
 typedef enum ArtId {
     ART_PRUNER,          /* the player's craft, pointing up */
@@ -33,7 +34,11 @@ typedef enum ArtId {
     ART_WYRM_CORE,       /* ... a core, its weak point */
     ART_MOTH,            /* the Lantern Moth (the first creature) */
     ART_CRYSTAL_BLOOM,   /* the kind that bursts */
-    ART_BG_GLASSWOOD,    /* the first grove's backdrop (opaque, full screen) */
+    ART_SOWER,           /* the Sower (M7, 2026-11-28) */
+    ART_SEED,            /* ...its seed */
+    ART_WISP,            /* the Blight Wisp */
+    ART_CRYSTAL_BLIGHT,  /* a blighted crystal */
+    ART_WEAVER,          /* the Weaver */
     /* Achievement icons (M11 art round), one per AchIcon, IN AchIcon ORDER:
      * the achievements screen finds one as ART_ICON_KILL + icon. No files
      * yet, so they stay empty and the screen draws no icon. */
@@ -42,26 +47,74 @@ typedef enum ArtId {
     /* A soft round dot made in code at start-up (motes, sparks); not a
      * file, and drawn even with GRAPHICS = VECTOR. */
     ART_DOT,
+    /* Living groves step 2 (2026-11-28): every grove's layers, STREAMED
+     * (below): GROVE_LAYER_COUNT ids per grove, grove after grove.
+     * art_grove() finds one. */
+    ART_GROVE_FIRST,
+    ART_GROVE_LAST = ART_GROVE_FIRST + GROVE_COUNT * GROVE_LAYER_COUNT - 1,
     ART_COUNT
 } ArtId;
 
+/* The backgrounds are STREAMED (ported from Neon Bulwark M12). Sprites are
+ * small and all loaded at start-up; a grove's layers are big (a 4K backdrop
+ * is 33 MB on the GPU), so only the ones needed now are kept. A WORKER
+ * THREAD decodes one file at a time (the slow part: ~0.1-0.3 s for a 4K
+ * image) and the main thread uploads it to the GPU between frames
+ * (art_stream). Until an image is there, art_get returns NULL and that
+ * layer simply isn't drawn; when it arrives it fades in (art_fade_in).
+ *
+ * The thread and the main thread share 'job' and 'done' below; every access
+ * to them happens with 'lock' held (a MUTEX: only one thread at a time can
+ * hold it), and the thread sleeps on 'wake' (a CONDITION variable) until
+ * there's work, so it uses no CPU while idle. */
+typedef struct ArtStream {
+    SDL_Thread    *thread;      /* OWNED: joined in art_release */
+    SDL_Mutex     *lock;        /* OWNED */
+    SDL_Condition *wake;        /* OWNED */
+    bool           quit;        /* main -> thread: stop (under lock) */
+    int            job;         /* main -> thread: the ArtId to decode, or -1 */
+    bool           job_hires;   /*   ...from the 4K folder? */
+    bool           busy;        /* the thread is decoding right now */
+    bool           job_hires_taken; /* the thread's copy of job_hires while it works */
+    int            done;        /* thread -> main: the ArtId decoded, or -1 */
+    bool           done_hires;  /*   ...which file it came from (a 4K request may fall back to 1080p) */
+    bool           done_requested;  /*   ...and whether 4K had been asked for */
+    bool           done_ok;     /*   ...false: neither file could be decoded */
+    TexturePixels  done_pixels; /* OWNED until uploaded or dropped */
+} ArtStream;
+
 typedef struct Art {
-    Texture textures[ART_COUNT];   /* OWNED GPU textures; empty if not loaded */
-    bool    sprites_enabled;       /* false: draw everything as vectors (Settings > Graphics) */
-    bool    background_enabled;    /* false: no backdrop image */
-    bool    hires;                 /* the backdrop loaded is the 4K one (RENDER = NATIVE on a big screen) */
+    Texture   textures[ART_COUNT];   /* OWNED GPU textures; empty if not loaded */
+    bool      sprites_enabled;       /* false: draw everything as vectors (Settings > Graphics) */
+    bool      background_enabled;    /* false: no grove layers */
+    bool      hires;                 /* streamed images come from the 4k/ folders (RENDER = NATIVE on a big screen) */
+    bool      loaded_hires[ART_COUNT];   /* which folder each streamed image came from */
+    Uint64    loaded_at[ART_COUNT];      /* when each streamed image arrived (SDL_GetTicksNS): it fades in */
+    bool      failed[ART_COUNT];         /* streamed files that couldn't be decoded: not asked for again */
+    ArtStream stream;
 } Art;
 
-/* Loads what it can and makes the dot. Missing files are logged and skipped. */
+/* Loads every sprite it can (missing files are logged and skipped), makes
+ * the dot and starts the streaming thread. Grove layers arrive through
+ * art_stream. */
 void art_load(Art *art, SDL_GPUDevice *gpu);
 
-/* Picks the backdrop's size: the 4K file when the scene is drawn bigger
- * than 1080p ('hires'), the 1080p file otherwise (a 4K image is ~44 MB on
- * the GPU: not worth it on a 1080p screen). Does nothing if that size is
- * already loaded, so it can be called every frame; a change reloads the
- * image there and then (a short hitch, only when the setting changes).
- * If the 4K file is missing, the 1080p one is used. */
-void art_set_hires(Art *art, SDL_GPUDevice *gpu, bool hires);
+/* Call once per frame on the main thread. 'want' lists the streamed images
+ * needed now or soon, most urgent first ('count' entries; the others are
+ * released); 'hires' picks the 4K files (the scene is drawn bigger than
+ * 1080p). Uploads a finished decode and asks the thread for the next
+ * missing image. */
+void art_stream(Art *art, SDL_GPUDevice *gpu, const ArtId *want, int count, bool hires);
+
+/* How far a streamed image has faded in since it arrived, 0..1 (1 for
+ * everything that isn't streamed). */
+float art_fade_in(const Art *art, ArtId id);
+
+/* True for the streamed ids (the grove layers). */
+bool art_is_streamed(ArtId id);
+
+/* The id of grove 'grove's layer 'layer'. */
+ArtId art_grove(int grove, GroveLayer layer);
 
 /* Releases all textures. Safe on a partly loaded or zeroed Art. */
 void art_release(Art *art, SDL_GPUDevice *gpu);

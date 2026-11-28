@@ -41,7 +41,7 @@ typedef enum Action {
     ACTION_DEV_SKIP,    /* F10: jump to the next wave */
     ACTION_DEV_GUARDIAN, /* F11: jump to the next guardian wave */
     ACTION_DEV_CLEAR,   /* F6: every Coil (or the Wyrm) gone: the wave ends */
-    ACTION_DEV_MOTH,    /* F5: a Lantern Moth now */
+    ACTION_DEV_MOTH,    /* F5: a creature now (moth, Sower, Wisp, Weaver in turn) */
     ACTION_DEV_SPEED,   /* F4: game speed 1x -> 2x -> 4x -> 1/2x */
     ACTION_DEV_HELP,    /* F1: show / hide the cheat list */
     ACTION_DEV_LANCE,   /* F8: charge the lance */
