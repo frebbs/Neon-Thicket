@@ -7,7 +7,7 @@
  * The title only has the big choices; PLAY opens the launch screen
  * (states/launch.c), where mode and difficulty are picked. Left alone for
  * tune.title_idle_seconds it starts the attract-mode demo (states/demo.c).
- * HOW TO PLAY comes back in M7, once there is more to explain.
+ * HOW TO PLAY (states/howto.c, M13) explains the controls and the field.
  * ============================================================================= */
 
 #include "states/state.h"
@@ -19,7 +19,7 @@
 #include "render/neon.h"
 #include "game/tuning.h"   /* tune.*: the tuned numbers */
 
-enum { ITEM_PLAY, ITEM_SCORES, ITEM_ACHIEVEMENTS, ITEM_SETTINGS, ITEM_QUIT, ITEM_COUNT };
+enum { ITEM_PLAY, ITEM_HOWTO, ITEM_SCORES, ITEM_ACHIEVEMENTS, ITEM_SETTINGS, ITEM_QUIT, ITEM_COUNT };
 
 static const Color TITLE_COLOR = { 1.0f, 0.25f, 0.8f, 1.0f };
 static const Color SUB_COLOR   = { 0.3f, 0.85f, 1.0f, 0.8f };
@@ -76,6 +76,10 @@ static void title_update(App *app, float dt)
         case ITEM_PLAY:
             app_ui_sound(app, SFX_MENU_SELECT);
             state_push(app, STATE_LAUNCH);   /* pick mode and difficulty */
+            return;
+        case ITEM_HOWTO:
+            app_ui_sound(app, SFX_MENU_SELECT);
+            state_push(app, STATE_HOWTO);
             return;
         case ITEM_SETTINGS:
             app_ui_sound(app, SFX_MENU_SELECT);
@@ -156,6 +160,7 @@ static void title_draw(App *app, float alpha)
     /* Plain centred rows, no box: the backdrop shows through. */
     const MenuItemView items[ITEM_COUNT] = {
         [ITEM_PLAY]         = { .label = "PLAY" },
+        [ITEM_HOWTO]        = { .label = "HOW TO PLAY" },
         [ITEM_SCORES]       = { .label = "HIGH SCORES" },
         [ITEM_ACHIEVEMENTS] = { .label = "ACHIEVEMENTS", .value = ach_text },
         [ITEM_SETTINGS]     = { .label = "SETTINGS" },

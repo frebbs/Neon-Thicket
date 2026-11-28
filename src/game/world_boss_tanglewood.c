@@ -218,7 +218,7 @@ static bool aim(const World *w, float *x)
 }
 
 const BossOps BOSS_TANGLEWOOD_OPS = {
-    .name = "TANGLEWOOD", .hint = "CUT A VINE'S ROOT AND ITS CORE OPENS",
+    .name = "TANGLEWOOD", .hint = "CUT A VINE AT ITS ROOT AND THE CORE OPENS",
     .coil_type = COIL_ROOT,
     .begin = begin, .update = update, .shot = shot, .lance = lance, .blast = blast, .aim = aim,
 };

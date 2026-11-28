@@ -13,6 +13,8 @@
 #include "core/config.h"
 #include "core/events.h"
 #include "game/demo_bot.h"
+#include "game/grove.h"
+#include "game/ship.h"
 #include "game/world.h"
 #include "systems/achievements.h"
 #include "systems/stats.h"
@@ -456,6 +458,36 @@ static void test_new_achievements(void)
     CHECK(a.unlocked[achievements_find(&a, "fully_grown")]);
 }
 
+/* The vector font only has A-Z 0-9 - + . : ! < > / % and space: anything else (an
+ * apostrophe, a comma) is drawn as a gap. Every achievement's words, the
+ * groves' names and hints and the craft's texts must stay inside it. */
+static bool drawable(const char *s)
+{
+    for (; s != NULL && *s != '\0'; s++) {
+        if (SDL_strchr("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-+.:!<>/% ", *s) == NULL) return false;
+    }
+    return true;
+}
+
+static void test_drawable_text(void)
+{
+    char path[1024];
+    static Achievements a;
+    if (!asset_path(path, sizeof path, "data/achievements.txt") || !achievements_load_defs(&a, path)) {
+        CHECK(false);
+        return;
+    }
+    for (int i = 0; i < a.count; i++) {
+        CHECK(drawable(a.defs[i].name) && drawable(a.defs[i].desc));
+        if (!drawable(a.defs[i].name) || !drawable(a.defs[i].desc)) fprintf(stderr, "  in %s\n", a.defs[i].id);
+    }
+    for (int g = 0; g < GROVE_COUNT; g++) CHECK(drawable(grove_get(g)->name) && drawable(grove_get(g)->hint));
+    for (int s = 0; s < SHIP_COUNT; s++) {
+        const ShipDef *d = ship_def((ShipType)s);
+        CHECK(drawable(d->name) && drawable(d->about) && drawable(d->unlock_text));
+    }
+}
+
 /* M14 review: an id too long for AchievementDef.id is refused as a whole.
  * It used to be cut short, never match its own section again, and use up
  * one of the ACH_MAX slots for every line. */
@@ -494,6 +526,7 @@ int main(void)
     test_real_data_file();
     test_bot_session();
     test_stats();
+    test_drawable_text();
     test_new_stats();
     test_new_achievements();
     test_long_id();

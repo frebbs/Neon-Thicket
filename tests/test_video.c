@@ -10,7 +10,10 @@
 #include "core/paths.h"
 #include "game/art.h"
 #include "game/video.h"
+#include "game/tuning.h"
 #include "game/world_internal.h"
+#include "render/font.h"
+#include "states/state.h"
 
 static void test_parse(void)
 {
@@ -130,8 +133,24 @@ static void test_wanted(void)
     CHECK(world_art_wanted(&w, want, 3) == 3);               /* a short array is never overrun */
 }
 
+/* M13: HOW TO PLAY's words use only the vector font's characters and every line fits the screen. */
+static void test_howto(void)
+{
+    CHECK(HOWTO_PAGE_COUNT == 4);
+    for (int p = 0; p < HOWTO_PAGE_COUNT; p++) {
+        CHECK(howto_title(p)[0] != '\0' && howto_line_count(p) > 0);
+        for (int i = 0; i < howto_line_count(p); i++) {
+            const char *s = howto_line(p, i);
+            for (const char *c = s; *c != '\0'; c++) CHECK(SDL_strchr("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-+.:!<>/% ", *c) != NULL);
+            CHECK(font_text_width(s, tune.howto_size) + tune.howto_left < (float)GAME_WIDTH - 60.0f);
+        }
+    }
+    CHECK(howto_line(9, 0)[0] == '\0' && howto_line(0, 99)[0] == '\0');
+}
+
 int main(void)
 {
+    test_howto();
     test_parse();
     test_frames();
     test_shipped_atlases();

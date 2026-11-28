@@ -71,6 +71,11 @@ typedef struct NameEntryScreen {  /* M13: typing initials for a new high score *
     float hold;               /* seconds UP or DOWN has been held (key repeat) */
 } NameEntryScreen;
 
+typedef struct HowtoScreen {      /* M13: HOW TO PLAY */
+    Menu menu;                /* only for the key handling */
+    int  page;
+} HowtoScreen;
+
 typedef struct Screens {
     TitleScreen        title;
     LaunchScreen       launch;
@@ -83,4 +88,5 @@ typedef struct Screens {
     DemoScreen         demo;
     ScoresScreen       scores;
     NameEntryScreen    name_entry;
+    HowtoScreen        howto;
 } Screens;

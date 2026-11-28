@@ -153,6 +153,7 @@ add_library(neon_core STATIC
         src/states/launch.c
         src/states/name_entry.c
         src/states/hiscores.c
+        src/states/howto.c
         src/states/play.c
         src/states/pause.c
         src/states/settings.c

@@ -23,6 +23,7 @@ static const StateDef *const DEFS[STATE_COUNT] = {
     [STATE_DEMO]         = &STATE_DEF_DEMO,
     [STATE_NAME_ENTRY]   = &STATE_DEF_NAME_ENTRY,
     [STATE_HISCORES]     = &STATE_DEF_HISCORES,
+    [STATE_HOWTO]        = &STATE_DEF_HOWTO,
 };
 
 StateId state_top(const StateStack *stack)

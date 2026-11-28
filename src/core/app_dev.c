@@ -8,6 +8,7 @@
  *   NEON_SCENE=play      straight into a game (the saved mode, difficulty, craft)
  *   NEON_SCENE=bot       the attract-mode demo: the bot plays
  *   NEON_SCENE=launch    the launch screen
+ *   NEON_SCENE=howto     HOW TO PLAY
  *   NEON_SCENE=scores    the high-score tables (NEON_MODE picks which mode's)
  *   NEON_MODE=endless    (with play or bot) that mode: classic, endless or daily
  *   NEON_WAVE=5          (with a scene) start at that wave
@@ -94,6 +95,8 @@ void app_dev_scene(App *app)
         dev_scene_mode(app);
     } else if (scene != NULL && SDL_strcmp(scene, "launch") == 0) {
         state_push(app, STATE_LAUNCH);  /* the launch screen (mode, difficulty, craft), over the title */
+    } else if (scene != NULL && SDL_strcmp(scene, "howto") == 0) {
+        state_push(app, STATE_HOWTO);   /* HOW TO PLAY, over the title */
     } else if (scene != NULL && SDL_strcmp(scene, "scores") == 0) {
         app->screens.scores.highlight = -1;
         app->screens.scores.mode = (GameMode)app->save.settings.mode;                 /* as the title opens it: the tables last played */

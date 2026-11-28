@@ -41,6 +41,7 @@ typedef enum StateId {
     STATE_LAUNCH,         /* choose mode and difficulty (from PLAY on the title) */
     STATE_NAME_ENTRY,     /* M13: type initials for a new high score (over the game-over screen) */
     STATE_HISCORES,       /* M13: the top-10 tables (from the title, or after the name entry) */
+    STATE_HOWTO,          /* M13: HOW TO PLAY (from the title) */
     STATE_COUNT
 } StateId;
 
@@ -73,6 +74,13 @@ extern const StateDef STATE_DEF_LAUNCH;
 extern const StateDef STATE_DEF_DEMO;
 extern const StateDef STATE_DEF_NAME_ENTRY;
 extern const StateDef STATE_DEF_HISCORES;
+extern const StateDef STATE_DEF_HOWTO;
+
+/* HOW TO PLAY's pages (states/howto.c), also read by the tests. */
+enum { HOWTO_PAGE_COUNT = 4 };
+const char *howto_title(int page);
+int         howto_line_count(int page);
+const char *howto_line(int page, int line);
 
 /* Stack operations. They call the new top state's 'enter'. Call them from
  * a state's update and return straight after: the stack has changed.

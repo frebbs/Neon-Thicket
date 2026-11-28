@@ -383,7 +383,7 @@ static void app_render(App *app, float alpha)
     /* The title loop is wanted on the screens that show it (and only there:
      * an atlas is 16 MB on the GPU). */
     const StateId top = state_top(&app->states);
-    if ((top == STATE_TITLE || top == STATE_LAUNCH || top == STATE_ACHIEVEMENTS || top == STATE_HISCORES) && wanted < (int)SDL_arraysize(want)) {
+    if ((top == STATE_TITLE || top == STATE_LAUNCH || top == STATE_ACHIEVEMENTS || top == STATE_HISCORES || top == STATE_HOWTO) && wanted < (int)SDL_arraysize(want)) {
         want[wanted++] = art_grove(0, GROVE_FAR);   /* the sharp painting under the loop */
         if (wanted < (int)SDL_arraysize(want)) want[wanted++] = art_video(VIDEO_TITLE);
     }

@@ -52,6 +52,8 @@ file and line. To turn them off, pass `-DNEON_SANITIZE=OFF`.
 **CLion:** open the project folder; the `neon_thicket` run configuration appears automatically.
 
 ## Controls
+(HOW TO PLAY on the title screen explains all of this in four pages.)
+
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
