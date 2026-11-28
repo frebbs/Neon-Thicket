@@ -121,7 +121,8 @@ static void draw_typed_head(const World *w, Renderer *r, const Art *art, const C
     const Color line = color_scale(TYPE_LINE[c->type], solid);
     /* 'armour' counts the head itself as its last point (world_coils.c): more than 1 = a plate is on. */
     const bool plated = c->type == COIL_ARMOURED && h->armour > 1;
-    world_draw_head_glow(r, &w->coils, index, p, s);
+    const bool ghost = solid < 1.0f;
+    if (!ghost) world_draw_head_glow(r, &w->coils, index, p, s);   /* a ghost head has no bright spot: it is not really there */
     const Texture *plain = art_get(art, ART_COIL_HEAD);
     const Texture *tex = plated ? art_get(art, ART_COIL_HEAD_ARMOURED) : plain;
     bool own_plate_art = plated && tex != NULL;
@@ -131,6 +132,9 @@ static void draw_typed_head(const World *w, Renderer *r, const Art *art, const C
     } else {
         world_draw_ngon(r, p, s * 0.5f, 6, 0.0f, tune.vector_line_width, line);
         renderer_glow(r, p, s * 0.16f, color_scale(line, 1.6f));
+    }
+    if (ghost) {   /* a clear, steady ring: "this is a ghost, shots pass through" */
+        world_draw_ngon(r, p, s * 0.5f, 8, w->time * tune.coil_spin_speed, tune.vector_line_width * 0.6f, color_scale(TYPE_LINE[COIL_PHASE], 0.8f));
     }
     if (!plated) return;
     if (!own_plate_art) world_draw_ngon(r, p, s * 0.62f, 8, SDL_PI_F / 8.0f, tune.vector_line_width * 1.5f, line);

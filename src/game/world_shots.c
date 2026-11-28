@@ -30,6 +30,7 @@
 #include "core/config.h"
 #include "game/tuning.h"
 
+static const Color PHASE_SPARK  = { 0.4f, 0.85f, 1.0f, 1.0f };    /* a shot slipping through a ghost: the Phase Coil's own ice blue */
 static const Color MIRROR_SPARK = { 0.85f, 0.95f, 1.0f, 1.0f };   /* silver-white (art direction: colours stay in code) */
 
 /* 1 / sqrt(2): both parts of a 45-degree direction of length 1. Geometry,
@@ -88,6 +89,9 @@ static ShotResult shot_hits(World *w, Shot *s, Vec2 p)
     if (bosses_shot(w, p)) return SHOT_SPENT;      /* a guardian (not the Wyrm: that is a Coil): hurt, or the shot glanced off */
     /* '_solid': a Phase Coil's ghost segments aren't there for a shot. */
     int seg = coil_segment_at_solid(&w->coils, p, tune.coil_hit_radius);
+    /* Over a GHOST the shot is not stopped, but it ripples: a few ice-blue
+     * sparks, so a player can see WHY it did nothing (effects only). */
+    if (seg < 0 && coil_segment_at(&w->coils, p, tune.coil_hit_radius) >= 0) particles_sparks(&w->particles, p, PHASE_SPARK, 2, 1.0f);
     if (seg >= 0 && w->coils.segs[seg].kind != SEG_PLAIN) return guardian_shot(w, seg) ? SHOT_SPENT : SHOT_FLIES;
     if (seg >= 0) {
         if (!coils_plate_shot(w, seg)) world_destroy_segment(w, seg, true);   /* (an Armoured head's plate takes the shot instead) */

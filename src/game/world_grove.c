@@ -94,8 +94,16 @@ static void draw_far(Renderer *r, const Art *art, int grove, float t, float shif
     Color tint  = color_scale(WHITE, tune.background_brightness);
     tint.a = fade;   /* the colour is premultiplied by alpha in the shader: this fades it */
     const Vec2 centre = vec2((float)GAME_WIDTH * 0.5f + sway.x, (float)GAME_HEIGHT * 0.5f + sway.y);
-    renderer_flow_sprite(r, bg, centre, (float)GAME_WIDTH * scale, (float)GAME_HEIGHT * scale, tint,
-                         t * tune.grove_flow_clock, tune.grove_flow_drift, tune.grove_flow_breathe);
+    /* With a video loop over it, the painting is drawn PLAIN: the flow shader
+     * warps its pixels while the loop (which has its own mist) does not, and
+     * the two moving differently read as a double, twitching picture. */
+    const bool looped = tune.video_loop_alpha > 0.0f && video_loaded(art, VIDEO_BACKDROP(grove));
+    if (looped) {
+        renderer_sprite(r, bg, centre, (float)GAME_WIDTH * scale, (float)GAME_HEIGHT * scale, 0.0f, tint);
+    } else {
+        renderer_flow_sprite(r, bg, centre, (float)GAME_WIDTH * scale, (float)GAME_HEIGHT * scale, tint,
+                             t * tune.grove_flow_clock, tune.grove_flow_drift, tune.grove_flow_breathe);
+    }
     /* Living groves step 4: the grove's video loop over the painting, in
      * the same place and size so the two stay in register. It is softer
      * than the painting, so it is laid over at a fraction (video_loop_alpha). */
