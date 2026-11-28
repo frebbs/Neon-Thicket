@@ -61,6 +61,9 @@ typedef enum ArtId {
     ART_BLIGHT_HEART,    /* the Blight Heart */
     ART_SKY_RAY,         /* living groves step 3: a great creature crossing far back */
     ART_GLASS_LEAF,      /* ...and a falling glass leaf */
+    /* The second round of power-ups (2026-11-28). The four SURGE badges are in SurgeType order (ART_SURGE_OVERDRIVE + type - 1). */
+    ART_CAPSULE_PIERCE, ART_SPECIAL_ARC, ART_SPECIAL_SHIELD,
+    ART_SURGE_OVERDRIVE, ART_SURGE_CHAIN, ART_SURGE_BEAM, ART_SURGE_GHOST,
     /* Achievement icons (M11 art round), one per AchIcon, IN AchIcon ORDER:
      * the achievements screen finds one as ART_ICON_KILL + icon. No files
      * yet, so they stay empty and the screen draws no icon. */

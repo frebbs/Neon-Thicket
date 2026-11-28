@@ -617,3 +617,20 @@ content, more than the 2x sizes. The game loads them when the scene is drawn big
 (`title`, `backdrop_*`) 704x396 in a 5x10 grid (3520x3960), intros and entrances 864x486 in 4x8 (4x7 for the Matriarch), with the
 same options as before plus `--cols 5` / `--cols 4`. Each is 50-65 MB on the GPU (was 13-16 MB). The model makes 1024x576, so true 4K
 video is not possible; the title now draws Glasswood's sharp 4K backdrop under its loop.
+
+## Power-up icons, second round (2026-11-28, reviewed)
+Text-to-image in the `neon_thicket` project (Z-Image-Turbo, seed from the key, 1024x1024, 16-bit), the usual style prefix, three candidates each
+(`_a/_b/_c`, kept in `~/projects/neon_thicket/out/`), the sprite ending **E** (see the Sprites section) and the same processing as every sprite:
+`clean_corners.py`, then `process_sprite.py --size 128` for `assets/sprites/` and `--size 256` for `assets/sprites/4k/`. The emblem family is the same:
+"a round icon emblem, one thin glowing circular ring, inside the ring one simple bold symbol: ...". The surge badges ask for "a large hexagonal icon
+emblem" (the model drew octagons, which read as well).
+
+| File | Pick | Seed | Symbol asked for (colours) |
+|---|---|---|---|
+| `capsule_pierce.png` | `capsule_pierce_b` | 5971987929642133789 | the seed-pod capsule with an arrow up through two stacked discs (lime green) |
+| `special_arc.png` | `special_arc_a` | 6026545131442472639 | a bold jagged lightning bolt (electric yellow and white; it came out cream) |
+| `special_shield.png` | `special_shield_a` | 7363213398034394282 | a kite-shaped shield with a small circle (cyan teal and white) |
+| `surge_overdrive.png` | `surge_overdrive_a` | 43850458294603202 | three stacked upward chevrons (amber orange); b and c read as "fast-forward" or flat |
+| `surge_chain.png` | `surge_chain_a` | 4040039935317882179 | a small circle with eight rays ending in dots (red orange) |
+| `surge_beam.png` | `surge_beam_c` | 578761505582631919 | a single bright vertical beam with a flared tip (ice blue and white); the brightest of three |
+| `surge_ghost.png` | `surge_ghost_a` | 1137626165026332400 | two concentric rings, the outer dashed (violet) |

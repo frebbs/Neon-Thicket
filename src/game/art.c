@@ -49,6 +49,13 @@ static const char *const ART_PATHS[ART_COUNT] = {
     [ART_BLIGHT_HEART]    = "assets/sprites/blight_heart.png",
     [ART_SKY_RAY]         = "assets/sprites/sky_ray.png",
     [ART_GLASS_LEAF]      = "assets/sprites/glass_leaf.png",
+    [ART_CAPSULE_PIERCE]  = "assets/sprites/capsule_pierce.png",
+    [ART_SPECIAL_ARC]     = "assets/sprites/special_arc.png",
+    [ART_SPECIAL_SHIELD]  = "assets/sprites/special_shield.png",
+    [ART_SURGE_OVERDRIVE] = "assets/sprites/surge_overdrive.png",
+    [ART_SURGE_CHAIN]     = "assets/sprites/surge_chain.png",
+    [ART_SURGE_BEAM]      = "assets/sprites/surge_beam.png",
+    [ART_SURGE_GHOST]     = "assets/sprites/surge_ghost.png",
 };
 
 /* The soft dot: a 64x64 white disc whose alpha falls off smoothly from the
