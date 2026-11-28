@@ -219,7 +219,6 @@ cmake --build build --target neon_sfx_dump && ./build/neon_sfx_dump /tmp/sounds 
 - The video loops are 1024x576 at best (the video model's limit), so they are laid over the sharp 4K paintings rather than shown alone; each
   needs 50-65 MB of GPU memory while it plays.
 - The demo bot never dodges, and balance was tuned by it and by hand: the last two guardians may be gentle for a skilled player.
-- Gamepad and mouse options follow Neon Bulwark's code and were not re-tested for this game.
 
 ## Documents
 

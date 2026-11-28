@@ -14,5 +14,5 @@ is in [../SOURCES.md](../SOURCES.md).
 | Video loops baked into frame atlases (`video/*.png`), animated from the backdrops and the guardian sprites | Wan 2.2 TI2V-5B (Wan-AI, Alibaba), weights `wan2.2_ti2v_5B_fp16` from `Comfy-Org/Wan_2.2_ComfyUI_Repackaged` (tagged apache-2.0), downloaded 2026-11-22, verified 2026-11-28 | Apache 2.0 | [wan-2.2_LICENSE.txt](wan-2.2_LICENSE.txt) |
 
 Sound effects are synthesised in code (`src/audio/sfx.c`); no third-party audio ships. Wan 2.2 made its first
-assets on 2026-11-28 (the video loops, reviewed; MiniMax H3 is never used: LEGAL.md 5.1). BiRefNet made its first shipped asset on 2026-11-28
-(the grove trees, reviewed).
+assets on 2026-11-28 (the video loops; MiniMax H3 is never used: LEGAL.md 5.1). BiRefNet made its first shipped asset on 2026-11-28
+(the grove trees). Everything made with these tools was viewed or listened to in the game and approved by the author before it was kept.

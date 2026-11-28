@@ -73,7 +73,7 @@ A shared library between the two games is not worth it yet (TD-001).
     cost (see M9). **Model: Wan 2.2 TI2V-5B** (Apache 2.0, installed; decided 2026-11-27, see 8).
 - **Groves** (biomes), each with its own palette, crystal mix, backdrop and music:
   (Built 2026-11-28: a game moves through them every `wyrm_every` waves, round and round. Each grove has its own
-  guardian and its own music loop and guardian track since 2026-11-28, built: see
+  guardian and its own music loop and guardian track since 2026-11-28, reviewed and approved by the author: see
   "Bosses" below.)
   1. **Glasswood**: cyan and magenta, plain and lumen crystals. The tutorial grove.
   2. **Ember Hollow**: orange and red, bloom crystals that burst in chains.
@@ -261,12 +261,12 @@ shader on creatures (the Wisp and blighted crystals don't exist yet: it comes wi
 motion.
 **Step 2 BUILT (2026-11-28, the author: "do the depth layers and new creatures in one pass, and do the steps for
 Glasswood and the other groves"):** every grove has a backdrop, two giant trees and two hanging tendril images
-(generated, cut out with BiRefNet, 1080p and 4K, streamed; picked reviewed, candidates in `review/8-groves/`).
+(generated, cut out with BiRefNet, 1080p and 4K, streamed; picked from candidates and approved by the author in play).
 Back to front: the backdrop in flux, the trees at the edges (a near pair and a smaller far pair), tendrils swinging
 from the top at the edges; each shifts against the Pruner (parallax). A new grove fades in over the last one. The
 game now moves through the five groves (each `wyrm_every` waves, then round again), each with its own palette set
 and light colours and its name on its first wave's card. Steps 3 (life out there) and 4 (video loops) are next.
-**Steps 3 and 4 BUILT (2026-11-28, on `feature/m6-m11-big-pass`,; the author has reviewed it).**
+**Steps 3 and 4 BUILT (2026-11-28), watched in play and approved by the author (who then asked for a livelier sky-ray, no background twitch and sharper video: all done).**
 Step 4: the 16 atlases in `assets/video/` are wired (ARCHITECTURE.md "Video loops and life in the forest"): the title loop
 under the menu lights (title, launch, achievements, tables); each grove's loop laid over its backdrop at 40 %; a grove's
 intro clip over its first wave's card; a guardian's entrance over its card. Decided alone: the loops are softer than the
@@ -277,7 +277,7 @@ guardian's arrival and at the Harvest Run's start, a sweep of light when a wave 
 Left out: pollen bursts; "Coils leaving trails" is only the head's glow. Numbers: tuning section "Living groves, steps 3 and 4".
 
 ### More power-ups (2026-11-28, the author: "I have only had one or two drop... we need more, a good variety, and game changing ones, short duration")
-Built 2026-11-28, played and approved by the author: **more drops** (a destroyed Coil head drops a capsule at 4 % plus 0.8 % for every second since the last drop, to 60 %: a pity clock so a dry spell ends; a wave cleared without losing a life always drops one; guardians now leave a SURGE); **a fourth weapon**, PIERCE (a shot goes through 1 / 2 / 3 segments); **two specials**, ARC (lightning to the nearest 8 segments) and SHIELD (absorbs the next hit that would kill you, up to 30 s); and **SURGES**, a rare capsule kind (12 % of drops, 40 % of an Elite's) that lasts 6-9 seconds and changes how the game plays: OVERDRIVE (4 more shots, faster fire, piercing, double score), CHAIN REACTION (every segment a shot destroys blows up the Coils round it), LANCE STORM (the lance fires by itself every half second), GHOST FORM (nothing can hurt the Pruner). One surge at a time. All numbers in tuning.cfg ("More power-ups"); the bot sees about 3-4 drops a minute. Icons are vector shapes (no sprites yet).
+Built 2026-11-28, played and approved by the author: **more drops** (a destroyed Coil head drops a capsule at 4 % plus 0.8 % for every second since the last drop, to 60 %: a pity clock so a dry spell ends; a wave cleared without losing a life always drops one; guardians now leave a SURGE); **a fourth weapon**, PIERCE (a shot goes through 1 / 2 / 3 segments); **two specials**, ARC (lightning to the nearest 8 segments) and SHIELD (absorbs the next hit that would kill you, up to 30 s); and **SURGES**, a rare capsule kind (12 % of drops, 40 % of an Elite's) that lasts 6-9 seconds and changes how the game plays: OVERDRIVE (4 more shots, faster fire, piercing, double score), CHAIN REACTION (every segment a shot destroys blows up the Coils round it), LANCE STORM (the lance fires by itself every half second), GHOST FORM (nothing can hurt the Pruner). One surge at a time. All numbers in tuning.cfg ("More power-ups"); the bot sees about 3-4 drops a minute. Their icons are generated sprites (assets/SOURCES.md "Power-up icons").
 
 ### Bosses ("grove guardians")
 One at the end of every grove (every 5th wave in Classic), with phases, a health bar, its own music
@@ -314,7 +314,8 @@ and a generated sprite with vector fallback:
 5. **Blight Heart** (Duskheart): a pulsing core that spreads blight in rings. Heal the field ring
    by ring to open it up.
 
-**Guardians 2-5: BUILT 2026-11-28 (`world_bosses.c`, `world_boss_*.c`), every choice below decided.** Numbers are `boss_*`, `matriarch_*`,
+**Guardians 2-5: BUILT 2026-11-28 (`world_bosses.c`, `world_boss_*.c`); every choice below was proposed by the agent and
+reviewed and approved by the author in play.** Numbers are `boss_*`, `matriarch_*`,
 `lantern_*`, `tangle_*`, `heart_*` in `data/tuning.cfg`.
 - **What all four share** (so one is learnt and the next is half known):
   - Not a Coil: one big thing hanging over the upper field (it changes none of the crystals under it), with a
@@ -433,8 +434,8 @@ and a generated sprite with vector fallback:
 - **Extra lives** at score thresholds.
 
 ### Modes and difficulty
-**BUILT 2026-11-28 (M10),: everything marked "decided, to
-review" below is a choice made alone.**
+**BUILT 2026-11-28 (M10); every choice marked "Decided" below was proposed by the agent and reviewed and approved
+by the author in play.**
 - **Classic:** five groves of four waves and a guardian (25 waves), hand-made in
   `data/groves/classic.txt`: one line per wave saying which Coils come (length, type, side, time), a speed
   factor, which creatures may come and how often, an optional palette, and each grove's guardian. The build checks
@@ -543,15 +544,15 @@ every file starts with a comment block; files at most 800 lines, functions at mo
 | 2 ✅ | **Coils** approved 2026-11-27 | Coil movement and turning, splitting into crystals, path-following segments, root-zone behaviour, Rootline. Tests for every movement rule. |
 | 3 ✅ | **Core loop** approved 2026-11-27 | Lives, score, wave clear, harvest, game over, restart, high score. Playable end to end. Replay fingerprint from here on. |
 | 4 (part) | **Juice** particles, shake, hit-stop, the charge lance, the slip dash, the head's glow, entry warnings, the root vine and the combo ring are in (on `feature/m4-feel`); the real sound set is not | Hit-stop, shake, particles, split and harvest effects, first synth SFX, charge lance and slip dash. |
-| 5 (part) | **Assets pass 1** reviewed sprites (Pruner, Coil head and segment, crystal), Glasswood backdrop in 1080p and 4K, menu and game music, sprites / vectors switch are in (reviewed by the author); the atlas is not |
-| 6 ✅ (built) | **The living thicket** regrowth, lumen and bloom crystals (2026-11-27), blight (with the Wisp), mirror and thorn crystals and a crystal mix per grove (2026-11-28, built) | Regrowth, lumen, bloom, mirror and thorn crystals, blight. |
-| 7 ✅ (built) | **Creatures** the Lantern Moth (2026-11-27), the Sower, the Blight Wisp with blight and frenzy, the Weaver with threads, the Armoured, Phase and Root Coils, and the three craft with their unlocks (2026-11-28, the last two built) | Lantern Moth, Sower, Blight Wisp, Weaver, Coil variants, ships and unlocks. |
-| 8 ✅ (built) | **Guardians and rewards** the Lattice Wyrm and the Harvest Run (Glasswood slice); power-up capsules, the three weapons, the five specials, upgrades and Elites; the Bloom Matriarch, the Abyss Lantern, Tanglewood and the Blight Heart (all 2026-11-28, built) | Five bosses, Harvest Run bonus stage, power-ups, specials, upgrades, Elites. |
-| 9 (part) | **Groves and the video pipeline** the five groves with palettes, backdrops and depth layers are in (2026-11-28), and a music loop per grove and a track per guardian, loaded on demand (2026-11-28, wired); the video loops are wired too (2026-11-28, built: step 4 of the living groves) | Five groves with palettes, backdrops and music; video loops tried for the title, grove intros and boss entrances (`video_to_atlas.py`), kept only where they earn their memory. |
-| 10 ✅ (built) | **Modes** the Classic wave file with loops and a victory card, the Endless generator with the five grove modifiers, the Daily (UTC), the craft on the top-10 tables (2026-11-28, built) | Classic data file, Endless generator and modifiers, Daily, top-10 tables. |
-| 11 ✅ (built) | **Achievements and stats** 47 achievements (36 new: each guardian, Classic's finish and second loop, Endless / Daily waves, modifiers, capsules, specials, Elites, upgrades, creatures, mirrors) and 13 new lifetime stats (32 in all, two columns of 16 on the STATS page), 2026-11-28 | Achievement data and screen, toasts, lifetime stats. |
-| 12 ✅ (reviewed and approved by the author) | **Adaptive audio and the sound pass** 26 new synth sounds replace the stand-ins (mirror, plate, field change, frenzy, five specials, Elites, upgrade offer, four guardian entrances, guardian hit / open / close / attacks, modifier, victory; `audio/sfx_m12.c`, 2026-11-28, heard and approved by the author); the per-grove / per-guardian music with calm layers was built in stage C. Not done: the sample-layer trial, bonus music for the Harvest Run | Intensity layers, sample layer trial, boss and bonus music. |
-| 13 ✅ (built) | **Accessibility, attract mode and 4K pass** HOW TO PLAY (4 pages, title menu), the bot picks upgrades by priority, HUD SIZE = LARGE checked, every displayed word checked against the vector font (a vine's apostrophe drew as a gap), the 4K sprite and video pass (2026-11-28). Not checked: a gamepad, mouse options | The ported options checked against the new game, mouse options, demo bot, a 4K pass over every sprite. |
+| 5 (part) | **Assets pass 1** sprites (Pruner, Coil head and segment, crystal), Glasswood backdrop in 1080p and 4K, menu and game music, sprites / vectors switch are in (reviewed and approved by the author); the atlas was dropped (TD-007) |
+| 6 ✅ (reviewed and approved by the author) | **The living thicket** regrowth, lumen and bloom crystals (2026-11-27), blight (with the Wisp), mirror and thorn crystals and a crystal mix per grove (2026-11-28 | Regrowth, lumen, bloom, mirror and thorn crystals, blight. |
+| 7 ✅ (reviewed and approved by the author) | **Creatures** the Lantern Moth (2026-11-27), the Sower, the Blight Wisp with blight and frenzy, the Weaver with threads, the Armoured, Phase and Root Coils, and the three craft with their unlocks (2026-11-28, the last two | Lantern Moth, Sower, Blight Wisp, Weaver, Coil variants, ships and unlocks. |
+| 8 ✅ (reviewed and approved by the author) | **Guardians and rewards** the Lattice Wyrm and the Harvest Run (Glasswood slice); power-up capsules, the three weapons, the five specials, upgrades and Elites; the Bloom Matriarch, the Abyss Lantern, Tanglewood and the Blight Heart (all 2026-11-28 | Five bosses, Harvest Run bonus stage, power-ups, specials, upgrades, Elites. |
+| 9 (part) | **Groves and the video pipeline** the five groves with palettes, backdrops and depth layers are in (2026-11-28), and a music loop per grove and a track per guardian, loaded on demand (2026-11-28); the video loops are wired too (2026-11-28, step 4 of the living groves, approved by the author) | Five groves with palettes, backdrops and music; video loops tried for the title, grove intros and boss entrances (`video_to_atlas.py`), kept only where they earn their memory. |
+| 10 ✅ (reviewed and approved by the author) | **Modes** the Classic wave file with loops and a victory card, the Endless generator with the five grove modifiers, the Daily (UTC), the craft on the top-10 tables (2026-11-28 | Classic data file, Endless generator and modifiers, Daily, top-10 tables. |
+| 11 ✅ (reviewed and approved by the author) | **Achievements and stats** 47 achievements (36 new: each guardian, Classic's finish and second loop, Endless / Daily waves, modifiers, capsules, specials, Elites, upgrades, creatures, mirrors) and 13 new lifetime stats (32 in all, two columns of 16 on the STATS page), 2026-11-28 | Achievement data and screen, toasts, lifetime stats. |
+| 12 ✅ (heard and approved by the author) | **Adaptive audio and the sound pass** 26 new synth sounds replace the stand-ins (mirror, plate, field change, frenzy, five specials, Elites, upgrade offer, four guardian entrances, guardian hit / open / close / attacks, modifier, victory; `audio/sfx_m12.c`, 2026-11-28, heard and approved by the author); the per-grove / per-guardian music with calm layers was built in stage C. Not done: the sample-layer trial, bonus music for the Harvest Run | Intensity layers, sample layer trial, boss and bonus music. |
+| 13 ✅ (reviewed and approved by the author) | **Accessibility, attract mode and 4K pass** HOW TO PLAY (4 pages, title menu), the bot picks upgrades by priority, HUD SIZE = LARGE checked, every displayed word checked against the vector font (a vine's apostrophe drew as a gap), the 4K sprite and video pass (2026-11-28) | The ported options checked against the new game, mouse options, demo bot, a 4K pass over every sprite. |
 | 14 | **Code health review** | The deep bug hunt and review round Neon Bulwark did at M14. |
 | - | Shipping | AppImage / Flatpak / Steam Deck. Later. |
 

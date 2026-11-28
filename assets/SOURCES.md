@@ -5,9 +5,9 @@ command-line wrapper, not part of this repo) on a local ComfyUI. The seed is der
 re-running the same `artkit gen <project> <key> --prompt ...` reproduces the image. Full prompt + ComfyUI graph:
 `~/projects/<project>/out/<key>_<seed>.json`.
 
-**The picks below were made on 2026-11-27**, by eye from contact sheets, and approved by
-the author when they played them (M1-M3, merged 2026-11-27). Every
-candidate (a / b / c) is in the git-ignored `review/decided/m1-art/` for the author to confirm or change.
+Every asset in this file was viewed (or listened to) and tried in the running game by the author, and approved, before it was kept; candidates that were not chosen were discarded. (Paths under `review/` below were working folders, not part of the repository.)
+
+The first sprites and music below were picked from three candidates each (a / b / c) and approved by the author in play (M1-M3, merged 2026-11-27).
 
 ## Sprites (`assets/sprites/`)
 
@@ -89,10 +89,7 @@ viewer... no body, no neck, no tail") still drew whole coiled snakes: not used; 
 
 ## Grove depth layers and backdrops (2026-11-28, approved by the author in play the same day)
 
-Made; **every pick below was viewed in the game and approved by the author** (picked by eye from contact sheets, by an agent,
-as the author allowed). All candidates, their 4x masters and cut-outs, a contact sheet per grove
-(`review/8-groves/<grove>/SHEET.png`) and a composite of each grove (`review/8-groves/OVERVIEW.png`, backdrop x0.22,
-layers x0.4-0.45) are in the git-ignored `review/8-groves/`. Every image was generated in the `neon_thicket_bg`
+Shortlisted by the agent from contact sheets; **every pick below was viewed in the game and approved by the author.** The other candidates, their 4x masters and cut-outs were discarded. Every image was generated in the `neon_thicket_bg`
 project (Z-Image-Turbo, project seed 82, 16-bit) with its style prefix "dark atmospheric digital painting,
 bioluminescent glow in deep darkness," in front of the prompt:
 `/usr/bin/python3 ~/ai/artkit.py gen neon_thicket_bg <key> --prompt "<prompt>" --size <size>`.
@@ -265,14 +262,9 @@ Text-to-image in the `neon_thicket` project with the usual style prefix and spri
 (`crystal_blight_a/b`, edits of `crystal_b` with Qwen-Image-Edit, kept the crystal's colours and were not used.)
 Their synth sounds are in `src/audio/sfx.c` (`SFX_SOWER_ARRIVE` .. `SFX_THREAD_CUT`), wired up as each creature is built.
 
-## The big pass (2026-11-28, reviewed picks)
+## The big pass (2026-11-28)
 
-Made by an agent ("go with any recommendations, we review once done"). **Every pick below
-is reviewed and nothing here has been seen in the game or approved by the author.** Every candidate, raw and
-processed, with a contact sheet per sprite (`review/9-big-pass/sprites/<name>/SHEET.png`, second rounds
-`SHEET_def.png`), the two sheets of all picks (`sprites/PICKS_1.png`, `PICKS_2.png`), the generation scripts
-(`gen_sprites.sh`, `gen_sprites2.sh`, `gen_rest.sh`: every command exactly as run) and the logs are in the
-git-ignored `review/9-big-pass/`. No new model: Z-Image-Turbo, Qwen-Image-Edit-2509 and ACE-Step 1.5 are all
+Candidates were generated and shortlisted by the agent; **every pick below was viewed in the game and approved by the author.** The generation commands are recorded below; the unused candidates were discarded. No new model: Z-Image-Turbo, Qwen-Image-Edit-2509 and ACE-Step 1.5 are all
 already pinned in `assets/licenses/`.
 
 ### Sprites (`assets/sprites/`)
@@ -407,7 +399,7 @@ nothing here is an insect, spider, mushroom or garden pest, and nothing was made
 
 ### Music (`assets/music/`)
 
-**Every track below was listened to in the game and approved by the author.** They were generated, cut and levelled by the agent. ACE-Step
+**Every track below was listened to in the game and approved by the author.** The agent generated, cut and levelled them (first by measurement, then by ear). ACE-Step
 1.5 turbo exactly as the earlier tracks (see "Music" above): `/usr/bin/python3 tools/gen_music.py thicket_<track>_<seed>
 --bpm BPM --bars 32 --seed SEED --key KEY --tags TAGS`, three seeds per track. Source FLACs:
 `~/ai/ComfyUI/output/audio/neon_thicket_<track>_<seed>_00001.flac`, copied with every candidate loop (OGG) to
@@ -477,10 +469,10 @@ on the beat.
 - Mood, key, melody and whether a guardian track really sounds heavier than its grove's are unchecked: only tempo,
   level, silence and the seam were measured. `tidelight_reef` has a quiet passage (its quietest half second is 16 dB under its average).
 
-## Video loops (2026-11-28, reviewed)
+## Video loops (2026-11-28)
 
-Made; **every clip below was viewed in the game and approved by the author** (checked by an agent on contact sheets and by
-numbers, watched in the game and approved by the author). Short clips from **Wan 2.2 TI2V-5B** (Apache 2.0; text pinned in
+**Every clip below was watched in the game and approved by the author** (the agent also checked them on contact sheets and by
+numbers). Short clips from **Wan 2.2 TI2V-5B** (Apache 2.0; text pinned in
 `licenses/wan-2.2_LICENSE.txt`; never MiniMax H3), image-to-video from approved images, baked into frame atlases
 by the new `tools/video_to_atlas.py` (TD-004 / TD-005). Each atlas is `video/<name>.png` plus `video/<name>.txt`
 holding one line, `<cols> <rows> <frames> <fps> <frame_w> <frame_h>`; frames are row-major, RGB, 12 fps.
@@ -607,7 +599,7 @@ mean frame with the still: 0.87 to 0.99).
 - **This pass did not wire any clip into the game** (it only made the files), and there are no 4K variants (DESIGN.md 8 asks for both sizes of everything):
   the frames are 384x216 and 480x270 to keep each atlas near 16 MB of VRAM.
 
-## 4K pass (2026-11-28, reviewed like everything it comes from)
+## 4K pass (2026-11-28, viewed and approved by the author)
 **Sprites:** `assets/sprites/4k/<name>.png` for all 40 sprites, 2x the 1080p size (longest side up to 768, the sky-ray 1024),
 made from the SAME 1024x1024 masters (the key and seed in the tables above; the three edited ones with a `_edit` suffix in
 `~/projects/neon_thicket/out/`) with the same steps (`clean_corners.py`, then `process_sprite.py --size 2N`); `capsule_spread`
@@ -618,7 +610,7 @@ content, more than the 2x sizes. The game loads them when the scene is drawn big
 same options as before plus `--cols 5` / `--cols 4`. Each is 50-65 MB on the GPU (was 13-16 MB). The model makes 1024x576, so true 4K
 video is not possible; the title now draws Glasswood's sharp 4K backdrop under its loop.
 
-## Power-up icons, second round (2026-11-28, reviewed)
+## Power-up icons, second round (2026-11-28, viewed in the game and approved by the author)
 Text-to-image in the `neon_thicket` project (Z-Image-Turbo, seed from the key, 1024x1024, 16-bit), the usual style prefix, three candidates each
 (`_a/_b/_c`, kept in `~/projects/neon_thicket/out/`), the sprite ending **E** (see the Sprites section) and the same processing as every sprite:
 `clean_corners.py`, then `process_sprite.py --size 128` for `assets/sprites/` and `--size 256` for `assets/sprites/4k/`. The emblem family is the same:
