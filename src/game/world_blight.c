@@ -122,7 +122,7 @@ static void frenzy_coils(World *w)
 void blight_update(World *w, float dt)
 {
     if (w->phase == PHASE_PLAYING &&
-        creatures_due(w, &w->wisp_timer, dt, tune.wisp_first_wave, tune.wisp_gap_min, tune.wisp_gap_max,
+        creatures_due(w, CREATURE_WISP, &w->wisp_timer, dt, tune.wisp_first_wave, tune.wisp_gap_min, tune.wisp_gap_max,
                       wisp_count(&w->critters), tune.wisp_max_alive)) {
         wisp_spawn_now(w);
     }

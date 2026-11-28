@@ -18,10 +18,9 @@ src/
     math.h, rng.h/.c        Vec2 helpers; PCG32 seeded RNG (state owned by the caller)
     app.h/.c                window, GPU device, main loop (fixed timestep); services for the states
                             (settings, saving, starting a game, scores, events, music, UI sounds);
-                            Debug-only NEON_SCENE=play opens straight into a game, =bot lets the scripted player play,
-                            NEON_WAVE=n (with NEON_SCENE) skips to wave n (a cheat: the run never counts);
-                            NEON_SCENE=launch opens the launch screen; NEON_GIFTS=n / =upgrade puts M8's rewards on
-                            screen (dev_scene_rewards). Also the craft unlocks (ships_listener, app_ship_unlocked)
+                            the craft unlocks (ships_listener, app_ship_unlocked); app_today (the UTC date: the Daily's day)
+    app_dev.c               Debug only (empty in Release): the NEON_SCENE scenes (play, bot, launch, scores) and their
+                            NEON_MODE / NEON_MODIFIER / NEON_WAVE / NEON_GIFTS variables (app_dev_scene, called once by app_init)
     events.h/.c             event bus: GameEvent (type + value + x + game snapshot), per-tick EventQueue (1024),
                             EventBus (up to 8 listeners); M0's event list is the session events only
     paths.h/.c              asset_path: "<executable folder>/<relative>" for every loader
@@ -42,6 +41,10 @@ src/
     tuning.h/.c, tuning_list.h   every number (see Tuning below)
     difficulty.h/.c         DifficultyProfile (lives, respawn time, score x, wave curve), wave_pressure()
     mode.h/.c               Classic / Endless / Daily and their names
+    waves.h/.c              what a wave IS (WaveDef), Classic's hand-made list (baked from data/groves/classic.txt, and
+                            the parser a Debug build re-reads it with), the grove modifiers' names, the Daily seed
+    world_waves.c           where a wave comes from, by mode: the Classic list and its loops, the Endless / Daily
+                            generator, the modifier rolled per grove and what each modifier does, the wave's schedule
     grid.h/.c               the 48 x 27 cell grid: crystals (five kinds, hit points, hit flash, barren squares), cell <-> point, the root zone
     coil.h/.c               the Coils: one segment array, Coils as slices of it, stepping, following, splitting
     world_internal.h        helpers the world*.c files share (emit, scoring, destroy_segment...), for them only
@@ -50,9 +53,9 @@ src/
     world_bosses.c          the hub: which guardian a wave has, a table of function pointers per guardian, and what
                             the four share (health, phases, open / closed, the lance, their Coils, defeat)
     world_boss_matriarch.c, world_boss_lantern.c, world_boss_tanglewood.c, world_boss_heart.c   one guardian each
-    world_draw_bosses.c     their sprites and vector shapes, and the Abyss Lantern's darkness
+    world_draw_bosses.c     their sprites and vector shapes, and the darkness (the Abyss Lantern's and a DARK GROVE's)
     world_shots.c           the Pruner's shots in flight: what each meets along its path, and the mirror crystals' reflection
-    world_coils.c           the Coil types in a session: which a wave brings (by grove), the Armoured head's plate,
+    world_coils.c           the Coil types in a session: the roll by grove (generated waves), the Armoured head's plate,
                             the Root Coil's blight (the Phase Coil's ghosts and the Root Coil's path are in coil.c)
     world_draw_types.c      drawing the mirror and thorn crystals (vector shapes, the glint, barren squares) and the typed Coils
     world_creatures.c       the creatures in a session: the moth's rules, and the hub that hands ticks, shots and the
@@ -403,8 +406,8 @@ starts wave 1. Every tick, in this order:
 2. by phase: **WAVE_INTRO** (the Pruner can already move and shoot crystals) -> **PLAYING** -> **WAVE_CLEAR** (a
    short pause) -> the next wave's intro; after a guardian **HARVEST_RUN** -> **UPGRADE** (choose 1 of 3) -> the next
    wave; **GAME_OVER** waits for FIRE (after a delay) and starts again with the same setup and the next seed;
-3. in PLAYING: the wave's scheduled Coils enter (`WaveSpawn`: a long one first, half-length ones every
-   `coil_spawn_gap` seconds from alternating sides, each of its grove's type: `coils_spawn`); the Pruner moves and
+3. in PLAYING: the wave's scheduled Coils enter (`WaveSpawn`, from the wave's `WaveDef`: see "Modes" below;
+   `coils_spawn`); the Pruner moves and
    fires; shots move along their directions and look for a hit every 16 px of their path (`world_shots.c`:
    creatures, then solid segments, then crystals; a mirror turns the shot); Coils step; Root Coils blight; each head that turned at the bottom
    row makes the **Rootline** sprout a crystal in the root zone (away from the Pruner, up to `rootline_max`); a
@@ -418,16 +421,58 @@ A shot segment leaves a crystal in its cell (unless something is there or the Pr
 segment 20 (both times the **combo**: each segment shot within `combo_window` of the last raises it by one, up to
 `combo_max`; it drops to 1 when the window runs out or a life is lost), crystal 5, wave bonus 100 x wave, all times
 the difficulty's multiplier; an extra life every 30,000.
-Later waves: Coils one segment longer each wave (10 to 18), one more half-length Coil every two waves (up to 5),
-faster along `wave_pressure`, times `difficulty_coil_speed`.
-**Dev cheats** (Debug builds with `NEON_DEV_CHEATS`; keys in README): `states/play.c` reads F1/F2/F4-F11 and calls
+The generator's curve (Endless, Daily; Classic's list follows it loosely): Coils one segment longer each wave (10
+to 18), one more half-length Coil every two waves (up to 5); in every mode faster along `wave_pressure`, times
+`difficulty_coil_speed`, times the wave's own `speed`.
+**Dev cheats** (Debug builds with `NEON_DEV_CHEATS`; keys in README): `states/play.c` reads F1-F11 and calls
 `world_cheat_*` (`world_cheats.c`; immortal: `World.cheat_immortal`, checked by `world_pruner_hittable` for Coils and moths; skip a
 wave; skip to the guardian; clear the wave, or end a Harvest Run; charge the lance; F5 brings, in turn, a moth, a Sower, a Wisp, a
 Weaver, an Armoured, a Phase and a Root Coil, then an Elite of each creature; F2 gives, in turn, a capsule of each
-kind falling by the Pruner, then each special into the rack). Game speed is App-side: `play_update`
+kind falling by the Pruner, then each special into the rack; F3 the next grove modifier). Game speed is App-side: `play_update`
 runs the World 0-4 ticks per App tick (`dev_ticks`). The App keeps immortal and speed across games.
 A run is **marked** (never enters the tables, achievements ignore it) if a dev cheat was used, if it's a bot / demo
 game, or if it was ever slowed by the game speed setting (`world_hiscore_counts`).
+
+## Modes: where waves come from (`game/waves.h/.c`, `game/world_waves.c`; M10, 2026-11-28)
+Every wave of every mode is first a **`WaveDef`** (its Coils: length, type, side, time; a speed factor; a rate per
+creature kind; a palette; a guardian), kept in `World.def`. `world_start_wave` calls `world_wave_prepare` (the
+modifier, the loop, the def), then the palette / grove / creature set-up as before, then `world_plan_wave` (the def
+into `World.spawns` and the Coils' speed, or `guardians_plan`).
+- **`world_wave_def(out, mode, seed, wave)` is a pure function**: it uses generators of its own, seeded from the
+  seed and the wave number (`wave_rng`), never `World.rng` (which play stirs). The same seed gives the same waves
+  whatever the player does: that is what makes the Daily the same run for everyone, and what the tests compare.
+  The World's own generator now only picks the side the Wyrm enters from.
+- **Classic** = `waves_classic()->waves[(wave - 1) % count]`. The list is `data/groves/classic.txt`, checked and
+  written as C by `tools/bake_waves.py` at build time (`<build>/generated/classic_waves.h`, included by waves.c as
+  the static `BAKED` set; a mistake stops the build with `file:line: message`). `waves.c` has a parser for the same
+  format (`waves_parse`: used by F7 in Debug through `waves_classic_load_file`, and by the tests); a test parses the
+  real file and compares it with the baked set, so the two can't drift. The set in use is a file-static global
+  (like `tune`), reached through `waves_classic` / `_reset` / `_use`. **The structure is fixed**: the five groves in
+  order, each `wyrm_every` lines (waves, then a guardian line); both parsers enforce it, because `grove_for_wave` and
+  `guardian_wave` still go by the wave NUMBER everywhere (music, art streaming, palettes, cheats). If the list
+  doesn't fit (`classic_usable`: none, or `wyrm_every` changed under it with F7) Classic plays generated waves.
+  **Loops:** past the list, `world_wave_loop` = times round; each adds `classic_loop_length` segments (up to
+  `coil_length_max`) and `classic_loop_speed` to the list's waves. Beating the list's last guardian calls
+  `world_thicket_quiet` from `guardian_defeated`: `classic_victory_bonus` x loops, `EVT_THICKET_QUIET`, and
+  `World.quiet_time` for the HUD card.
+- **Endless / Daily** = `world_wave_generate`: the wave curve the game had before the list (`world_wave_coils`,
+  `world_wave_coil_length`, alternating sides, types by `coils_type_for(rng, grove)`), the first Coil's length and
+  the speed varied by `endless_length_jitter` / `endless_speed_jitter`; a guardian wave is the grove's own guardian.
+  Daily differs only in its seed: `waves_daily_seed(app_today())`, the UTC date hashed; "play again" keeps it.
+- **`resolve`** fills what a def leaves open: a `?` side, a time (`coil_spawn_gap` after the Coil before; never
+  before it).
+- **Modifiers** (`GroveModifier`, `World.modifier`): `world_wave_modifier(mode, seed, wave)` rolls one per grove
+  from `endless_modifier_first_grove` on, never the same two groves running (so it walks the groves from the first;
+  `MOD_NONE` in Classic). SWARM rewrites the def (`apply_swarm`); FRENZY is in `coils_spawn`; OVERGROWTH is
+  `modifiers_regrow_rate` (into `grid_update_rate`) and `modifiers_sprouts` (Rootline); BRITTLE clamps hit points
+  every tick and DARK eases `World.dark` (both in `modifiers_update`); the darkness itself is
+  `world_draw_boss_dark`, which now takes the darker of the Lantern's `Boss.dark` and `World.dark`.
+  `EVT_MODIFIER_STARTED` on a grove's first wave. The dev cheat (F3, `world_cheat_next_modifier`) forces one in
+  any mode until the game ends (`modifier_forced`).
+- **Creatures:** `creatures_due` takes the `CreatureKind`; `WaveDef.creatures[kind]` below 0 means "the usual"
+  (from the kind's `*_first_wave`), 0 never, otherwise the clock runs that many times as fast.
+- **Tables:** `systems/scores` already kept `tables[mode][difficulty]`; the hi-scores screen pages mode (left /
+  right) x difficulty (up / down) and shows the craft; the Daily tables are emptied when the UTC date changes.
 
 ## Drawing (`game/world_draw.c`)
 the grove in depth (`world_draw_grove`, see Groves: the backdrop dimmed to `background_brightness` and alive through the flow shader, `grove_flow_clock` / `_drift` / `_breathe`, then its trees and tendrils), the backdrop's lights in the grove's colours (`backdrop.c`: rising motes, wandering fireflies that blink,
@@ -472,7 +517,7 @@ big screen) and the 1080p PNG otherwise; the sprites are one size, big enough fo
 
 ## Saving
 SDL pref path: `~/.local/share/neonthicket/neon-thicket/`: `save.cfg` (settings, bindings, the craft chosen and the craft earned), `scores.cfg`,
-`achievements.cfg`, `stats.cfg`. Text `key = value` files, tolerant parsing, atomic writes (temp + rename).
+`achievements.cfg`, `stats.cfg` (the Daily tables carry their UTC date and are emptied when it changes). Text `key = value` files, tolerant parsing, atomic writes (temp + rename).
 Bulwark's old-folder migration and legacy hi-score keys were removed (a new game has no old saves).
 
 ## Tuning
@@ -497,12 +542,19 @@ thorns; the Heart's rings; phases and defeat into the Harvest Run and the upgrad
 STASIS; the lance, the burst and a mine; F11 / F6; the bot ending every fight; the music wanted), `audio` (mixer,
 synth, adaptive blend, and every music track and its calm layer decoding to the same length), `systems` (save file,
 menus, bindings, score tables, tuning table), `achievements` (bus, sounds, definitions, unlocking, progress files,
-stats), `tuning_bake_rejects` (a broken tuning file stops the build), `sizes` (800 lines a file, 80 a function).
-`neon_replay` plays 13 games with the scripted bot and prints a fingerprint of each (events and final state), for
-refactors; `neon_replay --bosses [seeds]` plays each guardian's fight over many seeds and prints how often the bot
+stats), `modes` (M10: the wave file parsed, and each kind of bad line refused with its line number; the baked
+list equal to the file as the C parser reads it; Classic playing the list, its creatures lines, the fallback, the
+loop and the victory bonus; the generator's determinism; one modifier per grove; SWARM, FRENZY, BRITTLE,
+OVERGROWTH and DARK; the Daily seed and "play again"; the twelve tables kept apart and what never counts),
+`tuning_bake_rejects` and `waves_bake_rejects` (a broken tuning or wave file stops the build), `sizes` (800 lines
+a file, 80 a function).
+`neon_replay` plays 17 games with the scripted bot (12 Classic, 3 Endless, 2 Daily; the first 13 lines are the
+old 13) and prints a fingerprint of each (events and final state), for refactors; `--waves [mode] [seed] [n]` prints
+a game's wave plan, `--campaign [seeds] [seconds]` the bot's average wave by mode and difficulty; `neon_replay --bosses [seeds]` plays each guardian's fight over many seeds and prints how often the bot
 won, how long it took and the lives lost.
 
 ## Build
 CMake + Ninja, `neon_core` static library shared by `neon_thicket` and the tests. Debug: ASan + UBSan, GPU debug
-layer, dev cheats (F7 tuning reload, F9 infinite lives, F10 skip wave). Shaders compiled to SPIR-V by `glslc`. Asset
+layer, dev cheats (F7 tuning and wave-list reload, F9 infinite lives, F10 skip wave). `tools/bake_tuning.py` and
+`tools/bake_waves.py` run as custom commands and write `<build>/generated/`. Shaders compiled to SPIR-V by `glslc`. Asset
 folders (`sprites`, `backgrounds`, `music`, `video`) are copied next to the executable if they exist; `data/` always.

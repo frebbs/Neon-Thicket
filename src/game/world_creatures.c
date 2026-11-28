@@ -32,10 +32,19 @@ void creatures_wave_start(World *w)
     SDL_memset(w->critters.weavers, 0, sizeof w->critters.weavers);
 }
 
-bool creatures_due(World *w, float *timer, float dt, int first_wave, float gap_min, float gap_max, int alive, int max_alive)
+bool creatures_due(World *w, CreatureKind kind, float *timer, float dt, int first_wave, float gap_min, float gap_max, int alive, int max_alive)
 {
-    if (w->wave < first_wave || w->guardian) return false;
-    *timer -= dt;
+    if (w->guardian) return false;
+    /* The wave's plan may say how often this kind comes (Classic's file:
+     * creatures=moth,sower:2). Below 0 it says nothing: the usual rule,
+     * from the kind's first wave on. A rate of 2 runs the clock twice as fast. */
+    float rate = w->def.creatures[kind];
+    if (rate < 0.0f) {
+        if (w->wave < first_wave) return false;
+        rate = 1.0f;
+    }
+    if (rate <= 0.0f) return false;
+    *timer -= dt * rate;
     if (*timer > 0.0f) return false;
     *timer = gap_min + (gap_max - gap_min) * rng_float01(&w->rng);
     return alive < max_alive;
@@ -57,7 +66,7 @@ void creatures_spawn_moth(World *w)
 
 static void spawn_moths(World *w, float dt)
 {
-    if (creatures_due(w, &w->moth_timer, dt, tune.moth_first_wave, tune.moth_gap_min, tune.moth_gap_max,
+    if (creatures_due(w, CREATURE_MOTH, &w->moth_timer, dt, tune.moth_first_wave, tune.moth_gap_min, tune.moth_gap_max,
                       moth_count(&w->moths), tune.moth_max_alive)) {
         creatures_spawn_moth(w);
     }

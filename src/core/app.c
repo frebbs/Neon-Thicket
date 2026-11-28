@@ -190,36 +190,6 @@ static void load_audio(App *app)
     }
 }
 
-#ifndef NDEBUG
-/* Debug builds, with NEON_SCENE: NEON_GIFTS puts the rewards on screen
- * without waiting for a drop, to check them by eye or by NEON_SNAP.
- *   NEON_GIFTS=7        the capsule cheat (F2) that many times (4 capsules
- *                       fall by the Pruner, then specials fill the rack),
- *                       and an Elite of each creature arrives
- *   NEON_GIFTS=upgrade  straight to CHOOSE 1 OF 3 (the guardian beaten and
- *                       its Harvest Run over)
- * All of it is cheats, so the run never counts. */
-static void dev_scene_rewards(App *app)
-{
-    const char *gifts = SDL_getenv("NEON_GIFTS");   /* borrowed: owned by the environment */
-    World *w = &app->world;
-    if (gifts == NULL) return;
-    if (SDL_strcmp(gifts, "upgrade") == 0) {
-        Input none;                                 /* nothing pressed (and no gamepads: it owns nothing) */
-        SDL_memset(&none, 0, sizeof none);
-        world_cheat_to_guardian(w);
-        world_cheat_clear_wave(w);                  /* the guardian, gone: the next ticks start the Harvest Run */
-        for (int t = 0; t < 3; t++) world_update(w, &none, GAME_TICK_DT);
-        world_cheat_clear_wave(w);                  /* ...and this ends it */
-        world_update(w, &none, GAME_TICK_DT);
-        return;
-    }
-    for (int i = 0; i < SDL_atoi(gifts); i++) world_cheat_capsule(w);
-    w->cheat_creature = 7;                          /* the creature cheat's Elites: moth, Sower, Wisp, Weaver */
-    for (int i = 0; i < 4; i++) world_cheat_spawn_creature(w);
-}
-#endif
-
 bool app_init(App *app, const char *title)
 {
     /* Start from a known state. 'memset' writes zero into every byte of the
@@ -275,28 +245,7 @@ bool app_init(App *app, const char *title)
     SDL_Log("Started in %.0f ms", (double)(SDL_GetTicksNS() - init_start) / 1e6);
     state_reset(app, STATE_TITLE);   /* the game opens on the title screen */
 #ifndef NDEBUG
-    /* Debug builds: NEON_SCENE=play opens straight into a game, for checking
-     * the field by eye or by screenshot without driving the menus. (Neon
-     * Bulwark's NEON_CAPTURE scenes come back later and grow from this.) */
-    const char *scene = SDL_getenv("NEON_SCENE");   /* borrowed: owned by the environment */
-    if (scene != NULL && SDL_strcmp(scene, "play") == 0) {
-        app_start_game(app);
-        state_reset(app, STATE_PLAY);
-    } else if (scene != NULL && SDL_strcmp(scene, "launch") == 0) {
-        state_push(app, STATE_LAUNCH);  /* the launch screen (mode, difficulty, craft), over the title */
-    } else if (scene != NULL && SDL_strcmp(scene, "bot") == 0) {
-        app_start_demo(app);            /* straight into the attract-mode demo */
-        state_reset(app, STATE_DEMO);
-    }
-    /* NEON_WAVE=5 (with NEON_SCENE): jump the game to that wave, e.g. to see
-     * the guardian. A skipped wave is a cheat, so the run never counts. */
-    const char *wave = SDL_getenv("NEON_WAVE");
-    if (scene != NULL && wave != NULL) {
-        int target = SDL_atoi(wave);
-        while (app->world.wave < target && app->world.wave < 999) world_cheat_skip_wave(&app->world);
-    }
-    if (scene != NULL) dev_scene_rewards(app);
-    snap_start(&app->snap, &app->renderer);   /* NEON_SNAP: still frames for checking (core/snap.h) */
+    app_dev_scene(app);   /* NEON_SCENE and friends: straight into a game, a wave, a mode (core/app_dev.c) */
 #endif
     return true;
 }
@@ -502,14 +451,15 @@ void app_save(App *app)
     }
 }
 
-/* Today's LOCAL date (so "today" changes at the player's midnight) into
- * the caller's variables. Falls back to a fixed day if the clock can't be
- * read. */
-static void local_date(int *year, int *month, int *day)
+/* Today's date in UTC into the caller's variables: the Daily run is "the
+ * same run for everyone", so its day must turn over for everyone at the
+ * same moment, not at each player's own midnight (M10; it was the local
+ * date before). Falls back to a fixed day if the clock can't be read. */
+static void utc_date(int *year, int *month, int *day)
 {
     SDL_Time now;
     SDL_DateTime dt;
-    if (!SDL_GetCurrentTime(&now) || !SDL_TimeToDateTime(now, &dt, true)) {
+    if (!SDL_GetCurrentTime(&now) || !SDL_TimeToDateTime(now, &dt, false)) {
         SDL_Log("Daily: can't read the date (%s)", SDL_GetError());
         *year = 2026; *month = 1; *day = 1;
         return;
@@ -520,18 +470,8 @@ static void local_date(int *year, int *month, int *day)
 int app_today(void)
 {
     int y, m, d;
-    local_date(&y, &m, &d);
+    utc_date(&y, &m, &d);
     return scores_date(y, m, d);
-}
-
-/* Today's Daily seed: the same for everyone all day. The date packed as
- * yyyymmdd, mixed so neighbouring days give unrelated seeds (an integer
- * hash: the same date always gives the same seed). */
-static Uint64 daily_seed(void)
-{
-    Uint64 x = (Uint64)app_today() * 0x9E3779B97F4A7C15ull;
-    x ^= x >> 31; x *= 0xBF58476D1CE4E5B9ull; x ^= x >> 29;
-    return x;
 }
 
 MusicId app_music_for_world(const World *w)
@@ -599,7 +539,7 @@ void app_start_game(App *app)
         .cheat_ship = !app_ship_earned(app, ship),   /* flown only thanks to the F8 cheat: the game counts as cheated */
         /* A new seed every game, from the clock (Daily: from the date). A
          * fixed seed would replay the same game (the tests rely on that). */
-        .seed       = (mode == MODE_DAILY) ? daily_seed()
+        .seed       = (mode == MODE_DAILY) ? waves_daily_seed(app_today())
                                            : SDL_GetTicksNS() ^ (Uint64)SDL_GetPerformanceCounter(),
         /* With the F9 dev cheat on, the World is created already cheated, so
          * the "game started" events dispatched below are marked cheated too. */

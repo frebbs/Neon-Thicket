@@ -171,11 +171,17 @@ static void launch_draw(App *app, float alpha)
              t->count > 0 ? t->entries[0].initials : "...", t->count > 0 ? t->entries[0].score : 0);
     font_draw_text(r, hi_text, vec2(cx, tune.launch_hiscore_y), tune.launch_hiscore_size, FONT_ALIGN_CENTER, SUB_COLOR);
     const char *about[MODE_COUNT] = {
-        [MODE_CLASSIC] = "THE HAND-MADE GROVES, THE SAME EVERY GAME",
-        [MODE_ENDLESS] = "NEW GROVES EVERY GAME, AS FAR AS YOU CAN GO",
-        [MODE_DAILY]   = "ONE RUN A DAY: THE SAME GROVES FOR EVERYONE",
+        [MODE_CLASSIC] = "THE HAND-MADE GROVES: 25 WAVES, THEN ROUND AGAIN HARDER",
+        [MODE_ENDLESS] = "NEW WAVES EVERY GAME, AND A TWIST IN EVERY GROVE",
+        [MODE_DAILY]   = "THE DAILY RUN: THE SAME WAVES AND TWISTS FOR EVERYONE",   /* (the font has no apostrophe) */
     };
-    font_draw_text(r, about[mode], vec2(cx, tune.launch_mode_about_y), tune.launch_mode_about_size, FONT_ALIGN_CENTER, HINT_COLOR);
+    char about_text[96];
+    snprintf(about_text, sizeof about_text, "%s", about[mode >= 0 && mode < MODE_COUNT ? mode : MODE_CLASSIC]);
+    if (mode == MODE_DAILY) {   /* which day's run it is (UTC, so the same day for everyone) */
+        const int date = app_today();
+        snprintf(about_text, sizeof about_text, "%s   %04d-%02d-%02d UTC", about[MODE_DAILY], date / 10000, (date / 100) % 100, date % 100);
+    }
+    font_draw_text(r, about_text, vec2(cx, tune.launch_mode_about_y), tune.launch_mode_about_size, FONT_ALIGN_CENTER, HINT_COLOR);
 
     font_draw_text(r, "UP / DOWN: CHOOSE   LEFT / RIGHT: CHANGE   ENTER: START   ESC: BACK", vec2(cx, tune.launch_hint_y), tune.launch_hint_size,
                    FONT_ALIGN_CENTER, HINT_COLOR);

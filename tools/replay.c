@@ -30,6 +30,22 @@
  * score in the fight counts back, so it can be below 0). It answers "can each
  * guardian be beaten, and does every fight end?" (the bot never dodges, so
  * a person does better).
+ *
+ * ./build/neon_replay --waves [mode] [seed] [count]   prints the WAVE PLAN:
+ * what each of the first 'count' waves (30 if not given) of a game brings in
+ * 'mode' (classic, endless or daily; endless if not given) with 'seed' (1;
+ * for daily a date as yyyymmdd): each grove's modifier, each wave's Coils
+ * (length, type, side, time), its speed factor and its guardian. It is what
+ * world_wave_def says, so it answers "what will today's Daily be?" and
+ * "what did my change to data/groves/classic.txt do?" without playing.
+ *
+ * ./build/neon_replay --campaign [seeds] [seconds]   is the BALANCE report:
+ * the bot plays 'seeds' games (30) of 'seconds' (240) in each mode on each
+ * difficulty and the average wave it reached is printed, with one more row:
+ * Classic on GENERATED waves (the wave curve the hand-made list replaced),
+ * to see whether the list is harder or easier than the curve. The bot never
+ * dodges and uses the rewards crudely, so a person does better; what the
+ * numbers are for is comparing, before and after a change.
  * ============================================================================= */
 
 #include <stdio.h>
@@ -65,9 +81,12 @@ static Uint64 hash_event(Uint64 h, const GameEvent *e)
     return hash_int(h, e->score);
 }
 
-static void play(Uint64 seed, Difficulty d, GameMode mode, int seconds)
+/* 'date' (yyyymmdd): a Daily game of that day (the seed is the date's, and
+ * the line shows the date); 0: 'seed' as given. */
+static void play(Uint64 seed, Difficulty d, GameMode mode, int seconds, int date)
 {
     static World w;   /* static: the World is ~30 KB */
+    if (date != 0) seed = waves_daily_seed(date);
     GameSetup setup = { .mode = mode, .difficulty = d, .seed = seed };
     world_start(&w, &setup);
     Uint64 h = 0xCBF29CE484222325ull;
@@ -86,8 +105,8 @@ static void play(Uint64 seed, Difficulty d, GameMode mode, int seconds)
     h = hash_int(h, w.score);
     h = hash_int(h, w.lives);
     h = hash_bytes(h, w.grid.cells, sizeof w.grid.cells);
-    printf("seed %-6llu %-7s %-8s wave %3d score %8d lives %2d %s events %6d hash %016llx\n",
-           (unsigned long long)seed, difficulty_profile(d)->name, game_mode_name(mode),
+    printf("%s %-6llu %-7s %-8s wave %3d score %8d lives %2d %s events %6d hash %016llx\n", date != 0 ? "day " : "seed",
+           (unsigned long long)(date != 0 ? (Uint64)date : seed), difficulty_profile(d)->name, game_mode_name(mode),
            w.wave, w.score, w.lives, w.phase == PHASE_GAME_OVER ? "OVER" : "    ", events, (unsigned long long)h);
 }
 
@@ -171,8 +190,84 @@ static void bosses(int seeds)
     }
 }
 
+/* The wave the bot reaches in one game of 'seconds'. */
+static int reach(Uint64 seed, Difficulty d, GameMode mode, int seconds)
+{
+    static World w;
+    GameSetup setup = { .mode = mode, .difficulty = d, .seed = seed };
+    world_start(&w, &setup);
+    Input in;
+    memset(&in, 0, sizeof in);
+    for (int t = 0; t < seconds * GAME_TICK_RATE && w.phase != PHASE_GAME_OVER; t++) {
+        demo_bot_input(&w, &in, (Uint64)t);
+        world_update(&w, &in, GAME_TICK_DT);
+    }
+    return w.wave;
+}
+
+static void campaign(int seeds, int seconds)
+{
+    printf("average wave the bot reaches in %d s over %d seeds\n%-22s", seconds, seeds, "");
+    for (int d = 0; d < DIFFICULTY_COUNT; d++) printf("%8s", difficulty_profile((Difficulty)d)->name);
+    printf("\n");
+    for (int row = 0; row <= MODE_COUNT; row++) {
+        const GameMode mode = row < MODE_COUNT ? (GameMode)row : MODE_CLASSIC;
+        if (row == MODE_COUNT) waves_classic_use(NULL);   /* no list: Classic plays the generated curve */
+        printf("%-22s", row < MODE_COUNT ? game_mode_name(mode) : "CLASSIC (generated)");
+        for (int d = 0; d < DIFFICULTY_COUNT; d++) {
+            int total = 0;
+            for (int s = 0; s < seeds; s++) total += reach(1000u + (Uint64)s * 7919u, (Difficulty)d, mode, seconds);
+            printf("%8.2f", (double)total / (double)SDL_max(seeds, 1));
+            fflush(stdout);
+        }
+        printf("\n");
+    }
+    waves_classic_reset();
+}
+
+/* The wave plan of a game, as text (see the top of the file). */
+static void wave_plan(GameMode mode, Uint64 seed, int count)
+{
+    static const char TYPE_LETTER[COIL_TYPE_COUNT] = { ' ', 'a', 'p', 'r' };
+    static const char *const GUARDIANS[GUARDIAN_COUNT] = { "the Lattice Wyrm", "the Bloom Matriarch", "the Abyss Lantern", "Tanglewood", "the Blight Heart" };
+    printf("%s, seed %llu (a = Armoured, p = Phase, r = Root; L / R = the side; @ = seconds into the wave)\n",
+           game_mode_name(mode), (unsigned long long)seed);
+    int last_modifier = -1;
+    for (int wave = 1; wave <= count; wave++) {
+        WaveDef d;
+        world_wave_def(&d, mode, seed, wave);
+        const int modifier = (int)world_wave_modifier(mode, seed, wave);
+        if (wave == 1 || modifier != last_modifier || (wave - 1) % 5 == 0) {
+            if (modifier != MOD_NONE) printf("  -- %s --\n", grove_modifier_name((GroveModifier)modifier));
+            else if (wave > 1 && last_modifier != MOD_NONE) printf("  -- no modifier --\n");
+        }
+        last_modifier = modifier;
+        printf("wave %3d  loop %d  speed x%.2f  ", wave, world_wave_loop(mode, wave) + 1, (double)d.speed);
+        if (d.guardian >= 0 && d.guardian < GUARDIAN_COUNT) printf("GUARDIAN: %s", GUARDIANS[d.guardian]);
+        for (int i = 0; i < d.coil_count; i++) {
+            const WaveCoil *c = &d.coils[i];
+            printf("%d%c%c@%.1f  ", c->length, TYPE_LETTER[c->type % COIL_TYPE_COUNT], c->side > 0 ? 'L' : 'R', (double)c->delay);
+        }
+        printf("\n");
+    }
+}
+
 int main(int argc, char **argv)
 {
+    if (argc > 1 && strcmp(argv[1], "--campaign") == 0) {
+        campaign(argc > 2 ? atoi(argv[2]) : 30, argc > 3 ? atoi(argv[3]) : 240);
+        return 0;
+    }
+    if (argc > 1 && strcmp(argv[1], "--waves") == 0) {
+        GameMode mode = MODE_ENDLESS;
+        for (int m = 0; m < MODE_COUNT && argc > 2; m++) {
+            if (SDL_strcasecmp(argv[2], game_mode_name((GameMode)m)) == 0) mode = (GameMode)m;
+        }
+        Uint64 seed = argc > 3 ? (Uint64)strtoull(argv[3], NULL, 10) : 1u;
+        if (mode == MODE_DAILY) seed = waves_daily_seed((int)seed);   /* a date in, the day's seed out */
+        wave_plan(mode, seed, argc > 4 ? atoi(argv[4]) : 30);
+        return 0;
+    }
     if (argc > 1 && strcmp(argv[1], "--bosses") == 0) {
         bosses(argc > 2 ? atoi(argv[2]) : 20);
         return 0;
@@ -186,9 +281,16 @@ int main(int argc, char **argv)
     static const Uint64 SEEDS[] = { 1, 2027, 31337 };
     for (size_t s = 0; s < sizeof SEEDS / sizeof SEEDS[0]; s++) {
         for (int d = 0; d < DIFFICULTY_COUNT; d++) {
-            play(SEEDS[s], (Difficulty)d, MODE_CLASSIC, 240);
+            play(SEEDS[s], (Difficulty)d, MODE_CLASSIC, 240, 0);
         }
     }
-    play(99, DIFFICULTY_NORMAL, MODE_ENDLESS, 300);
+    play(99, DIFFICULTY_NORMAL, MODE_ENDLESS, 300, 0);
+    /* M10: the other modes too (added AFTER the 13 lines above, so those
+     * still line up with older output). Endless on two more seeds, and two
+     * days of the Daily (the seed is the date's: waves_daily_seed). */
+    play(2027, DIFFICULTY_NORMAL, MODE_ENDLESS, 300, 0);
+    play(31337, DIFFICULTY_HARD, MODE_ENDLESS, 300, 0);
+    play(0, DIFFICULTY_NORMAL, MODE_DAILY, 300, 20261128);
+    play(0, DIFFICULTY_NORMAL, MODE_DAILY, 300, 20270101);
     return 0;
 }

@@ -65,7 +65,7 @@ static void update_seeds(World *w, float dt)
 void sowers_update(World *w, float dt)
 {
     if (w->phase == PHASE_PLAYING &&
-        creatures_due(w, &w->sower_timer, dt, tune.sower_first_wave, tune.sower_gap_min, tune.sower_gap_max,
+        creatures_due(w, CREATURE_SOWER, &w->sower_timer, dt, tune.sower_first_wave, tune.sower_gap_min, tune.sower_gap_max,
                       sower_count(&w->critters), tune.sower_max_alive)) {
         sower_spawn_now(w);
     }

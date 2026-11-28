@@ -35,6 +35,7 @@
 #include "game/pruner.h"
 #include "game/rewards.h"
 #include "game/ship.h"
+#include "game/waves.h"
 
 typedef enum WorldPhase {
     PHASE_WAVE_INTRO,   /* "WAVE n / GET READY": the Pruner can move, no Coils yet */
@@ -63,10 +64,8 @@ typedef struct WaveSpawn {
     int   length;    /* segments */
     int   side;      /* +1 enters from the left, -1 from the right */
     bool  wyrm;      /* the Lattice Wyrm instead of a Coil (Glasswood's guardian wave) */
-    Uint8 type;      /* a CoilType: plain, Armoured, Phase or Root (world_coils.c picks it by grove) */
+    Uint8 type;      /* a CoilType: plain, Armoured, Phase or Root (from the wave's WaveDef) */
 } WaveSpawn;
-
-enum { WAVE_SPAWN_MAX = 8 };
 
 typedef struct World {
     GameSetup  setup;           /* how this game was started ("play again" reuses it) */
@@ -111,6 +110,13 @@ typedef struct World {
     int        palette_from;    /* the wave before's: the colours crossfade from it in the intro (drawing only) */
     int        grove;           /* which grove this wave is in (game/grove.h): its palettes and look */
     int        grove_from;      /* the last wave's grove: a new grove's backdrop fades in over it (drawing only) */
+    WaveDef    def;             /* this wave as planned (game/waves.h): its Coils, speed, creature rates, guardian (world_waves.c) */
+    int        modifier;        /* this grove's GroveModifier (Endless and Daily; MOD_NONE in Classic) */
+    bool       modifier_forced; /* the dev cheat chose it: it stays until the game ends */
+    int        loop;            /* Classic: times the hand-made list has been played through (0 = the first time) */
+    float      dark;            /* 0..1: how dark a DARK GROVE is now (it eases; drawing only) */
+    float      quiet_time;      /* seconds the "THE THICKET IS QUIET" card still shows (Classic's last guardian beaten) */
+    int        quiet_bonus;     /* the points that paid, for the card */
 
     bool       cheated;              /* a dev cheat was used: nothing counts */
     bool       cheat_infinite_lives;
@@ -175,6 +181,7 @@ void world_cheat_charge_lance(World *w);            /* the lance, ready */
 void world_cheat_spawn_moth(World *w);              /* a Lantern Moth, now */
 void world_cheat_spawn_creature(World *w);          /* the next in turn, now: moth, Sower, Wisp, Weaver, an Armoured, a Phase and a Root Coil, then an Elite of each creature */
 void world_cheat_capsule(World *w);                 /* the next gift in turn: a capsule of each weapon falls by the Pruner, then each special goes into the rack */
+void world_cheat_next_modifier(World *w);           /* the next grove modifier in turn (none, DARK GROVE, OVERGROWTH, SWARM, BRITTLE, FRENZY), in any mode, until the game ends; SWARM shows from the next wave */
 
 /* Numbers that upgrades, the craft and the capsule weapon change (so the
  * rules, the HUD and the demo bot all ask here instead of reading 'tune'). */
@@ -196,7 +203,21 @@ float world_guardian_health(const World *w, int *phase);
  * cleanse). The demo bot asks; false for the Wyrm (a Coil like any other). */
 bool  world_guardian_aim(const World *w, float *x);
 
-/* How many Coils wave 'wave' brings and how long the first one is (the
- * others are half as long). Used by the wave set-up and the tests. */
+/* Where waves come from (world_waves.c). All three are PURE functions of
+ * their arguments (and the tuning and the Classic list): the same mode,
+ * seed and wave number always give the same answer, whatever happens in play.
+ * world_wave_def: wave 'wave' of that game, nothing left open (every Coil
+ * has its side, type and time), the grove's modifier applied.
+ * world_wave_modifier: the modifier of that wave's grove (MOD_NONE in Classic).
+ * world_wave_loop: Classic only: how many times the list is behind us. */
+void          world_wave_def(WaveDef *out, GameMode mode, Uint64 seed, int wave);
+GroveModifier world_wave_modifier(GameMode mode, Uint64 seed, int wave);
+int           world_wave_loop(GameMode mode, int wave);
+/* True on the first wave of a grove (its name, hint and modifier are on that wave's card). */
+bool          world_grove_first_wave(const World *w);
+
+/* The GENERATOR's curve: how many Coils wave 'wave' brings and how long the
+ * first one is (the others are half as long). Endless and Daily use it;
+ * Classic's hand-made list follows it loosely. */
 int world_wave_coils(int wave);
 int world_wave_coil_length(int wave);

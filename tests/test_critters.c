@@ -222,6 +222,8 @@ static void test_weaver_shot_and_lance(void)
     grid_set(&w.grid, 20, 7, CELL_CRYSTAL);
     grid_set(&w.grid, 23, 7, CELL_CRYSTAL);
     CHECK(weaver_spawn_now(&w));
+    w.critters.weavers[0].elite = false;   /* (by chance it may arrive an Elite, which takes several shots: this test is about a plain one) */
+    w.critters.weavers[0].hp = 0;
     for (int t = 0; t < 60 * 20 && w.critters.weavers[0].state != WEAVER_SPINNING; t++) run(1);
     CHECK(creatures_shot(&w, w.critters.weavers[0].pos) && weaver_count(&w.critters) == 0);
     run((int)((tune.weaver_spin_time + 1.0f) * (float)GAME_TICK_RATE));

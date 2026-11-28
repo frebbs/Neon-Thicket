@@ -5,7 +5,8 @@
  * tables[mode][difficulty]. An entry is the score, the player's initials,
  * the wave reached and the ship flown. Tables are kept sorted, best first.
  *
- * The DAILY tables only hold today's runs ("best of the day"): every Daily
+ * The DAILY tables only hold today's runs ("best of the day", the day being
+ * UTC's so it turns over for everyone at once): every Daily
  * run uses the same seed for the whole day, so yesterday's scores were made
  * on a different run. Scores remembers which date its Daily tables belong
  * to (daily_date, as yyyymmdd); scores_set_today clears them when the date

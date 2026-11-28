@@ -2,8 +2,9 @@
  * states/hiscores.c: the high-score tables (M13)
  *
  * One top-10 table at a time: LEFT / RIGHT pick the mode (Classic, Endless,
- * Daily), UP / DOWN the difficulty. Each row: place, initials, score, the
- * wave reached and the ship flown. The Daily table is today's only.
+ * Daily), UP / DOWN the difficulty: twelve tables. Each row: place, initials,
+ * score, the wave reached and the craft flown. The Daily table is today's
+ * only (the day is UTC's, so it is the same day for everyone).
  *
  * Opened from the title (HIGH SCORES), or by the name entry after a game
  * that made a table: then it opens on that table with the new row lit, and
@@ -18,6 +19,7 @@
 #include "core/config.h"
 #include "render/font.h"
 #include "render/neon.h"
+#include "game/ship.h"     /* the craft's name, for the CRAFT column */
 #include "game/tuning.h"   /* tune.*: the tuned numbers */
 
 static const Color HEAD_COLOR = { 1.0f, 0.25f, 0.8f, 1.0f };
@@ -83,7 +85,7 @@ static void hiscores_draw(App *app, float alpha)
     font_draw_text(r, text, vec2(cx, tune.hiscores_table_name_y), tune.hiscores_table_name_size, FONT_ALIGN_CENTER, SUB_COLOR);
     if (s->mode == MODE_DAILY) {
         int date = app->scores.daily_date;
-        snprintf(text, sizeof text, "TODAY  %04d-%02d-%02d", date / 10000, (date / 100) % 100, date % 100);
+        snprintf(text, sizeof text, "THE RUN OF %04d-%02d-%02d UTC", date / 10000, (date / 100) % 100, date % 100);
         font_draw_text(r, text, vec2(cx, tune.hiscores_date_y), tune.hiscores_date_size, FONT_ALIGN_CENTER, HINT_COLOR);
     }
 
@@ -93,6 +95,7 @@ static void hiscores_draw(App *app, float alpha)
     font_draw_text(r, "NAME",  vec2(x_name, head_y), tune.hiscores_head_size, FONT_ALIGN_LEFT, HINT_COLOR);
     font_draw_text(r, "SCORE", vec2(x_score, head_y), tune.hiscores_head_size, FONT_ALIGN_RIGHT, HINT_COLOR);
     font_draw_text(r, "WAVE",  vec2(x_wave, head_y), tune.hiscores_head_size, FONT_ALIGN_RIGHT, HINT_COLOR);
+    font_draw_text(r, "CRAFT", vec2(tune.hiscores_ship_x, head_y), tune.hiscores_head_size, FONT_ALIGN_LEFT, HINT_COLOR);
 
     const ScoreTable *t = scores_table(&app->scores, s->mode, s->difficulty);
     for (int i = 0; i < SCORES_TOP; i++) {
@@ -120,6 +123,11 @@ static void hiscores_draw(App *app, float alpha)
         if (e->wave > 0) {
             snprintf(text, sizeof text, "%d", e->wave);
             font_draw_text(r, text, vec2(x_wave, y), size, FONT_ALIGN_RIGHT, c);
+        }
+        /* The craft flown. The file's number is checked here (a hand-edited
+         * 57 is shown as nothing rather than indexing outside the table). */
+        if (e->ship >= 0 && e->ship < SHIP_COUNT) {
+            font_draw_text(r, ship_def((ShipType)e->ship)->name, vec2(tune.hiscores_ship_x, y + size * 0.15f), size * 0.7f, FONT_ALIGN_LEFT, c);
         }
     }
 

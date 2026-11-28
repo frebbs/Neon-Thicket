@@ -106,6 +106,9 @@ typedef enum EventType {
     EVT_VINE_CUT,          /* one of Tanglewood's vines was cut at the root; value = how many so far */
     EVT_RING_HEALED,       /* a ring round the Blight Heart was healed; value = which (0 = the outermost) */
     EVT_GUARDIAN_DEFEATED, /* ANY guardian was beaten, the Wyrm too; value = its GuardianKind */
+    /* Modes (M10, 2026-11-28). */
+    EVT_MODIFIER_STARTED,  /* a grove with a modifier began (Endless, Daily); value = its GroveModifier */
+    EVT_THICKET_QUIET,     /* Classic's last guardian was beaten: the hand-made list is done; value = times round so far */
     /* New events are added here as each milestone builds its rules
      * (crystal types in M6, creatures in M7...), each with a name in
      * events.c, a sound row in audio/sound_events.c if it makes one, and

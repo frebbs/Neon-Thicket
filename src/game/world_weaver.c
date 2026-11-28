@@ -124,7 +124,7 @@ static void finish_spinning(World *w, Weaver *o)
 void weavers_update(World *w, float dt)
 {
     if (w->phase == PHASE_PLAYING && thread_count(&w->critters) < tune.weaver_max_threads &&
-        creatures_due(w, &w->weaver_timer, dt, tune.weaver_first_wave, tune.weaver_every_min, tune.weaver_every_max,
+        creatures_due(w, CREATURE_WEAVER, &w->weaver_timer, dt, tune.weaver_first_wave, tune.weaver_every_min, tune.weaver_every_max,
                       weaver_count(&w->critters), tune.weaver_max_alive)) {
         weaver_spawn_now(w);
     }

@@ -79,7 +79,9 @@ void guardians_plan(World *w, int side)
 {
     Boss *b = &w->boss;
     SDL_memset(b, 0, sizeof *b);   /* nothing of the last guardian is left */
-    b->kind = (Uint8)guardian_kind_for_wave(w->wave);
+    /* Which one: the wave's plan says (Classic's file names it; a generated wave takes the grove's own). */
+    const int planned = w->def.guardian;
+    b->kind = (Uint8)(planned >= 0 && planned < GUARDIAN_COUNT ? (GuardianKind)planned : guardian_kind_for_wave(w->wave));
     if (b->kind == GUARDIAN_WYRM) {   /* the Wyrm comes in like a Coil, from the wave's schedule */
         w->spawn_count = 1;
         w->spawns[0] = (WaveSpawn){ .delay = 0.0f, .length = tune.wyrm_length, .side = side, .wyrm = true };

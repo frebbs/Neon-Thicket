@@ -325,12 +325,14 @@ static void add_light(Light *lights, int *count, Vec2 pos, float radius)
 }
 
 /* Everything that glows in the dark, into lights[]; returns how many. */
-static int gather_lights(const World *w, Light *lights, float alpha)
+static int gather_lights(const World *w, Light *lights, float alpha, bool lantern)
 {
     const Boss *b = &w->boss;
     int n = 0;
-    if (b->open) add_light(lights, &n, vec2_lerp(b->weak_prev, b->weak, alpha), tune.lantern_light_lure);
-    if (w->pruner.alive) add_light(lights, &n, vec2_lerp(w->pruner.prev_pos, w->pruner.pos, alpha), tune.lantern_light_pruner);
+    if (lantern && b->open) add_light(lights, &n, vec2_lerp(b->weak_prev, b->weak, alpha), tune.lantern_light_lure);
+    /* The Pruner's own light: the Lantern's fight and a DARK GROVE each have their radius. */
+    const float own = lantern ? tune.lantern_light_pruner : tune.mod_dark_light;
+    if (w->pruner.alive) add_light(lights, &n, vec2_lerp(w->pruner.prev_pos, w->pruner.pos, alpha), own);
     const float small = tune.lantern_light_small;
     for (int i = 0; i < PRUNER_SHOT_MAX; i++) {
         const Shot *s = &w->pruner.shots[i];
@@ -373,18 +375,21 @@ static float dark_at(Vec2 p, const Light *lights, int count, float dark)
 void world_draw_boss_dark(const World *w, Renderer *r, const Art *art, float alpha)
 {
     const Boss *b = &w->boss;
-    if (!w->guardian || !b->alive || b->kind != GUARDIAN_LANTERN) return;
-    if (b->dark > 0.01f) {
+    const bool lantern = w->guardian && b->alive && b->kind == GUARDIAN_LANTERN;
+    /* Two things darken the field: the Abyss Lantern's fight, and the DARK
+     * GROVE modifier (World.dark, world_waves.c). The darker one wins. */
+    const float dark = SDL_max(lantern ? b->dark : 0.0f, w->dark);
+    if (dark > 0.01f) {
         Light lights[LIGHT_MAX];
-        const int count = gather_lights(w, lights, alpha);
+        const int count = gather_lights(w, lights, alpha, lantern);
         /* One row of corner values at a time: 'above' is the row of corners
          * over the cells being drawn, 'below' the row under them. Static:
          * two small arrays reused every frame instead of 49 x 28 on the stack. */
         static float above[GRID_COLS + 1], below[GRID_COLS + 1];
-        for (int col = 0; col <= GRID_COLS; col++) above[col] = dark_at(vec2((float)col * GRID_CELL, 0.0f), lights, count, b->dark);
+        for (int col = 0; col <= GRID_COLS; col++) above[col] = dark_at(vec2((float)col * GRID_CELL, 0.0f), lights, count, dark);
         for (int row = 0; row < GRID_ROWS; row++) {
             const float y0 = (float)row * GRID_CELL, y1 = y0 + GRID_CELL;
-            for (int col = 0; col <= GRID_COLS; col++) below[col] = dark_at(vec2((float)col * GRID_CELL, y1), lights, count, b->dark);
+            for (int col = 0; col <= GRID_COLS; col++) below[col] = dark_at(vec2((float)col * GRID_CELL, y1), lights, count, dark);
             for (int col = 0; col < GRID_COLS; col++) {
                 const Color corners[4] = { { 0, 0, 0, above[col] }, { 0, 0, 0, above[col + 1] }, { 0, 0, 0, below[col + 1] }, { 0, 0, 0, below[col] } };
                 if (above[col] + above[col + 1] + below[col] + below[col + 1] < 0.01f) continue;   /* fully lit: nothing to draw */
@@ -393,6 +398,7 @@ void world_draw_boss_dark(const World *w, Renderer *r, const Art *art, float alp
             SDL_memcpy(above, below, sizeof above);
         }
     }
+    if (!lantern) return;
     draw_pull_warning(w, r);
     draw_lure(w, r, art, vec2_lerp(b->weak_prev, b->weak, alpha), presence(w));
 }

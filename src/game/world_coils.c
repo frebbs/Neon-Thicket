@@ -22,8 +22,9 @@
  *     blight it leaves frenzies it like any Coil, so it starts slow
  *     (tune.root_coil_speed) and runs hot once it finds crystals.
  *
- * WHICH TYPE: each Coil of a wave rolls once against its grove's three
- * chances (tune.coil_*_chance, a column per grove). Glasswood's are 0, so
+ * WHICH TYPE: Classic's wave file names each Coil's type; a GENERATED wave
+ * (Endless, Daily: world_waves.c) rolls each Coil once against its grove's
+ * three chances (tune.coil_*_chance, a column per grove). Glasswood's are 0, so
  * the first grove only ever has plain Coils. Both pieces of a cut Coil keep
  * its type, and after a death the survivors come back as their types
  * (regroup_coils in world.c).
@@ -46,12 +47,17 @@ static Uint8 armour_for(int plate_hits)
 
 CoilType coils_roll_type(World *w)
 {
-    const int g = SDL_clamp(w->grove, 0, GROVE_COUNT - 1);
+    return coils_type_for(&w->rng, w->grove);
+}
+
+CoilType coils_type_for(Rng *rng, int grove)
+{
+    const int g = SDL_clamp(grove, 0, GROVE_COUNT - 1);
     /* One roll against three slices laid end to end; what is left is plain. */
     const float armoured = tune.coil_armoured_chance[g];
     const float phase    = armoured + tune.coil_phase_chance[g];
     const float root     = phase + tune.coil_root_chance[g];
-    const float roll = rng_float01(&w->rng);
+    const float roll = rng_float01(rng);
     return roll < armoured ? COIL_ARMOURED : roll < phase ? COIL_PHASE : roll < root ? COIL_ROOT : COIL_PLAIN;
 }
 
@@ -63,6 +69,10 @@ bool coils_spawn(World *w, int length, int side, CoilType type)
     if (type == COIL_ARMOURED) f->segs[first].armour = armour_for(tune.armoured_plate_hits);
     Coil *c = coil_of(f, first);     /* a pointer INTO the field's array: valid until the field is cleared */
     if (c != NULL && type == COIL_ROOT) c->speed = tune.root_coil_speed;
+    if (c != NULL && w->modifier == MOD_FRENZY) {   /* a FRENZY grove: every Coil comes in frenzied (world_waves.c) */
+        c->frenzy = tune.mod_frenzy_time;
+        world_emit(w, EVT_COIL_FRENZIED, 0, side > 0 ? 0.0f : (float)GAME_WIDTH);
+    }
     world_emit(w, EVT_COIL_ENTERED, length, side > 0 ? 0.0f : (float)GAME_WIDTH);
     return true;
 }

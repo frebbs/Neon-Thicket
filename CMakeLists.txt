@@ -57,8 +57,32 @@ add_custom_command(
         COMMENT "Baking data/tuning.cfg"
         VERBATIM)
 
+# --- The Classic waves (M10) --------------------------------------------------
+# data/groves/classic.txt holds Classic's hand-made waves; tools/bake_waves.py
+# checks every line and writes them as C into the build folder, the same
+# idea as the tuning file above. A typo stops the build and names the line.
+# (It reads wyrm_every from the tuning file and a few limits from the C
+# headers, so those are DEPENDS too.)
+set(NEON_CLASSIC_WAVES ${CMAKE_CURRENT_BINARY_DIR}/generated/classic_waves.h)
+add_custom_command(
+        OUTPUT  ${NEON_CLASSIC_WAVES}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/bake_waves.py
+                ${CMAKE_CURRENT_SOURCE_DIR}/data/groves/classic.txt
+                ${CMAKE_CURRENT_SOURCE_DIR}/data/tuning.cfg
+                ${CMAKE_CURRENT_SOURCE_DIR}/src/game
+                ${NEON_CLASSIC_WAVES}
+        DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tools/bake_waves.py
+                ${CMAKE_CURRENT_SOURCE_DIR}/data/groves/classic.txt
+                ${CMAKE_CURRENT_SOURCE_DIR}/data/tuning.cfg
+                ${CMAKE_CURRENT_SOURCE_DIR}/src/game/waves.h
+                ${CMAKE_CURRENT_SOURCE_DIR}/src/game/layout.h
+                ${CMAKE_CURRENT_SOURCE_DIR}/src/game/grove.c
+        COMMENT "Baking data/groves/classic.txt"
+        VERBATIM)
+
 add_library(neon_core STATIC
         src/core/app.c
+        src/core/app_dev.c
         src/core/rng.c
         src/core/snap.c
         src/core/events.c
@@ -74,6 +98,9 @@ add_library(neon_core STATIC
         ${NEON_TUNING_VALUES}
         src/game/difficulty.c
         src/game/mode.c
+        src/game/waves.c
+        ${NEON_CLASSIC_WAVES}
+        src/game/world_waves.c
         src/game/grid.c
         src/game/layout.c
         src/game/world.c
@@ -142,6 +169,8 @@ target_include_directories(neon_core PUBLIC ${CMAKE_CURRENT_BINARY_DIR}/generate
 # Debug builds re-read the SOURCE tree's tuning file (F7), so an edit in
 # CLion can be tried at once, before a rebuild bakes it in.
 target_compile_definitions(neon_core PRIVATE $<$<CONFIG:Debug>:NEON_TUNING_FILE="${CMAKE_CURRENT_SOURCE_DIR}/data/tuning.cfg">)
+# ...and the Classic wave file, with the same key.
+target_compile_definitions(neon_core PRIVATE $<$<CONFIG:Debug>:NEON_WAVES_FILE="${CMAKE_CURRENT_SOURCE_DIR}/data/groves/classic.txt">)
 # PUBLIC: anything linking neon_core also gets these include paths and SDL3.
 # This lets us write #include "core/app.h" from anywhere under src/.
 target_include_directories(neon_core PUBLIC src)
@@ -165,7 +194,7 @@ enable_testing()
 # world (sessions, phases, events), grid (cells, the root zone), and later
 # coils, thicket, creatures...
 set(NEON_TEST_COMMON tests/test_common.c src/core/sanitizer_suppressions.c)
-foreach(t world grid coils thicket guardian bosses creatures critters rewards audio systems achievements)
+foreach(t world grid coils thicket guardian bosses creatures critters rewards modes audio systems achievements)
     add_executable(test_${t} tests/test_${t}.c ${NEON_TEST_COMMON})
     target_link_libraries(test_${t} PRIVATE neon_core)
     add_test(NAME ${t} COMMAND test_${t})
@@ -186,6 +215,11 @@ add_test(NAME tuning_bake_rejects COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_
          ${CMAKE_CURRENT_SOURCE_DIR}/src/game/tuning_list.h ${CMAKE_CURRENT_SOURCE_DIR}/tests/data/tuning_bad.cfg
          ${CMAKE_CURRENT_BINARY_DIR}/tuning_bad_out.h)
 set_tests_properties(tuning_bake_rejects PROPERTIES WILL_FAIL TRUE)
+# M10: ...and the wave bake refuses a broken wave file (a Coil with no side).
+add_test(NAME waves_bake_rejects COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/bake_waves.py
+         ${CMAKE_CURRENT_SOURCE_DIR}/tests/data/waves_bad.txt ${CMAKE_CURRENT_SOURCE_DIR}/data/tuning.cfg
+         ${CMAKE_CURRENT_SOURCE_DIR}/src/game ${CMAKE_CURRENT_BINARY_DIR}/waves_bad_out.h)
+set_tests_properties(waves_bake_rejects PROPERTIES WILL_FAIL TRUE)
 add_test(NAME sizes COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_sizes.py)
 
 # M14: static analysis with the project's .clang-tidy (not part of the
@@ -208,7 +242,7 @@ if(CLANG_TIDY)
 endif()
 
 # The warning and sanitizer settings below apply to every target in this list.
-set(NEON_TARGETS neon_core neon_thicket neon_replay neon_sfx_dump test_world test_grid test_coils test_thicket test_guardian test_bosses test_creatures test_critters test_rewards test_audio test_systems test_achievements)
+set(NEON_TARGETS neon_core neon_thicket neon_replay neon_sfx_dump test_world test_grid test_coils test_thicket test_guardian test_bosses test_creatures test_critters test_rewards test_modes test_audio test_systems test_achievements)
 
 # --- Shaders -----------------------------------------------------------------
 # GPU shaders are written in GLSL (assets/shaders/*.vert, *.frag) and compiled
@@ -274,6 +308,9 @@ add_custom_target(neon_assets ${NEON_ASSET_COPY_COMMANDS}
 add_dependencies(neon_thicket neon_assets)
 add_dependencies(test_achievements neon_assets)   # checks the real data/achievements.txt
 add_dependencies(test_audio neon_assets)          # loads the real music loops
+# test_modes reads the SOURCE tree's wave file with the game's own parser and
+# compares it with what the baker compiled in (so the two can't drift apart).
+target_compile_definitions(test_modes PRIVATE NEON_TEST_WAVES_FILE="${CMAKE_CURRENT_SOURCE_DIR}/data/groves/classic.txt")
 
 # --- Warnings: treat the compiler as a teacher -------------------------------
 # These flags make the compiler point out suspicious code: unused variables,

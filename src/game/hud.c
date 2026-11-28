@@ -15,6 +15,8 @@
 static const Color HUD_COLOR   = { 0.3f, 0.9f, 1.0f, 1.0f };
 static const Color HUD_DIM     = { 0.3f, 0.6f, 0.8f, 0.8f };
 static const Color TITLE_COLOR = { 1.0f, 0.3f, 0.85f, 1.0f };
+static const Color MODIFIER_COLOR = { 1.0f, 0.6f, 0.2f, 1.0f };   /* a grove's modifier: a warning orange */
+static const Color GOLD_COLOR  = { 1.0f, 0.85f, 0.3f, 1.0f };
 
 /* The text size, bigger with Settings > Accessibility > HUD SIZE. */
 static float hud_size(const Renderer *r, float size)
@@ -65,6 +67,19 @@ static void draw_top_strip(const World *w, Renderer *r)
         float radius = SDL_max(font_text_width(text, size) * 0.5f, size * 0.5f) + tune.combo_ring_pad;
         draw_ring(r, c, radius, SDL_max(0.0f, w->combo_time / SDL_max(world_combo_window(w), 0.01f)), TITLE_COLOR);
     }
+    /* Under WAVE / LIVES: the mode where it tells you something. Classic says
+     * nothing until its second time round ("LOOP 2"); Endless and Daily say
+     * which they are, and the grove's modifier if it has one. */
+    char mode[64] = "";
+    if (w->mode == MODE_CLASSIC && w->loop > 0) snprintf(mode, sizeof mode, "LOOP %d", w->loop + 1);
+    if (w->mode != MODE_CLASSIC || w->modifier != MOD_NONE) {
+        snprintf(mode, sizeof mode, "%s%s%s", w->mode != MODE_CLASSIC ? game_mode_name(w->mode) : "",
+                 w->modifier != MOD_NONE ? "   " : "", grove_modifier_name((GroveModifier)w->modifier));
+    }
+    if (mode[0] != '\0' && !w->demo) {
+        font_draw_text(r, mode, vec2((float)GAME_WIDTH - m, y + size * 1.6f), size * 0.7f, FONT_ALIGN_RIGHT,
+                       w->modifier != MOD_NONE ? MODIFIER_COLOR : HUD_DIM);
+    }
     if (w->cheated && !w->demo) {   /* Neon Bulwark's rule: a cheated run says so */
         font_draw_text(r, "DEV", vec2(m, y + size * 1.6f), size * 0.7f, FONT_ALIGN_LEFT, (Color){ 1.0f, 0.55f, 0.1f, 1.0f });
     }
@@ -101,17 +116,45 @@ static void draw_harvest_run(const World *w, Renderer *r)
     font_draw_text(r, text, vec2(cx, tune.hud_strip_height + 14.0f), hud_size(r, tune.hud_text_size), FONT_ALIGN_CENTER, gold);
 }
 
+/* Classic's last guardian is beaten: the victory card, high on the screen
+ * (the Harvest Run's own title and count are under it). */
+static void draw_thicket_quiet(const World *w, Renderer *r)
+{
+    if (w->quiet_time <= 0.0f) return;
+    const float cx = (float)GAME_WIDTH * 0.5f, top = (float)GAME_HEIGHT * 0.5f - tune.hud_message_size * 3.4f;
+    char text[96];
+    font_draw_text(r, "THE THICKET IS QUIET", vec2(cx, top), tune.hud_message_size * 0.9f, FONT_ALIGN_CENTER, GOLD_COLOR);
+    snprintf(text, sizeof text, "BONUS %d   LOOP %d BEGINS AFTER THE HARVEST", w->quiet_bonus, w->loop + 2);
+    font_draw_text(r, text, vec2(cx, top + tune.hud_message_size * 1.15f), tune.hud_message_size * 0.35f, FONT_ALIGN_CENTER, HUD_COLOR);
+}
+
+/* Over a grove's first card: the modifier it has (Endless, Daily) or, in
+ * Classic from the second time round, which loop this is. */
+static void draw_grove_twist(const World *w, Renderer *r)
+{
+    const float cx = (float)GAME_WIDTH * 0.5f, y = (float)GAME_HEIGHT * 0.5f - tune.hud_message_size * 2.75f;
+    char text[96] = "";
+    if (w->modifier != MOD_NONE) {
+        snprintf(text, sizeof text, "%s: %s", grove_modifier_name((GroveModifier)w->modifier), grove_modifier_hint((GroveModifier)w->modifier));
+    } else if (w->mode == MODE_CLASSIC && w->loop > 0 && w->grove == 0) {
+        snprintf(text, sizeof text, "LOOP %d: LONGER AND FASTER COILS", w->loop + 1);
+    }
+    if (text[0] != '\0') font_draw_text(r, text, vec2(cx, y), tune.hud_message_size * 0.4f, FONT_ALIGN_CENTER, MODIFIER_COLOR);
+}
+
 void hud_draw(const World *w, Renderer *r)
 {
     draw_top_strip(w, r);
     draw_boss_bar(w, r);
     if (w->phase == PHASE_HARVEST_RUN) draw_harvest_run(w, r);
+    draw_thicket_quiet(w, r);
     const float cx = (float)GAME_WIDTH * 0.5f, cy = (float)GAME_HEIGHT * 0.5f;
     char text[48];
     if (w->phase == PHASE_WAVE_INTRO) {
         if (w->wave == 1 || w->grove != w->grove_from) {   /* a grove's first wave: its name */
             font_draw_text(r, grove_get(w->grove)->name, vec2(cx, cy - tune.hud_message_size * 1.9f), tune.hud_message_size * 0.55f,
                            FONT_ALIGN_CENTER, HUD_COLOR);
+            draw_grove_twist(w, r);
         }
         snprintf(text, sizeof text, w->guardian ? "GUARDIAN" : "WAVE %d", w->wave);
         font_draw_text(r, text, vec2(cx, cy - tune.hud_message_size), tune.hud_message_size, FONT_ALIGN_CENTER, TITLE_COLOR);

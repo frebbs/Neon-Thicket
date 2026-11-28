@@ -113,6 +113,8 @@ int  grid_count_crystals(const Grid *g, int row_from, int row_to);
  * regrow (the living thicket: one hit point back for every
  * tune.crystal_regrow_seconds a crystal is left alone; 0 = never). */
 void grid_update(Grid *g);
+/* The same with regrowth 'regrow_rate' times as fast (the OVERGROWTH modifier: 2). */
+void grid_update_rate(Grid *g, float regrow_rate);
 
 /* Draws the faint lattice and the root zone's glow (not the crystals:
  * world_draw.c draws those, as sprites or vectors). 'time' (seconds) makes

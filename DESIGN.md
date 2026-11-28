@@ -421,17 +421,53 @@ and a generated sprite with vector fallback:
 - **Extra lives** at score thresholds.
 
 ### Modes and difficulty
+**BUILT 2026-11-28 (M10),: everything marked "decided, to
+review" below is a choice made alone.**
 - **Classic:** five groves of four waves and a guardian (25 waves), hand-made in
-  `data/groves/classic.txt` (**planned for M10, not there yet**; REVIEW NT-06). Until then waves come from code:
-  `plan_wave` / `world_wave_coils` / `world_wave_coil_length` in `world.c` (tuned in `tuning.cfg`), the guardian
-  every `wyrm_every` waves, and the palettes in `layout.c`.
-- **Endless:** generated groves, a new seed every game, with **modifiers** (DARK GROVE: you only
-  see near light; OVERGROWTH: regrowth twice as fast; SWARM: twice the Coils at half length;
-  BRITTLE: crystals take one hit; FRENZY: every Coil starts frenzied).
-- **Daily:** the Endless generator seeded by the date. Same run for everyone, best per difficulty.
+  `data/groves/classic.txt`: one line per wave saying which Coils come (length, type, side, time), a speed
+  factor, which creatures may come and how often, an optional palette, and each grove's guardian. The build checks
+  the file and bakes it in (`tools/bake_waves.py`; a typo stops the build and names the line); F7 re-reads it in
+  Debug. The first grove is the game as approved (10, 11, 12 + 6, 13 + 6, the Wyrm); the later groves follow the old
+  wave curve closely and name each Coil's type. After the 25th wave: **"THE THICKET IS QUIET"**, a bonus, then the
+  list **loops** a step harder (LOOP 2, 3...: longer and faster Coils), and the hi-score records the wave reached.
+- **Endless:** generated waves, a new seed every game, with a **modifier** rolled for each grove from the second
+  (shown on the grove's first card and under WAVE / LIVES): DARK GROVE (you only see near light), OVERGROWTH
+  (regrowth twice as fast), SWARM (twice the Coils at half length), BRITTLE (crystals take one hit), FRENZY (every
+  Coil starts frenzied).
+- **Daily:** the Endless generator seeded by the date (UTC). The same run for everyone; a table per difficulty that
+  is emptied when the date changes; "play again" replays the same run.
 - **Difficulty:** Easy / Normal / Hard / Insane as one `DifficultyProfile` table (Coil speed and
   length, creature rates, regrowth rate, lives, score multiplier).
-- Top-10 tables with initials per mode and difficulty. Cheated, slowed and demo games never count.
+- Top-10 tables with initials per mode and difficulty (twelve), with the wave reached and the craft flown. Cheated,
+  slowed and demo games never count.
+- **Decided (proposed by the agent, reviewed and approved by the author in play):**
+  - **The file's structure is fixed:** the five groves in the game's order, each `wyrm_every` lines with the
+    guardian last. A wave file can't add a grove, reorder them or move a guardian (the grove and "is this a guardian
+    wave" still come from the wave number everywhere: music, art streaming, palettes). It CAN name a different
+    guardian for a grove, but the music and backdrop stay the grove's.
+  - **Classic names every Coil's type and side**, so Classic is the same every game (as the launch screen says);
+    `?` for a side lets the seed decide. Classic's creatures are listed per wave (the same first waves as before:
+    moth 2, Sower 3, Wisp 6, Weaver 11), with a few "more often" touches (`moth:1.5`).
+  - **Loops** add `classic_loop_length` (1) segment to every Coil (up to `coil_length_max`) and
+    `classic_loop_speed` (8%) each time round, on top of the wave curve, which keeps rising with the wave number.
+    The victory bonus is `classic_victory_bonus` (5,000) x the times round, x the difficulty; the card shows for
+    6 s over the Harvest Run. There is no separate ending screen: the game goes on.
+  - **Endless keeps the groves' order** (Glasswood first) and each grove's own guardian; what is generated is the
+    waves (the old wave curve, the first Coil +-2 segments, the speed +-6%) and the modifier. **The first grove has
+    no modifier** (`endless_modifier_first_grove` = 2) so a game opens plainly; after that every grove has one
+    (`endless_modifier_chance` = 1), never the same twice running.
+  - **Waves don't depend on play or on the difficulty:** a wave is a function of the seed and its number only, so
+    the Daily is the same on every difficulty (the difficulty changes speed, lives and score as usual).
+  - **DARK GROVE** is drawing only (the Abyss Lantern's darkness at `mod_dark` 0.8): Coils, lumens, shots and
+    capsules glow, plain crystals don't; it lifts for the Harvest Run and the upgrade choice. Against the Abyss
+    Lantern the darker of the two applies. **OVERGROWTH** also makes the Rootline sprout two crystals a turn.
+    **SWARM** splits each Coil into two half-length ones from opposite sides, half a gap apart (at most 12 Coils a
+    wave). **BRITTLE** leaves thorns armoured, and broken crystals charge the lance faster (a perk).
+    **FRENZY** frenzies every Coil for `mod_frenzy_time` (6 s) as it enters, a guardian's Coils too, not the Wyrm.
+  - **The Daily's day is UTC's** (it was the local date in the ported code), so it turns over for everyone at once.
+  - **After a death** the survivors regroup into Coils no longer than the wave's own longest Coil (it was the
+    wave curve's length), so a hand-made wave and a SWARM keep their shape.
+  - **Dev:** one new key, F3 (the next modifier, in any mode).
 
 ### Achievements and stats
 Event-bus driven, as in Neon Bulwark: gameplay only emits events (`EVT_SEGMENT_SHOT`,
@@ -476,7 +512,7 @@ src/
     wave.c / wavegen.c   runs a WaveDef / builds one from a seed
     world*.c        one play session, split by job from the start
     tuning*.c, difficulty.c, pickup.c, upgrade.c, hud.c, particle.c, demo_bot.c
-data/  tuning.cfg  achievements.txt  (planned, M10: groves/classic.txt)
+data/  tuning.cfg  achievements.txt  groves/classic.txt (Classic's hand-made waves, M10)
 tools/ bake_tuning.py check_sizes.py replay.c process_sprite.py upscale.py gen_music.py
        make_loop.py video_to_atlas.py (new)
 ```
@@ -500,7 +536,7 @@ every file starts with a comment block; files at most 800 lines, functions at mo
 | 7 ✅ (built) | **Creatures** the Lantern Moth (2026-11-27), the Sower, the Blight Wisp with blight and frenzy, the Weaver with threads, the Armoured, Phase and Root Coils, and the three craft with their unlocks (2026-11-28, the last two built) | Lantern Moth, Sower, Blight Wisp, Weaver, Coil variants, ships and unlocks. |
 | 8 ✅ (built) | **Guardians and rewards** the Lattice Wyrm and the Harvest Run (Glasswood slice); power-up capsules, the three weapons, the five specials, upgrades and Elites; the Bloom Matriarch, the Abyss Lantern, Tanglewood and the Blight Heart (all 2026-11-28, built) | Five bosses, Harvest Run bonus stage, power-ups, specials, upgrades, Elites. |
 | 9 (part) | **Groves and the video pipeline** the five groves with palettes, backdrops and depth layers are in (2026-11-28), and a music loop per grove and a track per guardian, loaded on demand (2026-11-28, wired); the video loops are not | Five groves with palettes, backdrops and music; video loops tried for the title, grove intros and boss entrances (`video_to_atlas.py`), kept only where they earn their memory. |
-| 10 | **Modes** | Classic data file, Endless generator and modifiers, Daily, top-10 tables. |
+| 10 ✅ (built) | **Modes** the Classic wave file with loops and a victory card, the Endless generator with the five grove modifiers, the Daily (UTC), the craft on the top-10 tables (2026-11-28, built) | Classic data file, Endless generator and modifiers, Daily, top-10 tables. |
 | 11 | **Achievements and stats** | Achievement data and screen, toasts, lifetime stats. |
 | 12 | **Adaptive audio** | Intensity layers, sample layer trial, boss and bonus music. |
 | 13 | **Accessibility, attract mode and 4K pass** | The ported options checked against the new game, mouse options, demo bot, a 4K pass over every sprite. |

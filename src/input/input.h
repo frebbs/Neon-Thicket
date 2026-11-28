@@ -47,6 +47,7 @@ typedef enum Action {
     ACTION_DEV_HELP,    /* F1: show / hide the cheat list */
     ACTION_DEV_LANCE,   /* F8: charge the lance (on the launch screen: every craft unlocked) */
     ACTION_DEV_CAPSULE, /* F2: the next capsule or special in turn */
+    ACTION_DEV_MODIFIER, /* F3: the next grove modifier in turn (DARK GROVE, OVERGROWTH, SWARM, BRITTLE, FRENZY, none) */
     ACTION_DEV_TUNING,  /* M15, in a game: re-read data/tuning.cfg (try a number before rebuilding) */
     ACTION_COUNT
 } Action;

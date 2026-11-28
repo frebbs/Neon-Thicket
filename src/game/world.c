@@ -7,7 +7,8 @@
  *   capsules and specials (world_rewards.c) -> the wave's Coils enter and
  *   step -> a Coil touching the Pruner costs a life -> the wave is cleared
  *   when no segment is left.
- * The dev cheats are in world_cheats.c.
+ * The dev cheats are in world_cheats.c; where a wave comes from (the Classic
+ * list, the Endless / Daily generator, the grove modifiers) in world_waves.c.
  * ============================================================================= */
 
 #include "game/world.h"
@@ -105,34 +106,6 @@ int world_wave_coil_length(int wave)
     return SDL_min(tune.coil_length_base + (SDL_max(wave, 1) - 1) * tune.coil_length_per_wave, tune.coil_length_max);
 }
 
-/* The wave's schedule: one long Coil at once, then shorter ones at
- * intervals, from alternating sides. */
-static void plan_wave(World *w)
-{
-    float pressure = wave_pressure(w->wave, w->difficulty);
-    float speed = tune.coil_speed * (1.0f + pressure * tune.coil_speed_gain) * tune.difficulty_coil_speed[w->difficulty];
-    coil_field_clear(&w->coils, speed);
-    int length = world_wave_coil_length(w->wave);
-    int side = rng_range(&w->rng, 0, 2) == 0 ? 1 : -1;
-    w->spawn_count = world_wave_coils(w->wave);
-    w->spawn_next  = 0;
-    w->guardian    = guardian_wave(w->wave);
-    if (w->guardian) {   /* a guardian wave: the grove's guardian alone (world_bosses.c) */
-        guardians_plan(w, side);
-        w->wave_time = 0.0f;
-        return;
-    }
-    for (int i = 0; i < w->spawn_count; i++) {
-        w->spawns[i] = (WaveSpawn){
-            .delay  = (float)i * tune.coil_spawn_gap,
-            .length = i == 0 ? length : SDL_max(length / 2, 3),
-            .side   = (i % 2 == 0) ? side : -side,
-            .type   = (Uint8)coils_roll_type(w),   /* by the grove: Armoured, Phase, Root or plain */
-        };
-    }
-    w->wave_time = 0.0f;
-}
-
 static void new_field(World *w);   /* below: a wave's new colours */
 
 /* The first wave of a NEW GROVE: the crystals standing transmute into the
@@ -157,13 +130,16 @@ void world_start_wave(World *w, int wave)
     w->grove = grove_for_wave(wave);
     w->wave_life_lost = false;
     w->wave_misses = 0;
+    world_wave_prepare(w);         /* what this wave is, by mode: w->def, the grove's modifier, the loop (world_waves.c) */
     if (wave > 1) new_field(w);    /* new colours every wave; the field stays */
+    else if (w->def.palette >= 0) w->palette = w->palette_from = w->def.palette;   /* (wave 1 with a palette of its own) */
     if (wave > 1 && w->grove != w->grove_from) enter_grove(w);   /* ...but a new grove changes its crystals' kinds */
     creatures_wave_start(w);
     grid_clear_dimmed(&w->grid);   /* every lumen shines again */
-    plan_wave(w);
+    world_plan_wave(w);
     world_set_phase(w, PHASE_WAVE_INTRO);
     world_emit(w, EVT_WAVE_STARTED, 0, (float)GAME_WIDTH * 0.5f);
+    if (world_grove_first_wave(w)) world_modifier_announce(w);   /* a grove with a modifier says so on its first card */
 }
 
 /* Empties the cells around the Pruner's starting place, so it never
@@ -186,6 +162,10 @@ void world_clear_spawn_area(World *w)
 static void new_field(World *w)
 {
     w->palette_from = w->palette;   /* the colours crossfade from these (world_draw) */
+    if (w->def.palette >= 0) {      /* the wave file names this wave's palette */
+        w->palette = w->def.palette;
+        return;
+    }
     const int own = grove_get(w->grove)->palettes[0];   /* the grove's own look */
     if (guardian_wave(w->wave)) {
         w->palette = own;
@@ -383,7 +363,7 @@ void world_kill_pruner(World *w)
 /* After a death the surviving Coils go BACK TO THE TOP: the field of Coils
  * is emptied and the wave's schedule is rewritten, so the survivors come in
  * again at the entry row. The pieces JOIN UP on the way (into Coils no longer
- * than this wave's first one), so a death never leaves more heads than
+ * than this wave's longest one), so a death never leaves more heads than
  * before; Coils of the wave that hadn't arrived yet follow after them.
  * The crystals stay exactly as they are. */
 static void regroup_coils(World *w)
@@ -406,7 +386,10 @@ static void regroup_coils(World *w)
     WaveSpawn plan[WAVE_SPAWN_MAX];
     int pending = w->spawn_count - w->spawn_next;
     int slots   = WAVE_SPAWN_MAX - pending;
-    int length  = SDL_max(world_wave_coil_length(w->wave), (alive + slots - 1) / slots);
+    int longest = 0;                             /* this wave's longest Coil as planned (hand-made, generated or a SWARM's halves) */
+    for (int i = 0; i < w->def.coil_count; i++) longest = SDL_max(longest, w->def.coils[i].length);
+    if (longest == 0) longest = world_wave_coil_length(w->wave);
+    int length  = SDL_max(longest, (alive + slots - 1) / slots);
     int side    = rng_range(&w->rng, 0, 2) == 0 ? 1 : -1;
     int n = 0;
     for (int type = 0; type < COIL_TYPE_COUNT; type++) {
@@ -502,7 +485,7 @@ static void update_playing(World *w, const Input *in, float dt)
     /* STASIS (a special, perhaps fired this very tick): while it holds, no Coil moves. */
     const bool frozen = w->rewards.stasis > 0.0f;
     int bounces = frozen ? 0 : coil_update(&w->coils, &w->grid, dt);
-    for (int i = 0; i < bounces; i++) rootline_sprout(w);
+    for (int i = 0; i < bounces * modifiers_sprouts(w); i++) rootline_sprout(w);   /* (OVERGROWTH: more than one a turn) */
     coils_update(w);                       /* Root Coils blight the crystals they pass through */
     dim_touched_lumens(w);
     if (w->guardian) guardians_update(w, dt, frozen);   /* the Wyrm's armour and phases, or a Boss's fight */
@@ -549,7 +532,8 @@ void world_update(World *w, const Input *in, float dt)
         w->combo_time -= dt;
         if (w->combo_time <= 0.0f) combo_break(w);
     }
-    grid_update(&w->grid);
+    grid_update_rate(&w->grid, modifiers_regrow_rate(w));   /* crystals heal (faster in an OVERGROWTH grove) */
+    modifiers_update(w, dt);       /* the grove's modifier at work (world_waves.c) */
     particles_update(&w->particles, dt);
     if (w->phase != PHASE_GAME_OVER) creatures_update(w, dt);   /* moths fly in every phase but game over */
     w->lance_flash = SDL_max(0.0f, w->lance_flash - dt);
@@ -581,7 +565,8 @@ void world_update(World *w, const Input *in, float dt)
             GameSetup again = w->setup;
             int hi = w->hi_score;
             float shake = w->shake_strength;
-            again.seed = w->seed * 6364136223846793005ull + 1442695040888963407ull;
+            /* (The Daily run is the SAME run all day: its seed stays.) */
+            if (w->mode != MODE_DAILY) again.seed = w->seed * 6364136223846793005ull + 1442695040888963407ull;
             world_start(w, &again);
             w->hi_score = hi;
             w->shake_strength = shake;

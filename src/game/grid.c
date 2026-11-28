@@ -121,8 +121,14 @@ int grid_count_crystals(const Grid *g, int row_from, int row_to)
 
 void grid_update(Grid *g)
 {
-    /* Seconds -> ticks, capped to what the Uint16 counter can hold (~18 min). */
-    const int regrow_ticks = (int)SDL_min(tune.crystal_regrow_seconds * (float)GAME_TICK_RATE, 65000.0f);
+    grid_update_rate(g, 1.0f);
+}
+
+void grid_update_rate(Grid *g, float regrow_rate)
+{
+    /* Seconds -> ticks, capped to what the Uint16 counter can hold (~18 min).
+     * A higher rate is a shorter wait (2 = half the ticks). */
+    const int regrow_ticks = (int)SDL_min(tune.crystal_regrow_seconds * (float)GAME_TICK_RATE / SDL_max(regrow_rate, 0.01f), 65000.0f);
     for (int row = 0; row < GRID_ROWS; row++) {
         for (int col = 0; col < GRID_COLS; col++) {
             if (g->flash[row][col] > 0) g->flash[row][col]--;

@@ -102,6 +102,9 @@ static const EventSound EVENT_SOUNDS[EVT_COUNT] = {
     [EVT_VINE_CUT]          = { true, SFX_THREAD_CUT,   1.0f },
     [EVT_RING_HEALED]       = { true, SFX_MEDAL,        0.9f },
     [EVT_GUARDIAN_DEFEATED] = { true, SFX_WYRM_DEFEAT,  1.0f },   /* not for the Wyrm (it has EVT_WYRM_DEFEATED): see below */
+    /* Modes (M10): stand-ins from the sounds there are (TECH_DEBT TD-014). */
+    [EVT_MODIFIER_STARTED]  = { true, SFX_WYRM_PHASE,   0.8f },   /* a two-tone call: this grove has a twist */
+    [EVT_THICKET_QUIET]     = { true, SFX_EXTRA_LIFE,   1.0f },   /* the long triumphant arpeggio */
 };
 
 bool sound_for_event(const GameEvent *e, SfxId *id, float *volume, float *pan)

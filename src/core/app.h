@@ -142,8 +142,15 @@ void app_start_demo(App *app);
  * changed. */
 void app_record_progress(App *app);
 
-/* M13: today's local date as yyyymmdd (the Daily's day). */
+/* Today's date in UTC as yyyymmdd: the Daily's day, the same for everyone. */
 int app_today(void);
+
+#ifndef NDEBUG
+/* Debug builds (core/app_dev.c): the NEON_SCENE / NEON_WAVE / NEON_MODE /
+ * NEON_MODIFIER / NEON_GIFTS environment variables open the game straight
+ * into a scene, for checking by eye or by NEON_SNAP. Called once by app_init. */
+void app_dev_scene(App *app);
+#endif
 
 /* M13: the place (0 = first) the game that just ended takes in its top-10
  * table, or -1 if it doesn't make it (or doesn't count: cheats, slowed

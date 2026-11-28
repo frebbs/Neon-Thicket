@@ -41,7 +41,8 @@ void world_update_shots(World *w, float dt);
 
 /* world_coils.c: the Coil types (Armoured, Phase, Root) -------------------- */
 
-CoilType coils_roll_type(World *w);                     /* which type a Coil of this wave is (by grove) */
+CoilType coils_roll_type(World *w);                     /* which type a Coil of this wave is (by grove), from the World's randomness */
+CoilType coils_type_for(Rng *rng, int grove);           /* the same roll from any generator (the wave generator has its own) */
 bool coils_spawn(World *w, int length, int side, CoilType type);   /* a Coil enters at the entry row, now */
 bool coils_plate_shot(World *w, int seg);               /* true: an Armoured head's plate took the shot */
 void coils_after_cut(World *w, const CoilHit *hit);     /* a cut Armoured Coil: its new head grows a plate */
@@ -105,8 +106,10 @@ void creatures_spawn_moth(World *w);                   /* a moth now (the dev ch
 
 /* A creature comes every gap_min..gap_max seconds of play from 'first_wave'
  * on (never in a guardian wave), while fewer than 'max_alive' are out.
- * True when one is due now (and the timer is reset). Shared by every kind. */
-bool creatures_due(World *w, float *timer, float dt, int first_wave, float gap_min, float gap_max, int alive, int max_alive);
+ * True when one is due now (and the timer is reset). Shared by every kind.
+ * The wave's plan can overrule the first wave and the pace for 'kind'
+ * (WaveDef.creatures: 0 = never this wave, 2 = twice as often). */
+bool creatures_due(World *w, CreatureKind kind, float *timer, float dt, int first_wave, float gap_min, float gap_max, int alive, int max_alive);
 
 /* world_sower.c: the Sower and its seeds ----------------------------------- */
 bool sower_spawn_now(World *w);                         /* a Sower now (false: none could come) */
@@ -131,6 +134,20 @@ bool weaver_spawn_now(World *w);
 void weavers_update(World *w, float dt);                /* spawn, fly, spin, threads checked for cut anchors */
 bool weavers_shot(World *w, Vec2 p);                    /* a shot at p hit a Weaver, or was stopped by a thread */
 void weavers_lance(World *w, float x, float half, float below_y);
+
+/* world_waves.c: where waves come from, and the grove modifiers (M10) ------- */
+
+/* The generator: wave 'wave' of the run 'seed' on the game's wave curve;
+ * 'vary': with Endless's small changes of length and speed. Sides and types
+ * are rolled; times are left to world_wave_def. */
+void world_wave_generate(WaveDef *out, Uint64 seed, int wave, bool vary);
+void world_wave_prepare(World *w);          /* a wave is starting: its modifier, its loop and its WaveDef (w->def) */
+void world_plan_wave(World *w);             /* w->def into the wave's schedule and the Coils' speed (or the guardian) */
+void world_modifier_announce(World *w);     /* EVT_MODIFIER_STARTED, if the grove has one */
+void modifiers_update(World *w, float dt);  /* once a tick: the dark eases, BRITTLE wears crystals down, the victory card's clock */
+float modifiers_regrow_rate(const World *w);   /* x how fast crystals heal (OVERGROWTH) */
+int   modifiers_sprouts(const World *w);       /* crystals a Rootline turn sprouts (OVERGROWTH) */
+void world_thicket_quiet(World *w);         /* a guardian is beaten: if it was Classic's last, the bonus and the card */
 
 /* world_grove.c ---------------------------------------------------------- */
 
@@ -239,8 +256,9 @@ bool boss_heart_in_ring(const World *w, int col, int row);    /* (col, row) is i
 /* world_draw_bosses.c ---------------------------------------------------- */
 
 void world_draw_bosses(const World *w, Renderer *r, const Art *art, float alpha);       /* the guardian, its seeds, vines and rings */
-/* The Abyss Lantern's darkness over the field, with a hole of light round
- * everything that glows, and then the lure itself on top of it. */
+/* The darkness over the field (the Abyss Lantern's, or a DARK GROVE's),
+ * with a hole of light round everything that glows, and then the Lantern's
+ * lure on top of it. */
 void world_draw_boss_dark(const World *w, Renderer *r, const Art *art, float alpha);
 
 /* One tick of the Harvest Run; at its end, the next wave. */

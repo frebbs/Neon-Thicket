@@ -207,7 +207,7 @@ void scores_parse(Scores *s, const char *text)
 size_t scores_format(const Scores *s, char *buffer, size_t size)
 {
     size_t used = 0;
-    if (!kv_appendf(buffer, size, &used, "# Neon Bulwark high scores: score wave initials ship\ndaily_date = %d\ninitials = %s\n",
+    if (!kv_appendf(buffer, size, &used, "# Neon Thicket high scores: score wave initials ship\ndaily_date = %d\ninitials = %s\n",
                     s->daily_date, s->last_initials)) return 0;
     for (int m = 0; m < MODE_COUNT; m++) {
         for (int d = 0; d < DIFFICULTY_COUNT; d++) {

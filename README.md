@@ -65,6 +65,14 @@ file and line. To turn them off, pass `-DNEON_SANITIZE=OFF`.
 | Menus | Arrows, Enter / Space, Esc | D-pad, A, B |
 | After game over | Space: play again, Esc: title | A / Start |
 
+**Modes** (the launch screen's first row): **Classic** is the hand-made run, the same every game: five groves of
+four waves and a guardian, then "THE THICKET IS QUIET", a bonus, and round again harder (LOOP 2...). **Endless**
+is generated anew every game, and every grove after the first has a twist, named on its first card and in the top
+right: DARK GROVE (you only see near light), OVERGROWTH (crystals heal twice as fast), SWARM (twice the Coils at
+half the length), BRITTLE (crystals break in one hit) or FRENZY (every Coil comes in frenzied). **Daily** is one
+generated run a day, the same for everyone (the day is UTC's). Each mode has a top-10 table per difficulty
+(High Scores: left / right the mode, up / down the difficulty).
+
 Capsules are picked up by touch: a **pill** is a weapon (RAPID, SPREAD or LANCE+; the same one again raises its
 level, up to 3), a **round badge** is the special it shows. On the launch screen, **CRAFT** picks the Pruner, the
 Sickle (unlocked by beating a guardian) or the Mattock (by reaching Tidelight Reef, wave 11).
@@ -89,9 +97,14 @@ cmake --build build --target neon_replay && ./build/neon_replay   # a fingerprin
 ./build/neon_replay --density                # how full the crystal field gets over a long game
 ./build/neon_replay --density 16             # the same, started at wave 16 (a later grove's crystals and Coils)
 ./build/neon_replay --bosses 40              # each guardian's fight over 40 seeds: how often the bot wins, how long, lives lost
+./build/neon_replay --waves daily 20261128   # a game's wave plan without playing: mode (classic, endless, daily), seed or date, [waves]
+./build/neon_replay --campaign 40            # the bot's average wave by mode and difficulty (and Classic on generated waves)
 cmake --build build --target neon_sfx_dump && ./build/neon_sfx_dump review/2-sounds   # the synth sounds as WAV
 ```
 
+- **Classic's waves** are [data/groves/classic.txt](data/groves/classic.txt): one line per wave (the format is at
+  the top of the file). The build checks it and stops on a mistake; in a Debug build **F7** re-reads it (from the
+  next wave on).
 - **Tuning:** every number (speeds, timers, sizes, layout, effects) is in [data/tuning.cfg](data/tuning.cfg) with
   what it means. Change a value and rebuild; in a Debug build **F7** re-reads it while playing.
 - **Debug-only cheat keys** (a cheated game shows "DEV" and never counts; **F1** shows the list in game):
@@ -100,17 +113,22 @@ cmake --build build --target neon_sfx_dump && ./build/neon_sfx_dump review/2-sou
   |---|---|
   | F1 | show / hide the cheat list |
   | F2 | the next gift in turn: a capsule of each kind falls by the Pruner (rapid, spread, lance+, a special), then each special goes straight into the rack |
+  | F3 | the next grove modifier in turn, in any mode: DARK GROVE, OVERGROWTH, SWARM (from the next wave), BRITTLE, FRENZY, none |
   | F4 | game speed: 1x, 2x, 4x, 1/2x |
   | F5 | the next in turn, now: a Lantern Moth, a Sower, a Blight Wisp, a Weaver, an Armoured, a Phase and a Root Coil, then an Elite moth, Sower, Wisp and Weaver |
   | F6 | clear the wave (every Coil and the guardian gone; a guardian wave goes on to the Harvest Run); in a Harvest Run: end it (on to the upgrade choice) |
-  | F7 | reload `data/tuning.cfg` |
+  | F7 | reload `data/tuning.cfg` and `data/groves/classic.txt` |
   | F8 | charge the lance; on the launch screen: every craft unlocked for this session (a game in an unearned craft is cheated) |
   | F9 | immortal: nothing can kill the Pruner (stays on for the next game) |
   | F10 | skip to the next wave |
   | F11 | skip to the next guardian wave (press again for the next grove's: Wyrm, Matriarch, Lantern, Tanglewood, Heart) |
 - **`NEON_SCENE=play ./build/neon_thicket`** (Debug): opens straight into a game; **`NEON_SCENE=bot`** opens the
   attract-mode demo (a simple scripted player; nothing it does counts). Leaving the title alone for 25 seconds
-  starts the same demo. **`NEON_SCENE=launch`** opens the launch screen (the craft preview).
+  starts the same demo. **`NEON_SCENE=launch`** opens the launch screen (the craft preview), **`NEON_SCENE=scores`**
+  the high-score tables.
+- **`NEON_MODE=endless`** (Debug, with `NEON_SCENE=play`, `bot` or `scores`): that mode (`classic`, `endless`,
+  `daily`) whatever the settings say; **`NEON_MODIFIER=dark`** (`overgrowth`, `swarm`, `brittle`, `frenzy`):
+  that grove modifier from the start (a cheat). `NEON_WAVE=26` is Classic's second loop.
 - **`NEON_GIFTS=7`** (Debug, with `NEON_SCENE`): the F2 cheat that many times at the start, and an Elite of each
   creature; **`NEON_GIFTS=upgrade`** opens straight on the choose-1-of-3 screen.
 - **`NEON_WAVE=5`** (Debug, with `NEON_SCENE`): starts at that wave, e.g. the guardian (a cheat: nothing counts):

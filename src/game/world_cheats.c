@@ -78,6 +78,14 @@ void world_cheat_spawn_creature(World *w)
     }
 }
 
+void world_cheat_next_modifier(World *w)
+{
+    w->cheated = true;
+    w->modifier_forced = true;                        /* it stays: the groves' own rolls are ignored from now on */
+    w->modifier = (w->modifier + 1) % MOD_COUNT;      /* none -> DARK GROVE -> OVERGROWTH -> SWARM -> BRITTLE -> FRENZY -> none */
+    world_modifier_announce(w);
+}
+
 void world_cheat_spawn_moth(World *w)
 {
     w->cheated = true;
