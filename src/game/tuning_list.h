@@ -1090,6 +1090,8 @@ TF(life_ray_period, 5.0f, 600.0f, "seconds between one sky-ray setting out and t
 TF(life_ray_time, 5.0f, 600.0f, "seconds a sky-ray takes to cross the screen")
 TF(life_ray_width, 100.0f, 3000.0f, "a sky-ray's width, units")
 TF(life_ray_alpha, 0.0f, 1.0f, "a sky-ray's brightness (0 = none)")
+TF(life_ray_beat, 0.1f, 10.0f, "a sky-ray's wing-beat, radians per second")
+TF(life_ray_trail, 0.0f, 1.0f, "the sparks a sky-ray sheds behind it: brightness (0 = none)")
 TF(life_leaf_size, 8.0f, 300.0f, "a falling glass leaf's height, units")
 TF(life_leaf_speed, 5.0f, 300.0f, "how fast glass leaves fall, units per second")
 TF(life_leaf_sway, 0.0f, 400.0f, "how far a falling leaf drifts from side to side, units")

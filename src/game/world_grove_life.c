@@ -41,10 +41,50 @@ static float hash01(Uint32 i, Uint32 k)
 
 static const Color WHITE = { 1.0f, 1.0f, 1.0f, 1.0f };
 
-/* A great creature crossing far back. Each 'period' seconds a new one sets
- * out (its slot number picks its height and direction) and takes 'time'
- * seconds over the screen, fading in and out at the edges. */
-static void draw_sky_ray(Renderer *r, const Art *art, float t, float shift)
+/* One sky-ray at 'p' (0..1 across the screen) in its slot, scaled by 'size'
+ * and held back by 'lag' of the crossing (its companions follow the leader).
+ * It is ONE flat image, so the life is all in how it is drawn:
+ *   - a slow WING-BEAT: it stretches tall as the wings rise and squashes as
+ *     they fall, while its height bobs the other way (as if pushing the air);
+ *   - it BANKS: tilts into each beat and climbs and dips on a long wave;
+ *   - its glow PULSES, a little out of step with the beat;
+ *   - the flow shader ripples its edges;
+ *   - it SHEDS sparks that drift down and fade, so it leaves a trail. */
+static void draw_one_ray(Renderer *r, const Art *art, const Grove *grove, const Texture *tex, Uint32 slot, float t, float p,
+                         float size, float shift, Uint32 who)
+{
+    if (p <= 0.0f || p >= 1.0f) return;
+    const bool  ltr  = hash01(slot, 1) < 0.5f;
+    const float wd   = tune.life_ray_width * size, base_h = wd * (float)tex->height / (float)tex->width;
+    const float beat = SDL_sinf(t * tune.life_ray_beat + (float)who * 1.3f);          /* -1..1: wings up .. down */
+    const float h    = base_h * (1.0f + 0.14f * beat);
+    const float wave = SDL_sinf(p * 9.0f + (float)slot);                              /* a long climb-and-dip over the crossing */
+    const float x    = (ltr ? p : 1.0f - p) * ((float)GAME_WIDTH + wd) - wd * 0.5f + shift;
+    const float y    = (float)GAME_HEIGHT * (0.12f + 0.3f * hash01(slot, 2) + 0.03f * (float)who) + wave * 60.0f - beat * 18.0f;
+    const float bank = (ltr ? 1.0f : -1.0f) * (0.05f * beat + 0.07f * SDL_cosf(p * 9.0f + (float)slot));
+    const float env  = SDL_sinf(p * SDL_PI_F);
+    const float glow = 0.75f + 0.25f * SDL_sinf(t * tune.life_ray_beat * 0.5f + (float)who);
+    const Color tint = color_with_alpha(color_scale((Color){ 1.0f, 1.0f, 1.0f, 1.0f }, 0.8f + 0.5f * glow), tune.life_ray_alpha * env * (who == 0 ? 1.0f : 0.6f));
+    /* renderer_flow_sprite can't rotate, so the bank is a shear of the beat
+     * and the climb in y; the sparks below sell the motion. */
+    renderer_flow_sprite(r, tex, vec2(x, y + bank * wd * 0.25f), ltr ? wd : -wd, h, tint, t * 2.5f + (float)who * 7.0f, 0.018f, 0.12f);
+    /* The trail: sparks shed from the body, drifting down and back. */
+    const Texture *dot = art_dot(art);
+    if (dot == NULL || tune.life_ray_trail <= 0.0f) return;
+    for (Uint32 k = 0; k < 14; k++) {
+        const float age = SDL_fmodf(t * 0.35f + hash01(k + who * 50u, 3), 1.0f);             /* 0 just shed .. 1 gone */
+        const float back = (ltr ? -1.0f : 1.0f) * (age * wd * 0.9f + hash01(k + who * 50u, 4) * wd * 0.15f);
+        const float fall = age * age * 140.0f + hash01(k + who * 50u, 5) * h * 0.4f;
+        const Vec2  sp = vec2(x + back + (hash01(k + who * 50u, 6) - 0.5f) * wd * 0.5f, y + fall - h * 0.1f);
+        const float sz = 10.0f + 16.0f * hash01(k + who * 50u, 7);
+        renderer_sprite(r, dot, sp, sz, sz, 0.0f, color_with_alpha(grove->lights[k % 3], tune.life_ray_trail * env * (1.0f - age)));
+    }
+}
+
+/* A great creature crossing far back, with two smaller ones following. Each
+ * 'period' seconds a new crossing sets out (its slot number picks height and
+ * direction) and takes 'time' seconds over the screen. */
+static void draw_sky_ray(Renderer *r, const Art *art, const Grove *grove, float t, float shift)
 {
     const Texture *tex = art_get(art, ART_SKY_RAY);
     if (tex == NULL || tune.life_ray_alpha <= 0.0f) return;
@@ -53,15 +93,11 @@ static void draw_sky_ray(Renderer *r, const Art *art, float t, float shift)
     const Uint32 slot = (Uint32)(tt / period);
     const float local = tt - (float)slot * period;
     if (local >= tune.life_ray_time) return;          /* between two crossings */
-    const float p = local / tune.life_ray_time;       /* 0..1 across the screen */
-    const bool  left_to_right = hash01(slot, 1) < 0.5f;
-    const float wd = tune.life_ray_width, h = wd * (float)tex->height / (float)tex->width;
-    const float x = (left_to_right ? p : 1.0f - p) * ((float)GAME_WIDTH + wd) - wd * 0.5f + shift;
-    const float y = (float)GAME_HEIGHT * (0.12f + 0.3f * hash01(slot, 2)) + SDL_sinf(t * 0.25f) * 14.0f;
-    const float env = SDL_sinf(p * SDL_PI_F);         /* fades in from nothing and out again */
-    renderer_flow_sprite(r, tex, vec2(x, y), left_to_right ? wd : -wd, h,
-                         color_with_alpha(WHITE, tune.life_ray_alpha * env),
-                         t * 2.0f, 0.012f, 0.1f);   /* the flow shader makes it undulate a little */
+    const float p = local / tune.life_ray_time;
+    static const float LAG[3] = { 0.0f, 0.07f, 0.12f }, SIZE[3] = { 1.0f, 0.5f, 0.35f };
+    for (int i = 2; i >= 0; i--) {                    /* the small ones first: they are further back */
+        draw_one_ray(r, art, grove, tex, slot, t, p - LAG[i], SIZE[i], shift * (0.4f + 0.1f * (float)(2 - i)), (Uint32)i);
+    }
 }
 
 /* Three shafts of light hang from the canopy and swing slowly. A shaft is
@@ -97,7 +133,7 @@ static void draw_head_light(const World *w, Renderer *r, const Grove *grove)
 void world_draw_life_far(const World *w, Renderer *r, const Art *art, float t, float shift)
 {
     const Grove *grove = grove_get(w->grove);
-    draw_sky_ray(r, art, t, shift * 0.4f);
+    draw_sky_ray(r, art, grove, t, shift * 0.4f);
     draw_shafts(r, art, grove, t, shift * 0.7f);
     draw_head_light(w, r, grove);
 }
