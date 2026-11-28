@@ -16,7 +16,7 @@
 
 set(NEON_GAME_ID thicket)          # the folder in the build tree, and the prefix of the test names
 set(NEON_GAME_EXE neon_thicket)
-set(NEON_GAME_NEEDS_KIT 0.7)       # the oldest engine version this builds with
+set(NEON_GAME_NEEDS_KIT 0.10)       # the oldest engine version this builds with
 
 # The game's own code. New .c files go in this list.
 set(NEON_GAME_SOURCES

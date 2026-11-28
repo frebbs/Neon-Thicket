@@ -43,9 +43,8 @@ bool thicket_sound_for_event(const GameEvent *e, SfxId *id, float *volume);
 /* The attract-mode demo plays CLASSIC (the hand-made waves). */
 #define GAME_DEMO_MODE MODE_CLASSIC
 
-/* The keys the game shipped with: there is no jump, SPACE fires (and pad A),
- * and the controls screen has no JUMP row (the engine's input/input.c). */
-#define GAME_NO_JUMP 1
+/* The game's actions and their keys (no jump: SPACE and pad A fire) are its
+ * own list, game/actions.def (engine 0.10). */
 
 /* The default icon of an achievement that counts one of the game's events
  * (game/hooks.c): an AchIcon number, or -1 to leave it to the engine. */

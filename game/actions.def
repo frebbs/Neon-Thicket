@@ -1,0 +1,25 @@
+/* =============================================================================
+ * game/actions.def: what the player can do, in Neon Thicket's own words
+ *
+ * Neon Kit (0.10 on) supports keyboard, gamepad and mouse, the rebinding and
+ * the controls screen; this list says what there is to do, what the controls
+ * screen calls it, and the default keys and buttons. The ids and the save
+ * names are the ones the game always had (the engine's former fixed list), so
+ * the rules are unchanged and players keep their bindings; the words are the
+ * game's. There is no jump: Space and pad A fire. An X-macro list, like
+ * events.def.
+ * ============================================================================= */
+
+/*          id          save name     words on the controls screen     flags                  key 1                key 2                pad 1                            pad 2                              mouse */
+GAME_ACTION(MOVE_LEFT,  "move_left",  "MOVE LEFT",       INPUT_ACTION_MOVES,    SDL_SCANCODE_LEFT,   SDL_SCANCODE_A,      SDL_GAMEPAD_BUTTON_DPAD_LEFT,    INPUT_PAD_NONE,                    INPUT_MOUSE_NONE)
+GAME_ACTION(MOVE_RIGHT, "move_right", "MOVE RIGHT",      INPUT_ACTION_MOVES,    SDL_SCANCODE_RIGHT,  SDL_SCANCODE_D,      SDL_GAMEPAD_BUTTON_DPAD_RIGHT,   INPUT_PAD_NONE,                    INPUT_MOUSE_NONE)
+GAME_ACTION(MOVE_UP,    "move_up",    "MOVE UP",         INPUT_ACTION_MOVES,    SDL_SCANCODE_UP,     SDL_SCANCODE_W,      SDL_GAMEPAD_BUTTON_DPAD_UP,      INPUT_PAD_NONE,                    INPUT_MOUSE_NONE)
+GAME_ACTION(MOVE_DOWN,  "move_down",  "MOVE DOWN",       INPUT_ACTION_MOVES,    SDL_SCANCODE_DOWN,   SDL_SCANCODE_S,      SDL_GAMEPAD_BUTTON_DPAD_DOWN,    INPUT_PAD_NONE,                    INPUT_MOUSE_NONE)
+GAME_ACTION(FIRE,       "fire",       "FIRE AND LANCE",  INPUT_ACTION_CONFIRMS, SDL_SCANCODE_SPACE,  SDL_SCANCODE_Z,      SDL_GAMEPAD_BUTTON_SOUTH,        SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, INPUT_MOUSE_NONE)
+GAME_ACTION(DASH,       "dash",       "SLIP DASH",       0,                     SDL_SCANCODE_LSHIFT, SDL_SCANCODE_X,      SDL_GAMEPAD_BUTTON_WEST,         SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,  INPUT_MOUSE_NONE)
+GAME_ACTION(USE,        "use",        "USE SPECIAL",     0,                     SDL_SCANCODE_E,      SDL_SCANCODE_C,      SDL_GAMEPAD_BUTTON_NORTH,        INPUT_PAD_NONE,                    INPUT_MOUSE_NONE)
+
+/* The axes: the first two are also Input.move_x / move_y, which the rules read. */
+/*        id      negative    positive     stick */
+GAME_AXIS(MOVE_X, MOVE_LEFT,  MOVE_RIGHT,  INPUT_STICK_LEFT_X)
+GAME_AXIS(MOVE_Y, MOVE_UP,    MOVE_DOWN,   INPUT_STICK_LEFT_Y)
