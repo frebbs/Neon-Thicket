@@ -56,6 +56,13 @@ static void infect(World *w, int col, int row, bool by_wisp)
     world_emit(w, EVT_BLIGHT_SPREAD, by_wisp ? 1 : 0, at.x);
 }
 
+bool blight_infect(World *w, int col, int row)
+{
+    if (!can_blight(&w->grid, col, row) || blight_count(&w->grid) >= tune.blight_max) return false;
+    infect(w, col, row, false);
+    return true;
+}
+
 static void wisps_infect(World *w)
 {
     for (int i = 0; i < WISP_MAX; i++) {

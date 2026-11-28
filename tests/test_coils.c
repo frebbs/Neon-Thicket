@@ -212,7 +212,7 @@ static void test_shot_cuts_coil(void)
     CHECK(before == world_wave_coil_length(1));
     /* Put a shot right under the third segment and let the rules run. */
     Vec2 target = coil_segment_pos(&w.coils, 2, w.coils.coils[0].progress);
-    w.pruner.shots[0] = (Shot){ .pos = vec2(target.x, target.y + 30.0f), .prev_pos = vec2(target.x, target.y + 30.0f), .active = true };
+    w.pruner.shots[0] = (Shot){ .pos = vec2(target.x, target.y + 30.0f), .prev_pos = vec2(target.x, target.y + 30.0f), .dir = SHOT_UP, .active = true };
     int score = w.score;
     bool shot = false, split = false;
     for (int t = 0; t < 5 && !shot; t++) {
@@ -226,7 +226,7 @@ static void test_shot_cuts_coil(void)
     CHECK(w.score == score + tune.score_segment && w.combo == 1);
     /* A second segment straight after: the combo goes to x2 and doubles its points. */
     target = coil_segment_pos(&w.coils, 0, w.coils.coils[0].progress);
-    w.pruner.shots[0] = (Shot){ .pos = vec2(target.x, target.y + 30.0f), .prev_pos = vec2(target.x, target.y + 30.0f), .active = true };
+    w.pruner.shots[0] = (Shot){ .pos = vec2(target.x, target.y + 30.0f), .prev_pos = vec2(target.x, target.y + 30.0f), .dir = SHOT_UP, .active = true };
     score = w.score;
     bool combo_up = false;
     for (int t = 0; t < 5 && w.score == score; t++) {

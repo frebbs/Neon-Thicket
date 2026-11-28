@@ -25,6 +25,25 @@ void world_start_wave(World *w, int wave);
 void world_clear_spawn_area(World *w);                /* no crystals round the Pruner */
 void world_update_player(World *w, const Input *in, float dt);   /* move, fire, the lance, shots */
 
+/* Effect colours both world.c and world_shots.c use (defined once, in
+ * world.c: 'extern' here only says they exist). */
+extern const Color WORLD_CRYSTAL_SPARK, WORLD_BLOOM_SPARK;
+
+/* world_shots.c: the Pruner's shots in flight ------------------------------ */
+
+/* Moves the shots and finds what each one hits along its path: a creature,
+ * a Coil segment, a crystal (chipped), blight (cleansed) or a MIRROR, which
+ * turns the shot diagonally instead of stopping it. */
+void world_update_shots(World *w, float dt);
+
+/* world_coils.c: the Coil types (Armoured, Phase, Root) -------------------- */
+
+CoilType coils_roll_type(World *w);                     /* which type a Coil of this wave is (by grove) */
+bool coils_spawn(World *w, int length, int side, CoilType type);   /* a Coil enters at the entry row, now */
+bool coils_plate_shot(World *w, int seg);               /* true: an Armoured head's plate took the shot */
+void coils_after_cut(World *w, const CoilHit *hit);     /* a cut Armoured Coil: its new head grows a plate */
+void coils_update(World *w);                            /* once a tick: Root Coils blight what they pass through */
+
 void world_kill_pruner(World *w);                     /* a life lost */
 bool world_pruner_hittable(const World *w);           /* can something kill it now (not invulnerable, not the immortal cheat) */
 
@@ -55,6 +74,7 @@ void blight_update(World *w, float dt);                 /* Wisps fly and infect,
 bool wisps_shot(World *w, Vec2 p);
 void wisps_lance(World *w, float x, float half, float below_y);
 bool blight_shot(World *w, int col, int row);           /* a shot reached blighted crystal (col, row): it is cleansed */
+bool blight_infect(World *w, int col, int row);         /* blights the crystal there if it can be (plain or lumen, under blight_max) */
 
 /* world_weaver.c: the Weaver and its threads ------------------------------- */
 bool weaver_spawn_now(World *w);
@@ -73,6 +93,24 @@ void world_draw_critters_under(const World *w, Renderer *r);   /* threads (under
 void world_draw_critters(const World *w, Renderer *r, const Art *art, float alpha);   /* seeds, Sowers, Wisps, Weavers */
 /* A blighted crystal at c, 's' across, at brightness 'lit'; 'cell' sets its own clock. */
 void world_draw_blight(Renderer *r, const Art *art, Vec2 c, float s, float lit, float time, int cell);
+
+/* world_draw.c's small drawing helpers, shared with the other world_draw_*.c files. */
+void world_draw_ngon(Renderer *r, Vec2 c, float radius, int n, float turn, float width, Color color);   /* a regular polygon outline */
+void world_draw_sprite_fit(Renderer *r, const Texture *tex, Vec2 p, float size, float turn, Color tint); /* longer side fitted to 'size' */
+void world_draw_head_glow(Renderer *r, const CoilField *f, int index, Vec2 p, float s);                  /* a head's halo and leading spark */
+
+/* world_draw_types.c: the looks of M6 / M7's new things -------------------- */
+
+/* The vector shape of a mirror or thorn crystal (no sprite, or GRAPHICS = VECTORS). */
+void world_draw_special_crystal(Renderer *r, CellKind kind, Vec2 c, float s, float lit, bool flash);
+/* A mirror's moving glint, drawn over its sprite or its vector shape. */
+void world_draw_mirror_glint(Renderer *r, Vec2 c, float s, float lit, float time, int cell);
+/* The faint scar on a barren square (where a thorn broke). */
+void world_draw_barren(const World *w, Renderer *r, float dim);
+/* One segment of an Armoured, Phase or Root Coil (plain Coils and the Wyrm are world_draw.c's). */
+void world_draw_typed_segment(const World *w, Renderer *r, const Art *art, const Coil *c, int index, Vec2 p, float pulse);
+/* The colour an entry warning takes for a Coil of 'type' (so the type reads before it arrives). */
+Color world_coil_type_color(int type);
 
 /* world_guardian.c ------------------------------------------------------- */
 

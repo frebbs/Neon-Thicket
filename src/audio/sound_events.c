@@ -68,6 +68,12 @@ static const EventSound EVENT_SOUNDS[EVT_COUNT] = {
     [EVT_THREAD_SPUN]   = { true, SFX_THREAD_SPIN,    0.8f },
     [EVT_THREAD_HIT]    = { true, SFX_WYRM_GLANCE,    0.45f },
     [EVT_THREAD_CUT]    = { true, SFX_THREAD_CUT,     0.9f },
+    /* M6 / M7 (2026-11-28): stand-ins from the sounds the game has (TD-011).
+     * A mirror's ping and a plate's knock are both a glance; the field
+     * changing kind is a chorus of sprouts. */
+    [EVT_SHOT_REFLECTED] = { true, SFX_WYRM_GLANCE,   0.55f },
+    [EVT_FIELD_TRANSMUTED] = { true, SFX_CRYSTAL_SPROUT, 1.0f },
+    [EVT_COIL_PLATE_HIT] = { true, SFX_WYRM_GLANCE,   0.8f },
 };
 
 bool sound_for_event(const GameEvent *e, SfxId *id, float *volume, float *pan)

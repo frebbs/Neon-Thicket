@@ -27,7 +27,7 @@ static Color color_lerp(Color a, Color b, float t)
 
 void grid_clear(Grid *g)
 {
-    /* sizeof *g is the whole struct (three 48 x 27 byte arrays), not a
+    /* sizeof *g is the whole struct (every 48 x 27 array in it), not a
      * pointer: CELL_EMPTY is 0, so zeroing everything empties every cell. */
     SDL_memset(g, 0, sizeof *g);
 }
@@ -54,12 +54,24 @@ int grid_count_kind(const Grid *g, CellKind kind)
 void grid_set(Grid *g, int col, int row, CellKind kind)
 {
     if (!grid_in_bounds(col, row) || kind <= CELL_EMPTY || kind >= CELL_KIND_COUNT) return;
+    if (g->barren[row][col]) return;   /* a thorn broke here: nothing grows on its square */
     g->cells[row][col] = (Uint8)kind;
-    g->hp[row][col]    = (Uint8)SDL_clamp(tune.crystal_hp, 1, 255);
+    g->hp[row][col]    = (Uint8)grid_full_hp(kind);
     g->flash[row][col] = 0;
     g->regrow[row][col] = 0;
     g->dimmed[row][col] = false;
     g->blight[row][col] = false;
+}
+
+int grid_full_hp(CellKind kind)
+{
+    int hp = kind == CELL_THORN ? tune.thorn_hp : kind == CELL_MIRROR ? tune.mirror_hp : tune.crystal_hp;
+    return SDL_clamp(hp, 1, 255);   /* it is stored in a byte */
+}
+
+void grid_clear_barren(Grid *g)
+{
+    SDL_memset(g->barren, 0, sizeof g->barren);
 }
 
 bool grid_blocked(const Grid *g, int col, int row)
@@ -76,6 +88,7 @@ bool grid_damage(Grid *g, int col, int row)
         g->hp[row][col]--;
         return false;
     }
+    if (g->cells[row][col] == CELL_THORN) g->barren[row][col] = true;   /* nothing grows where a thorn stood */
     g->cells[row][col] = CELL_EMPTY;
     g->hp[row][col]    = 0;
     g->dimmed[row][col] = false;
@@ -114,7 +127,9 @@ void grid_update(Grid *g)
         for (int col = 0; col < GRID_COLS; col++) {
             if (g->flash[row][col] > 0) g->flash[row][col]--;
             /* A damaged crystal left alone grows back, one hit point at a time. */
-            if (g->cells[row][col] == CELL_EMPTY || g->hp[row][col] >= tune.crystal_hp || regrow_ticks <= 0) continue;
+            const CellKind kind = (CellKind)g->cells[row][col];
+            if (kind == CELL_EMPTY || kind == CELL_THORN || regrow_ticks <= 0) continue;   /* a thorn never heals */
+            if (g->hp[row][col] >= grid_full_hp(kind)) continue;
             if (g->blight[row][col]) continue;   /* a blighted crystal never heals by itself */
             if (++g->regrow[row][col] >= regrow_ticks) {
                 g->regrow[row][col] = 0;

@@ -23,6 +23,14 @@
  * of its steps; drawing interpolates each segment from its last cell to its
  * current one, so the motion is smooth although the rules are cell-based.
  *
+ * TYPES (M7): every Coil has a CoilType. A plain Coil follows the rules
+ * above. An ARMOURED Coil's head wears a plate that takes hits first
+ * (world_coils.c). A PHASE Coil has a wave of light running down it, and the
+ * segments under the wave are GHOSTS that shots pass through
+ * (coil_segment_ghost). A ROOT Coil passes THROUGH crystals and threads
+ * and only turns at the field's edges (and blights what it passes through:
+ * world_coils.c). Both pieces of a cut Coil keep its type.
+ *
  * OVERLAP: Coils don't see each other. Two Coils (or the two pieces of a
  * split one) may pass through the same cell; only crystals and the field's
  * edges block a Coil (DESIGN.md 8).
@@ -43,13 +51,16 @@ enum {
  * shots glance off, and CORES, its weak points. */
 typedef enum SegKind { SEG_PLAIN, SEG_PLATE, SEG_CORE } SegKind;
 
+/* The kinds of Coil (see TYPES above). Stored in Coil.type as a byte. */
+typedef enum CoilType { COIL_PLAIN, COIL_ARMOURED, COIL_PHASE, COIL_ROOT, COIL_TYPE_COUNT } CoilType;
+
 typedef struct CoilSegment {
     int  col, row;            /* the cell it is in (or moving into) */
     int  prev_col, prev_row;  /* the cell it came from (for drawing between steps) */
     int  dir_x;               /* -1 / +1: which way it travels along a row */
     int  dir_y;               /* +1 down, -1 up (only ever up inside the root zone) */
     Uint8 kind;               /* a SegKind */
-    Uint8 armour;             /* a Wyrm HEAD: hits it can still take */
+    Uint8 armour;             /* a Wyrm HEAD or an Armoured Coil's: hits it can still take (the last one destroys it) */
     bool  crowned;            /* a Wyrm head that has had its armour (a new head after a cut gets it once) */
     bool alive;               /* false once shot */
 } CoilSegment;
@@ -63,6 +74,8 @@ typedef struct Coil {
     float progress;           /* 0..1 towards this Coil's next step */
     float speed;              /* times the field's steps_per_second (1 = normal) */
     float frenzy;             /* seconds left FRENZIED (its head touched blight): x tune.frenzy_speed */
+    Uint8 type;               /* a CoilType; the piece cut off a Coil keeps it */
+    float phase_clock;        /* seconds this Coil has lived: where a Phase Coil's ghost wave is */
 } Coil;
 
 typedef struct CoilField {
@@ -79,6 +92,8 @@ typedef struct CoilHit {
     bool split;               /* the Coil was cut in two (a middle segment) */
     int  col, row;            /* the cell the segment was in: a crystal grows there */
     Vec2 pos;                 /* where it was on screen */
+    int  type;                /* the CoilType of the Coil it belonged to */
+    int  behind;              /* the segment that is now the head of the piece BEHIND the hole, or -1 */
 } CoilHit;
 
 /* Empties the field (a new wave). */
@@ -88,6 +103,9 @@ void coil_field_clear(CoilField *f, float steps_per_second);
  * (side = +1, moving right) or the right (side = -1). The body starts
  * outside the field and follows the head in. False if there's no room. */
 bool coil_spawn(CoilField *f, int length, int row, int side);
+
+/* The same for a Coil of a given type (coil_spawn makes a plain one). */
+bool coil_spawn_type(CoilField *f, int length, int row, int side, CoilType type);
 
 /* One tick. Returns how many heads turned back at the bottom row this tick
  * (the World's Rootline rule sprouts a crystal for each). */
@@ -105,6 +123,16 @@ Vec2 coil_segment_pos(const CoilField *f, int index, float progress);
 
 /* The first living segment whose centre is within 'radius' of 'p', or -1. */
 int  coil_segment_at(const CoilField *f, Vec2 p, float radius);
+
+/* True if segment 'index' is a GHOST right now: part of a Phase Coil and
+ * under its wave of light. Of every tune.phase_wave_period segments,
+ * tune.phase_wave_width are ghosts, and the band runs from the head towards
+ * the tail at tune.phase_wave_speed segments a second. */
+bool coil_segment_ghost(const CoilField *f, int index);
+
+/* Like coil_segment_at, but ghosts are skipped: what a SHOT can hit. (The
+ * Pruner, a bloom's burst and the lance still touch a ghost.) */
+int  coil_segment_at_solid(const CoilField *f, Vec2 p, float radius);
 
 /* Shoots segment 'index' (from coil_segment_at): removes it and cuts its
  * Coil there. The caller grows the crystal and scores. */

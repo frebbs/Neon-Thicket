@@ -19,9 +19,12 @@
  * crystal count is printed every 15 seconds, above the root zone and in it
  * (during a Harvest Run, the real field that is set aside, marked 'h').
  * It answers "does the thicket fill up over a game?" (REVIEW NT-03).
+ * ./build/neon_replay --density 16   starts those games at wave 16 (any
+ * wave), to look at a later grove's crystal mix and Coil types the same way.
  * ============================================================================= */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <SDL3/SDL.h>
 #include "core/config.h"
@@ -80,11 +83,12 @@ static void play(Uint64 seed, Difficulty d, GameMode mode, int seconds)
 }
 
 /* One long game, printing the crystal count every 'every' seconds. */
-static void density(Uint64 seed, int seconds, int every)
+static void density(Uint64 seed, int seconds, int every, int start_wave)
 {
     static World w;
     GameSetup setup = { .mode = MODE_CLASSIC, .difficulty = DIFFICULTY_NORMAL, .seed = seed, .infinite_lives = true };
     world_start(&w, &setup);
+    while (w.wave < start_wave) world_cheat_skip_wave(&w);   /* a later grove: its crystal mix and Coil types */
     Input in;
     memset(&in, 0, sizeof in);
     printf("seed %-6llu  time:  ", (unsigned long long)seed);
@@ -112,7 +116,8 @@ int main(int argc, char **argv)
 {
     if (argc > 1 && strcmp(argv[1], "--density") == 0) {
         static const Uint64 SEEDS[] = { 1, 2027, 31337 };
-        for (size_t s = 0; s < sizeof SEEDS / sizeof SEEDS[0]; s++) density(SEEDS[s], 300, 15);
+        int start_wave = argc > 2 ? atoi(argv[2]) : 1;
+        for (size_t s = 0; s < sizeof SEEDS / sizeof SEEDS[0]; s++) density(SEEDS[s], 300, 15, start_wave);
         return 0;
     }
     static const Uint64 SEEDS[] = { 1, 2027, 31337 };

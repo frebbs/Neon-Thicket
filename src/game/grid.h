@@ -25,7 +25,7 @@
 enum { GRID_COLS = 48, GRID_ROWS = 27 };
 #define GRID_CELL 40.0f
 
-/* What a cell holds. M6 adds the other crystal types (lumen, bloom...). */
+/* What a cell holds. */
 typedef enum CellKind {
     CELL_EMPTY,
     /* Everything below is a crystal: it blocks shots, Coils and the Pruner
@@ -33,6 +33,8 @@ typedef enum CellKind {
     CELL_CRYSTAL,    /* plain */
     CELL_LUMEN,      /* glows; each one still standing when a wave is cleared is HARVESTED for points */
     CELL_BLOOM,      /* bursts when destroyed: damages the crystals around it and destroys nearby Coil segments */
+    CELL_MIRROR,     /* the Pruner's shot REFLECTS off it diagonally (world_shots.c); only blooms and the lance break it */
+    CELL_THORN,      /* armoured (tune.thorn_hp hits), never regrows, and leaves its square BARREN when it breaks */
     CELL_KIND_COUNT
 } CellKind;
 
@@ -47,6 +49,7 @@ typedef struct Grid {
     bool  dimmed[GRID_ROWS][GRID_COLS];  /* a lumen a Coil touched this wave: it pays nothing at this wave's harvest */
     bool  blight[GRID_ROWS][GRID_COLS];  /* a BLIGHTED crystal (world_blight.c): spreads, never regrows, frenzies Coils, pays no harvest */
     bool  thread[GRID_ROWS][GRID_COLS];  /* an empty cell crossed by a Weaver's thread (world_weaver.c): blocks shots and Coils */
+    bool  barren[GRID_ROWS][GRID_COLS];  /* a thorn broke here: nothing grows on this square until the next grove */
 } Grid;
 
 /* Every cell empty. */
@@ -72,8 +75,17 @@ bool grid_in_root_zone(int row);
 /* Puts a fresh plain crystal in the cell (does nothing outside the field). */
 void grid_set_crystal(Grid *g, int col, int row);
 
-/* The same for any kind of crystal (CELL_CRYSTAL, CELL_LUMEN, CELL_BLOOM). */
+/* The same for any kind of crystal, with that kind's full hit points
+ * (grid_full_hp). Does nothing on a BARREN square: nothing grows there. */
 void grid_set(Grid *g, int col, int row, CellKind kind);
+
+/* The hit points a fresh crystal of 'kind' has: tune.thorn_hp for a thorn,
+ * tune.mirror_hp for a mirror, tune.crystal_hp for the others. One helper,
+ * so the rules and the drawing (how dim is a damaged one?) can't disagree. */
+int  grid_full_hp(CellKind kind);
+
+/* A new grove: the barren squares may grow again. */
+void grid_clear_barren(Grid *g);
 
 /* True if (col, row) is on the field and holds a crystal of any kind. */
 bool grid_has_crystal(const Grid *g, int col, int row);

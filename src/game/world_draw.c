@@ -42,6 +42,10 @@ static const CrystalLook CRYSTAL_LOOKS[CELL_KIND_COUNT] = {
     [CELL_CRYSTAL] = { ART_CRYSTAL,       { 0.3f, 0.9f, 1.0f, 1.0f },   { 0.7f, 0.6f, 1.0f, 1.0f },  { 0, 0, 0, 0 } },
     [CELL_LUMEN]   = { ART_CRYSTAL_LUMEN, { 1.0f, 0.85f, 0.3f, 1.0f },  { 1.0f, 1.0f, 0.8f, 1.0f },  { 1.0f, 0.8f, 0.25f, 0.30f } },
     [CELL_BLOOM]   = { ART_CRYSTAL_BLOOM, { 1.0f, 0.45f, 0.15f, 1.0f }, { 1.0f, 0.2f, 0.3f, 1.0f },  { 1.0f, 0.35f, 0.1f, 0.18f } },
+    /* Mirror: silver, the same in every palette, so "this one turns shots" reads at a glance. Thorn: a dark
+     * crimson no palette uses. (Their vector shapes are in world_draw_types.c.) */
+    [CELL_MIRROR]  = { ART_CRYSTAL_MIRROR, { 0.85f, 0.95f, 1.0f, 1.0f },  { 0.6f, 0.8f, 1.0f, 1.0f },  { 0.7f, 0.9f, 1.0f, 0.14f } },
+    [CELL_THORN]   = { ART_CRYSTAL_THORN,  { 0.85f, 0.2f, 0.5f, 1.0f },   { 0.45f, 0.1f, 0.3f, 1.0f }, { 0, 0, 0, 0 } },
 };
 
 /* A crystal dims and shrinks as it loses hit points and flashes white when
@@ -83,7 +87,6 @@ static void draw_crystals(const World *w, Renderer *r, const Art *art, float dim
     const Palette *pal = &mixed;
     const float original_share = palette_original_share(w->palette_from, w->palette, blend);
     const float size = GRID_CELL * tune.crystal_draw_scale;
-    const float full = (float)SDL_max(tune.crystal_hp, 1);
     for (int row = 0; row < GRID_ROWS; row++) {
         for (int col = 0; col < GRID_COLS; col++) {
             int kind = w->grid.cells[row][col];
@@ -96,7 +99,7 @@ static void draw_crystals(const World *w, Renderer *r, const Art *art, float dim
             const Texture *tex = art_get(art, look.art);
             if (tex == NULL && look.art == ART_CRYSTAL_MONO) tex = art_get(art, ART_CRYSTAL);   /* (a missing file: the cyan one) */
             Vec2 c = grid_cell_center(col, row);
-            float health = (float)w->grid.hp[row][col] / full;                  /* 1 = fresh */
+            float health = (float)w->grid.hp[row][col] / (float)grid_full_hp((CellKind)kind);   /* 1 = fresh (a thorn's 8 hits show too) */
             float lit = (tune.crystal_dim_min + (1.0f - tune.crystal_dim_min) * health) * dim;
             bool dimmed = w->grid.dimmed[row][col];   /* a lumen a Coil touched: no glow, no harvest */
             if (dimmed) lit *= tune.lumen_dimmed_bright;
@@ -120,6 +123,8 @@ static void draw_crystals(const World *w, Renderer *r, const Art *art, float dim
             } else if (tex != NULL) {
                 Color tint = flash ? color_scale(WHITE, tune.crystal_flash_bright) : color_scale(WHITE, lit);
                 renderer_sprite(r, tex, c, s, s * (float)tex->height / (float)tex->width, 0.0f, tint);
+            } else if (kind == CELL_MIRROR || kind == CELL_THORN) {
+                world_draw_special_crystal(r, (CellKind)kind, c, s, lit, flash);
             } else {
                 /* Vector: a diamond with a smaller one inside. */
                 float h = s * 0.5f, k = h * 0.45f;
@@ -128,12 +133,13 @@ static void draw_crystals(const World *w, Renderer *r, const Art *art, float dim
                 neon_poly(r, outer, 4, c, tune.vector_line_width, color_scale(flash ? WHITE : look.outer, lit));
                 neon_poly(r, inner, 4, c, tune.vector_line_width * 0.7f, color_scale(look.inner, lit * 0.8f));
             }
+            if (kind == CELL_MIRROR) world_draw_mirror_glint(r, c, s, lit, w->time, col * 7 + row * 13);
         }
     }
 }
 
 /* A regular polygon outline with 'n' corners (a vector "bead"). */
-static void draw_ngon(Renderer *r, Vec2 c, float radius, int n, float turn, float width, Color color)
+void world_draw_ngon(Renderer *r, Vec2 c, float radius, int n, float turn, float width, Color color)
 {
     Vec2 pts[12];
     n = SDL_clamp(n, 3, 12);
@@ -146,7 +152,7 @@ static void draw_ngon(Renderer *r, Vec2 c, float radius, int n, float turn, floa
 
 /* What makes a head stand out from the body: a wide soft glow under it, and
  * a bright spark on its LEADING edge, so the way it is going reads at a glance. */
-static void draw_head_glow(Renderer *r, const CoilField *f, int index, Vec2 p, float s)
+void world_draw_head_glow(Renderer *r, const CoilField *f, int index, Vec2 p, float s)
 {
     const CoilSegment *h = &f->segs[index];
     Vec2 dir = vec2_sub(grid_cell_center(h->col, h->row), grid_cell_center(h->prev_col, h->prev_row));
@@ -170,10 +176,12 @@ static void draw_entry_warning(const World *w, Renderer *r)
     float x = s->side > 0 ? GRID_CELL * 0.5f : (float)GAME_WIDTH - GRID_CELL * 0.5f;
     Vec2 c = vec2(x, grid_cell_center(0, tune.coil_entry_row).y);
     float a = tune.entry_warning_size * 0.5f, d = (float)s->side;
-    renderer_glow(r, c, tune.entry_warning_size * (0.6f + 0.4f * k), color_with_alpha(HEAD_COLOR, (0.25f + 0.45f * pulse) * k));
+    /* An Armoured, Phase or Root Coil warns in its own colour, so its type reads before it arrives. */
+    const Color warn = (s->wyrm || s->type == COIL_PLAIN) ? HEAD_COLOR : world_coil_type_color(s->type);
+    renderer_glow(r, c, tune.entry_warning_size * (0.6f + 0.4f * k), color_with_alpha(warn, (0.25f + 0.45f * pulse) * k));
     const Vec2 arrow[3] = { { -d * a * 0.4f, -a * 0.5f }, { d * a * 0.4f, 0.0f }, { -d * a * 0.4f, a * 0.5f } };
-    neon_line(r, vec2_add(c, arrow[0]), vec2_add(c, arrow[1]), tune.vector_line_width, color_scale(HEAD_COLOR, 0.6f + pulse));
-    neon_line(r, vec2_add(c, arrow[1]), vec2_add(c, arrow[2]), tune.vector_line_width, color_scale(HEAD_COLOR, 0.6f + pulse));
+    neon_line(r, vec2_add(c, arrow[0]), vec2_add(c, arrow[1]), tune.vector_line_width, color_scale(warn, 0.6f + pulse));
+    neon_line(r, vec2_add(c, arrow[1]), vec2_add(c, arrow[2]), tune.vector_line_width, color_scale(warn, 0.6f + pulse));
 }
 
 /* The lance's beam: bright and wide when it fires, narrowing as it fades. */
@@ -206,7 +214,7 @@ static void draw_lance_meter(const World *w, Renderer *r, Vec2 pos, float lit)
 }
 
 /* A sprite with its LONGER side fitted to 'size'. */
-static void sprite_fit(Renderer *r, const Texture *tex, Vec2 p, float size, float turn, Color tint)
+void world_draw_sprite_fit(Renderer *r, const Texture *tex, Vec2 p, float size, float turn, Color tint)
 {
     float fit = size / (float)SDL_max(tex->width, tex->height);
     renderer_sprite(r, tex, p, (float)tex->width * fit, (float)tex->height * fit, turn, tint);
@@ -218,13 +226,13 @@ static void draw_wyrm_segment(const World *w, Renderer *r, const Art *art, int i
     const CoilSegment *s = &w->coils.segs[index];
     if (head) {
         float size = GRID_CELL * tune.wyrm_head_draw_scale;
-        draw_head_glow(r, &w->coils, index, p, size * 0.7f);
+        world_draw_head_glow(r, &w->coils, index, p, size * 0.7f);
         const Texture *tex = art_get(art, ART_WYRM_HEAD);
         if (tex != NULL) {
-            sprite_fit(r, tex, p, size, 0.0f, color_scale(WHITE, pulse));
+            world_draw_sprite_fit(r, tex, p, size, 0.0f, color_scale(WHITE, pulse));
         } else {
-            draw_ngon(r, p, size * 0.42f, 6, SDL_PI_F / 6.0f, tune.vector_line_width * 1.4f, color_scale(COIL_COLOR, pulse));
-            draw_ngon(r, p, size * 0.24f, 3, SDL_PI_F / 2.0f, tune.vector_line_width, color_scale(HEAD_COLOR, pulse));
+            world_draw_ngon(r, p, size * 0.42f, 6, SDL_PI_F / 6.0f, tune.vector_line_width * 1.4f, color_scale(COIL_COLOR, pulse));
+            world_draw_ngon(r, p, size * 0.24f, 3, SDL_PI_F / 2.0f, tune.vector_line_width, color_scale(HEAD_COLOR, pulse));
         }
         return;
     }
@@ -234,9 +242,9 @@ static void draw_wyrm_segment(const World *w, Renderer *r, const Art *art, int i
         renderer_glow(r, p, size * 0.45f, color_with_alpha(HEAD_COLOR, 0.85f * throb));   /* the weak point should catch the eye */
         const Texture *tex = art_get(art, ART_WYRM_CORE);
         if (tex != NULL) {
-            sprite_fit(r, tex, p, size, 0.0f, color_scale(WHITE, throb + 0.2f));
+            world_draw_sprite_fit(r, tex, p, size, 0.0f, color_scale(WHITE, throb + 0.2f));
         } else {
-            draw_ngon(r, p, size * 0.32f, 10, 0.0f, tune.vector_line_width, color_scale(COIL_COLOR, pulse));
+            world_draw_ngon(r, p, size * 0.32f, 10, 0.0f, tune.vector_line_width, color_scale(COIL_COLOR, pulse));
             renderer_glow(r, p, size * 0.14f, color_scale(HEAD_COLOR, 2.0f * throb));
         }
         return;
@@ -244,10 +252,10 @@ static void draw_wyrm_segment(const World *w, Renderer *r, const Art *art, int i
     float size = GRID_CELL * tune.wyrm_draw_scale;   /* a plate */
     const Texture *tex = art_get(art, ART_WYRM_PLATE);
     if (tex != NULL) {
-        sprite_fit(r, tex, p, size, w->time * tune.coil_spin_speed * 0.5f + (float)index, color_scale(WHITE, pulse));
+        world_draw_sprite_fit(r, tex, p, size, w->time * tune.coil_spin_speed * 0.5f + (float)index, color_scale(WHITE, pulse));
     } else {
-        draw_ngon(r, p, size * 0.45f, 6, w->time * tune.coil_spin_speed * 0.5f, tune.vector_line_width * 1.3f, color_scale(PLATE_COLOR, pulse));
-        draw_ngon(r, p, size * 0.25f, 6, 0.0f, tune.vector_line_width, color_scale(COIL_COLOR, pulse));
+        world_draw_ngon(r, p, size * 0.45f, 6, w->time * tune.coil_spin_speed * 0.5f, tune.vector_line_width * 1.3f, color_scale(PLATE_COLOR, pulse));
+        world_draw_ngon(r, p, size * 0.25f, 6, 0.0f, tune.vector_line_width, color_scale(COIL_COLOR, pulse));
     }
 }
 
@@ -273,15 +281,19 @@ static void draw_coils(const World *w, Renderer *r, const Art *art, float alpha)
                 draw_wyrm_segment(w, r, art, i, p, head, pulse);
                 continue;
             }
+            if (c->type != COIL_PLAIN) {   /* Armoured, Phase, Root: world_draw_types.c */
+                world_draw_typed_segment(w, r, art, c, i, p, pulse);
+                continue;
+            }
             if (head) {
                 float s = size * tune.coil_head_scale;
-                draw_head_glow(r, f, i, p, s);
+                world_draw_head_glow(r, f, i, p, s);
                 if (head_tex != NULL) {
                     /* Fit the LONGER side to s (the head art is taller than wide). */
                     float fit = s / (float)SDL_max(head_tex->width, head_tex->height);
                     renderer_sprite(r, head_tex, p, (float)head_tex->width * fit, (float)head_tex->height * fit, 0.0f, color_scale(WHITE, pulse));
                 } else {
-                    draw_ngon(r, p, s * 0.5f, 6, 0.0f, tune.vector_line_width, color_scale(HEAD_COLOR, pulse));
+                    world_draw_ngon(r, p, s * 0.5f, 6, 0.0f, tune.vector_line_width, color_scale(HEAD_COLOR, pulse));
                     float e = s * 0.16f;
                     renderer_glow(r, vec2(p.x - e, p.y), e, color_scale(HEAD_COLOR, 2.0f));
                     renderer_glow(r, vec2(p.x + e, p.y), e, color_scale(HEAD_COLOR, 2.0f));
@@ -289,7 +301,7 @@ static void draw_coils(const World *w, Renderer *r, const Art *art, float alpha)
             } else if (seg_tex != NULL) {
                 renderer_sprite(r, seg_tex, p, size, size, w->time * tune.coil_spin_speed + (float)i, color_scale(WHITE, pulse));
             } else {
-                draw_ngon(r, p, size * 0.5f, 8, w->time * tune.coil_spin_speed + (float)i, tune.vector_line_width, color_scale(COIL_COLOR, pulse));
+                world_draw_ngon(r, p, size * 0.5f, 8, w->time * tune.coil_spin_speed + (float)i, tune.vector_line_width, color_scale(COIL_COLOR, pulse));
                 renderer_glow(r, p, size * 0.2f, COIL_COLOR);
             }
         }
@@ -335,7 +347,8 @@ static void draw_pruner(const World *w, Renderer *r, const Art *art, float alpha
         const Shot *s = &p->shots[i];
         if (!s->active) continue;
         Vec2 pos = vec2_lerp(s->prev_pos, s->pos, alpha);
-        neon_line(r, pos, vec2(pos.x, pos.y + tune.shot_length), tune.shot_width, color_scale(SHOT_COLOR, tune.shot_brightness));
+        /* The streak trails BEHIND the shot, along its own direction (a mirror may have turned it). */
+        neon_line(r, pos, vec2_sub(pos, vec2_scale(s->dir, tune.shot_length)), tune.shot_width, color_scale(SHOT_COLOR, tune.shot_brightness));
     }
     if (!p->alive) return;
     /* Invulnerable after a respawn: it blinks (a steady dim glow with
@@ -385,6 +398,7 @@ void world_draw(const World *w, Renderer *r, const Art *art, Uint64 ui_tick, flo
     const Palette pal = palette_mix(w->palette_from, w->palette, palette_blend(w));
     grid_draw(&w->grid, r, w->time, dim, w->root_alarm, pal.lattice, pal.root);
     world_draw_critters_under(w, r);
+    world_draw_barren(w, r, dim);
     draw_crystals(w, r, art, dim);
     draw_entry_warning(w, r);
     draw_coils(w, r, art, alpha);

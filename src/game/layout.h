@@ -28,10 +28,28 @@ typedef struct Palette {
 
 enum { PALETTE_COUNT = 18 };   /* Glasswood's 6, then 3 more for each other grove (game/grove.c) */
 
-/* A new game's field: empties the grid and scatters crystals (mostly plain,
- * some lumen, a few bloom) from the row under the Coils' entry row down to
- * the lowest row the Pruner can shoot; thinner in the root zone. */
+/* A new game's field: empties the grid and scatters crystals in the first
+ * grove's mix (mostly plain, some lumen, a few bloom) from the row under
+ * the Coils' entry row down to the lowest row the Pruner can shoot; thinner
+ * in the root zone. */
 void layout_grow(Grid *g, Rng *rng);
+
+/* EACH GROVE HAS ITS OWN CRYSTAL MIX (M6): the share of lumen, bloom, mirror
+ * and thorn crystals, one tuning row per kind with a column per grove
+ * (tune.grove_*_chance). This rolls the kind of ONE crystal for 'grove' in
+ * 'row'. 'starting' is the field a game begins with; a crystal that grows
+ * later (a shot segment, a sprout, a seed) is never a lumen: lumens are
+ * found and protected, not farmed. Mirrors and thorns never grow in the
+ * root zone: the Pruner's shots can't clear a mirror, and it would be walled
+ * in. One roll decides, so every caller uses the random stream the same way. */
+CellKind layout_roll_kind(Rng *rng, int grove, int row, bool starting);
+
+/* A NEW GROVE BEGINS. The field stays (layout.h's first paragraph), so the
+ * crystals already standing TRANSMUTE: every one that isn't a lumen (and
+ * isn't blighted) is rolled again in the new grove's mix, keeping its
+ * damage, and flashes if its kind changed. The count of crystals stays the
+ * same. Barren squares may grow again. Returns how many changed kind. */
+int layout_transmute(Grid *g, Rng *rng, int grove);
 
 /* A random palette for the next wave from grove 'grove's set, never
  * 'previous' (unless the set has only that one). */

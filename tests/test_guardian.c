@@ -109,7 +109,8 @@ static void test_harvest_run(void)
 {
     to_guardian(75);
     int lumens_before = 0;
-    grid_set(&w.grid, 12, 9, CELL_BLOOM);              /* part of the real field: it must come back */
+    grid_set(&w.grid, 12, 9, CELL_LUMEN);              /* part of the real field: it must come back (a lumen: the one kind the next grove never changes) */
+    w.grid.hp[9][12] = 2;                              /* ...damage and all (the run's own lumens have 1) */
     for (int k = 0; k < COIL_MAX; k++) w.coils.coils[k].active = false;   /* the Wyrm, gone at once */
     fake_input(&in, false, 0.0f);
     world_update(&w, &in, GAME_TICK_DT);
@@ -129,7 +130,7 @@ static void test_harvest_run(void)
         world_update(&w, &in, GAME_TICK_DT);
     }
     CHECK(w.phase == PHASE_WAVE_INTRO && w.wave == tune.wyrm_every + 1 && !w.guardian);
-    CHECK(w.grid.cells[9][12] == CELL_BLOOM);           /* the field as it was before the run */
+    CHECK(w.grid.cells[9][12] == CELL_LUMEN && w.grid.hp[9][12] == 2);   /* the field as it was before the run */
 }
 
 static void test_lance_pierces_plates(void)

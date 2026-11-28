@@ -4,7 +4,9 @@
  * The Pruner moves freely (8 directions, analogue on a stick) inside the
  * root zone at the bottom of the field. Crystals block it. It fires straight
  * up: by default ONE shot may be in flight, so a shot that hits something
- * close lets the next one out sooner (the genre's skill rule).
+ * close lets the next one out sooner (the genre's skill rule). A shot keeps
+ * its own DIRECTION, because a mirror crystal can turn it diagonally
+ * (world_shots.c).
  *
  * Plain data embedded in the World; the shots are a small fixed pool.
  * ============================================================================= */
@@ -19,8 +21,15 @@ enum { PRUNER_SHOT_MAX = 8 };   /* the pool; tune.pruner_shots sets how many may
 
 typedef struct Shot {
     Vec2 pos, prev_pos;
+    Vec2 dir;                  /* which way it flies, length 1: SHOT_UP, or a diagonal after a mirror */
     bool active;
+    bool bounced;              /* a mirror has turned it: it no longer counts as a miss when it leaves */
+    int  mirror_col, mirror_row;   /* the mirror that last turned it (it flies out of that cell untouched) */
 } Shot;
+
+/* Straight up (+y is down). A macro, so it can also be used inside a
+ * designated initialiser: (Shot){ .dir = SHOT_UP, ... }. */
+#define SHOT_UP ((Vec2){ 0.0f, -1.0f })
 
 typedef struct Pruner {
     Vec2  pos, prev_pos;   /* prev_pos: where it was last tick (for smooth drawing) */
@@ -61,9 +70,13 @@ int  pruner_lowest_shootable_row(void);
  * Returns true if it fired this tick (the World emits the event). */
 bool pruner_update(Pruner *p, const Input *in, const Grid *g, float dt);
 
-/* Moves the shots; one that leaves the top is switched off and counted.
- * Returns how many left the field this tick. */
-int  pruner_update_shots(Pruner *p, float dt);
+/* Moves the shots along their directions at tune.shot_speed. The World then
+ * looks for hits along each one's path and retires those that left the
+ * field (pruner_shot_outside). */
+void pruner_update_shots(Pruner *p, float dt);
+
+/* True if the shot has left the field (the top, or a side after a mirror). */
+bool pruner_shot_outside(const Shot *s);
 
 /* How many shots are in flight. */
 int  pruner_shots_active(const Pruner *p);

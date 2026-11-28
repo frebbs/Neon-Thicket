@@ -38,10 +38,14 @@ src/
     tuning.h/.c, tuning_list.h   every number (see Tuning below)
     difficulty.h/.c         DifficultyProfile (lives, respawn time, score x, wave curve), wave_pressure()
     mode.h/.c               Classic / Endless / Daily and their names
-    grid.h/.c               the 48 x 27 cell grid: crystals (kind, hit points, hit flash), cell <-> point, the root zone
+    grid.h/.c               the 48 x 27 cell grid: crystals (five kinds, hit points, hit flash, barren squares), cell <-> point, the root zone
     coil.h/.c               the Coils: one segment array, Coils as slices of it, stepping, following, splitting
     world_internal.h        helpers the world*.c files share (emit, scoring, destroy_segment...), for them only
     world_guardian.c        the Lattice Wyrm (Glasswood's guardian) and the Harvest Run
+    world_shots.c           the Pruner's shots in flight: what each meets along its path, and the mirror crystals' reflection
+    world_coils.c           the Coil types in a session: which a wave brings (by grove), the Armoured head's plate,
+                            the Root Coil's blight (the Phase Coil's ghosts and the Root Coil's path are in coil.c)
+    world_draw_types.c      drawing the mirror and thorn crystals (vector shapes, the glint, barren squares) and the typed Coils
     world_creatures.c       the creatures in a session: the moth's rules, and the hub that hands ticks, shots and the
                             lance on to the newer creatures
     moth.h/.c               the Lantern Moth's flight (a pool of MOTH_MAX looping around a moving centre)
@@ -50,10 +54,11 @@ src/
     world_blight.c          the Blight Wisp, blight on crystals (spreading, cleansing) and frenzied Coils
     world_weaver.c          the Weaver and its threads (finding a gap, spinning, blocking, cutting)
     world_draw_critters.c   drawing the Sower, seeds, Wisp, blighted crystals, Weaver and threads
-    grove.h/.c              the five groves: names, files, palette sets, light colours; grove_for_wave
+    grove.h/.c              the five groves: names, files, palette sets, light colours, first-card hints; grove_for_wave
     world_grove.c           drawing the grove behind the field in depth (backdrop, trees, tendrils, parallax) and
                             which grove images the streamer should keep (world_art_wanted)
-    layout.h/.c             the starting field, and the palette each wave takes (the field itself stays)
+    layout.h/.c             the starting field, each grove's crystal mix (layout_roll_kind) and the field transmuting at
+                            a new grove (layout_transmute), and the palette each wave takes (the field itself stays)
     pruner.h/.c             the player's craft (movement in the root zone, sliding along crystals) and its shot pool
     world.h/.c              one play session: the rules (phases, waves, shots, hits, the Rootline, lives, score, events)
     world_draw.c            drawing a World: backdrop, grid, crystals, Coils, Pruner, particles (sprites or vectors)
@@ -78,17 +83,30 @@ in M0). The root zone is the bottom `tune.root_zone_rows` rows (6). `grid_cell_a
 left of or above the field is outside, not cell 0.
 
 ## Crystals (`game/grid.c`)
-A cell is empty or a crystal with `tune.crystal_hp` (3) hit points, of one of three kinds (`CellKind`): **plain**;
+A cell is empty or a crystal, of one of five kinds (`CellKind`), with that kind's hit points (`grid_full_hp`:
+`crystal_hp` 3, `mirror_hp` 2, `thorn_hp` 8): **plain**;
 **lumen** (glows; `world.c` counts the ones still standing when a wave is cleared and pays `score_lumen` each: the
 harvest; they stay for the next wave; a Coil head next to one marks it `dimmed` for the rest of the wave, and a dimmed
 lumen pays nothing: `grid_count_bright_lumens`); **bloom** (when destroyed, `bloom_burst` in `world.c` gives every crystal
 around it one hit and destroys the Coil segments within `bloom_radius`, leaving no crystals; a bloom destroyed by
-that bursts too. The chain runs from a fixed work list, not recursion). The starting field is mostly plain
-(`field_lumen_chance`, `field_bloom_chance`); crystals left by shot segments and the Rootline's sprouts are plain. `grid_damage` takes one off and empties the cell
+that bursts too. The chain runs from a fixed work list, not recursion); **mirror** and **thorn** (M6, below). Which
+kinds a crystal may be comes from its grove's mix (see "The field and the wave palettes"). `grid_damage` takes one off and empties the cell
 at zero; `grid_blocked` is true for a crystal or anything outside the field (so the field's edges need no special
 case in the Coil rules). `flash` counts down a few ticks after a hit, for drawing only. **Regrowth** (the living
 thicket): `regrow` counts the ticks a damaged crystal has been left alone; every `tune.crystal_regrow_seconds` (9)
 it gets a hit point back, up to full, and a new hit starts the count again.
+**Mirror** (`CELL_MIRROR`, M6 2026-11-28): blocks Coils and the Pruner like any crystal, but the Pruner's shot
+REFLECTS off it (`world_shots.c`): a shot reaching its left half leaves up-left, its right half up-right, at 45
+degrees and the same speed ("up and away from its middle"; the same rule for a shot already flying diagonally). It
+always keeps going up, so it ends by hitting something or leaving at the top or a side. A `Shot` therefore has a
+direction (`dir`, `SHOT_UP` when fired), `bounced`, and the mirror that last turned it (it flies out of that cell
+without being turned again). A reflected shot hits everything a straight one does; leaving the field it is not a
+miss (`EVT_SHOT_MISSED` is for shots no mirror touched). Shots never chip a mirror: a bloom's burst and the lance do.
+**Thorn** (`CELL_THORN`): `thorn_hp` hits, never regrows (`grid_update` skips it), and when it breaks its square
+is **barren** (`Grid.barren`): `grid_set` refuses it, so nothing (a shot segment's crystal, a sprout, a seed) grows
+there until the next grove begins (`grid_clear_barren` in `layout_transmute`). Moths don't eat thorns. Neither
+mirrors nor thorns can be blighted (`can_blight` takes plain and lumen only), and neither grows in the root zone
+(a mirror there could never be shot away and would wall the Pruner in).
 
 ## Groves (`game/grove.c`, `game/world_grove.c`)
 Every `wyrm_every` waves the game moves on to the next of five groves (`grove_for_wave`; after the fifth, the
@@ -114,7 +132,18 @@ joined in `art_release`.
 
 ## The field and the wave palettes (`game/layout.c`)
 A new game scatters its field (`layout_grow`: `field_density` above the root zone, `field_density_root` in it, from
-the row under the entry row down to `pruner_lowest_shootable_row()`; mostly plain, some lumen, a few bloom). As in
+the row under the entry row down to `pruner_lowest_shootable_row()`; mostly plain, some lumen, a few bloom). 
+**Each grove has its own crystal mix (M6, 2026-11-28):** four tuning rows with a column per grove
+(`grove_lumen_chance`, `grove_bloom_chance`, `grove_mirror_chance`, `grove_thorn_chance`); `layout_roll_kind`
+rolls one crystal's kind from them (one random number against stacked slices). Glasswood: plain, lumen, bloom;
+Ember Hollow: more blooms; Tidelight Reef: mirrors; Circuit Orchard: thorns; Duskheart: some of each. The field
+stays between waves, so a grove's kinds arrive two ways: (1) on a grove's first wave the standing field
+**transmutes** (`layout_transmute`, called from `enter_grove` in `world.c`): every crystal that isn't a lumen or
+blighted is rolled again in the new grove's mix, keeping its damage (a new thorn is whole), flashing
+(`transmute_flash_ticks`) and sparking; the count never changes (`EVT_FIELD_TRANSMUTED`); (2) every crystal that
+grows later (a shot segment, a Rootline sprout, a seed, the Wyrm's crumbs: `world_grow_crystal_at`) rolls the mix
+too, but is never a lumen (lumens are found, not farmed). Density re-measured with `neon_replay --density <wave>`
+from waves 1, 6, 11, 16 and 21: 45-87 crystals above the root zone in every grove, as before. As in
 the classic games, the **field stays** from wave to wave (crystals from shot segments, sprouts, damage); only its
 **colours** change: every wave after the first takes a palette at random, never the previous one (`palette_pick`,
 `World.palette`; a guardian wave is always palette 0, Glasswood's, and the wave before it avoids 0). A palette (6,
@@ -210,6 +239,22 @@ spinning Weaver draws its thread growing across the gap. Dev cheat F5 brings the
   77 at the start, 61 to 85 through the game; seeds 2027 and 31337 alike), so the crystals shot segments leave about
   balance what the player clears; with planting switched off the same game drains from 77 to 27. The root zone
   rises and falls between about 2 and 17 (it crept up before crystals too low to shoot were stopped, same day). Re-run it after any rule that adds or removes crystals.
+- **Types (M7, 2026-11-28).** `Coil.type` (a `CoilType`), kept by both pieces of a cut (`coil_shoot`; `CoilHit`
+  reports the type and the new head behind the hole). Each Coil of a wave rolls its type once from its grove's
+  three chances (`coil_armoured_chance`, `coil_phase_chance`, `coil_root_chance`, a column per grove;
+  `coils_roll_type` in `world_coils.c`, stored in `WaveSpawn.type`); Glasswood's are 0. After a death the survivors
+  come back as their types (`regroup_coils` counts them by type).
+  **Armoured:** the head's `armour` (the Wyrm's field: hits it can still take, the last destroys it) is
+  `armoured_plate_hits` + 1; `coils_plate_shot` takes a shot on the plate (`EVT_COIL_PLATE_HIT`). Behind a
+  destroyed head the next segment is a bare head; behind a cut in the middle the new head grows a plate of
+  `armoured_split_plate_hits` (`coils_after_cut`). The lance and bloom bursts ignore plates.
+  **Phase:** `coil_segment_ghost`: of every `phase_wave_period` segments `phase_wave_width` are ghosts, the band
+  moving tailwards at `phase_wave_speed` (from `Coil.phase_clock` and the segment's array index, so it runs on
+  across the pieces of a cut Coil). Shots use `coil_segment_at_solid`, which skips ghosts; the Pruner's touch, the
+  lance, blooms and the Rootline check still use `coil_segment_at`.
+  **Root:** `step_head(..., root)` only stops at the field's edges (no crystal or thread check, no early turn, no
+  detour in the entry cell); `coils_update` blights the plain or lumen crystal under its head each tick
+  (`blight_infect`, up to `blight_max`). That blight frenzies it like any Coil, so it starts at `root_coil_speed`.
 - **Drawing** interpolates each segment between `prev` cell and current cell by `progress` (plus the part of a tick
   since the last update), so cell-based rules look smooth.
 
@@ -240,8 +285,9 @@ starts wave 1. Every tick, in this order:
    short pause) -> the next wave's intro; **GAME_OVER** waits for FIRE (after a delay) and starts again with the
    same setup and the next seed;
 3. in PLAYING: the wave's scheduled Coils enter (`WaveSpawn`: a long one first, half-length ones every
-   `coil_spawn_gap` seconds from alternating sides); the Pruner moves and fires; shots move and are tested twice a
-   tick (half way and at the end) against segments, then crystals; Coils step; each head that turned at the bottom
+   `coil_spawn_gap` seconds from alternating sides, each of its grove's type: `coils_spawn`); the Pruner moves and
+   fires; shots move along their directions and look for a hit every 16 px of their path (`world_shots.c`:
+   creatures, then solid segments, then crystals; a mirror turns the shot); Coils step; Root Coils blight; each head that turned at the bottom
    row makes the **Rootline** sprout a crystal in the root zone (away from the Pruner, up to `rootline_max`); a
    segment within `pruner_hit_radius` of a vulnerable Pruner destroys it; a dead Pruner respawns (invulnerable, at
    bottom centre, its cell and neighbours cleared) and the surviving Coils **go back to the top** (`regroup_coils`: the Coil field is emptied and the wave's schedule rewritten, the survivors joined into Coils no longer than the wave's first, then the Coils still to come), or the game ends; no segments and no Coils still to come = wave cleared.
@@ -257,7 +303,8 @@ Later waves: Coils one segment longer each wave (10 to 18), one more half-length
 faster along `wave_pressure`, times `difficulty_coil_speed`.
 **Dev cheats** (Debug builds with `NEON_DEV_CHEATS`; keys in README): `states/play.c` reads F1/F4-F11 and calls
 `world_cheat_*` (immortal: `World.cheat_immortal`, checked by `world_pruner_hittable` for Coils and moths; skip a
-wave; skip to the guardian; clear the wave; charge the lance; a moth now). Game speed is App-side: `play_update`
+wave; skip to the guardian; clear the wave; charge the lance; F5 brings, in turn, a moth, a Sower, a Wisp, a
+Weaver, then an Armoured, a Phase and a Root Coil). Game speed is App-side: `play_update`
 runs the World 0-4 ticks per App tick (`dev_ticks`). The App keeps immortal and speed across games.
 A run is **marked** (never enters the tables, achievements ignore it) if a dev cheat was used, if it's a bot / demo
 game, or if it was ever slowed by the game speed setting (`world_hiscore_counts`).
@@ -273,6 +320,13 @@ the lance's fading beam, shots, the Pruner (leaning into its movement, blinking 
 dashes; the lance's charge as a bar under it, glowing when ready), particles; then the HUD, never shaken (the combo
 in a ring that drains with its window). The root line is a swaying **vine** that turns hot pink and brighter while
 a Coil is in the root zone (`World.root_alarm`, eased; drawing only).
+**M6 / M7's looks (`world_draw_types.c`):** a mirror is silver in every palette (a diamond with a chevron showing
+the two ways out; a glint slides across it), a thorn a dark-crimson spiked star; both dim and shrink with damage
+like the others, and a barren square has a faint cross. Typed Coils: a glow and a thin ring in the type's colour on
+every segment (bronze Armoured, ice-blue Phase, green Root); an Armoured head wears its plate (sprite
+`coil_head_armoured.png`, or an octagon ring) with one bright crack per hit taken; a ghost segment is drawn at
+`phase_ghost_alpha` with a thin outline; the entry warning takes the type's colour. A shot's streak trails along
+its own direction. A grove's first card shows a one-line hint (`Grove.hint`).
 Each thing is a sprite if `art_get` returns one, else a vector shape (GRAPHICS = VECTORS, or a missing file): same
 rules, same positions. **1080p / 4K:** `art_set_hires` (called every frame from `app_render`, a no-op unless the
 answer changed) loads `backgrounds/4k/glasswood.jpg` when the scene is drawn wider than 1920 (RENDER = NATIVE on a
@@ -303,7 +357,10 @@ backdrop and HUD (M0)").
 `ctest --test-dir build`: `world` (session start, phases, cheats, speed, demo, auto-fire, the difficulty curve),
 `grid` (field size, cell lookup, root zone, clear), `coils` (entering, following, turning at crystals and edges,
 staying in the root zone, splitting, pool limits; then through the World: a shot cutting a Coil, chipping a crystal,
-the Pruner confined and blocked, death / respawn / game over / play again, wave clear, determinism), `audio` (mixer, synth, adaptive blend), `systems` (save file,
+the Pruner confined and blocked, death / respawn / game over / play again, wave clear, determinism), `thicket`
+(M6 / M7: mirrors reflecting and what breaks them, thorns and barren squares, each grove's mix, the field transmuting,
+grown crystals, Coil types by grove, the Armoured plate, Phase ghosts, the Root Coil's path and blight, regrouping
+by type, the F5 cheat, the bot getting through every grove), `audio` (mixer, synth, adaptive blend), `systems` (save file,
 menus, bindings, score tables, tuning table), `achievements` (bus, sounds, definitions, unlocking, progress files,
 stats), `tuning_bake_rejects` (a broken tuning file stops the build), `sizes` (800 lines a file, 80 a function).
 `neon_replay` plays 13 games with the scripted bot and prints a fingerprint of each (events and final state), for

@@ -71,6 +71,7 @@ ctest --test-dir build --output-on-failure   # headless rule tests + the size ch
 cmake --build build --target tidy            # clang-tidy with the project's .clang-tidy (must print no warnings)
 cmake --build build --target neon_replay && ./build/neon_replay   # a fingerprint of the rules, for refactoring
 ./build/neon_replay --density                # how full the crystal field gets over a long game
+./build/neon_replay --density 16             # the same, started at wave 16 (a later grove's crystals and Coils)
 cmake --build build --target neon_sfx_dump && ./build/neon_sfx_dump review/2-sounds   # the synth sounds as WAV
 ```
 
@@ -82,7 +83,7 @@ cmake --build build --target neon_sfx_dump && ./build/neon_sfx_dump review/2-sou
   |---|---|
   | F1 | show / hide the cheat list |
   | F4 | game speed: 1x, 2x, 4x, 1/2x |
-  | F5 | a creature now: a Lantern Moth, a Sower, a Blight Wisp, a Weaver in turn |
+  | F5 | the next in turn, now: a Lantern Moth, a Sower, a Blight Wisp, a Weaver, then an Armoured, a Phase and a Root Coil |
   | F6 | clear the wave (every Coil, or the Wyrm, gone; a guardian wave goes on to the Harvest Run) |
   | F7 | reload `data/tuning.cfg` |
   | F8 | charge the lance |
@@ -93,6 +94,8 @@ cmake --build build --target neon_sfx_dump && ./build/neon_sfx_dump review/2-sou
   attract-mode demo (a simple scripted player; nothing it does counts). Leaving the title alone for 25 seconds
   starts the same demo.
 - **`NEON_WAVE=5`** (Debug, with `NEON_SCENE`): starts at that wave, e.g. the guardian (a cheat: nothing counts).
+  Each grove's first wave shows what is new in it: 6 Ember Hollow (more blooms, Armoured Coils), 11 Tidelight Reef
+  (mirror crystals, Phase Coils), 16 Circuit Orchard (thorn crystals, Root Coils), 21 Duskheart (all of them).
 - **`NEON_SNAP=/tmp/shot NEON_SNAP_AT=5,10`** (Debug): saves the game's own frame at 5 s and 10 s as raw
   1920x1080 BGRA files and quits (`magick -size 1920x1080 -depth 8 bgra:/tmp/shot_5.raw shot.png`); the window doesn't
   take the keyboard. Works with `NEON_SCENE=bot`.

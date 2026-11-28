@@ -7,8 +7,9 @@
  *
  * It holds the field of crystals (Grid), the player (Pruner and its shots),
  * the Coils, the wave's schedule of Coils still to come, the score and
- * lives, and this tick's events. world.c has the rules, world_draw.c the
- * drawing.
+ * lives, and this tick's events. world.c has the core rules, the other
+ * world_*.c files one job each (shots, Coil types, the guardian, each
+ * creature), world_draw*.c the drawing.
  *
  * Ownership: the World holds no pointers it owns. Everything is embedded,
  * so a World can be copied, reset with world_start, or thrown away without
@@ -56,6 +57,7 @@ typedef struct WaveSpawn {
     int   length;    /* segments */
     int   side;      /* +1 enters from the left, -1 from the right */
     bool  wyrm;      /* the Lattice Wyrm instead of a Coil (a guardian wave) */
+    Uint8 type;      /* a CoilType: plain, Armoured, Phase or Root (world_coils.c picks it by grove) */
 } WaveSpawn;
 
 enum { WAVE_SPAWN_MAX = 8 };
@@ -95,7 +97,7 @@ typedef struct World {
     CritterSet critters;        /* Sowers and their seeds, Wisps, Weavers and their threads (game/critters.h) */
     float      sower_timer, wisp_timer, weaver_timer;   /* seconds until the next of each may come */
     float      blight_timer;    /* seconds until the blight spreads again (world_blight.c) */
-    int        cheat_creature;  /* the dev cheat's next creature (moth, Sower, Wisp, Weaver, round) */
+    int        cheat_creature;  /* the dev cheat's next arrival (moth, Sower, Wisp, Weaver, then each Coil type, round) */
     int        palette;         /* this wave's palette (palette_get) */
     int        palette_from;    /* the wave before's: the colours crossfade from it in the intro (drawing only) */
     int        grove;           /* which grove this wave is in (game/grove.h): its palettes and look */
@@ -162,7 +164,7 @@ void world_cheat_to_guardian(World *w);             /* skip to the next guardian
 void world_cheat_clear_wave(World *w);              /* every Coil (or the Wyrm) gone: the wave ends */
 void world_cheat_charge_lance(World *w);            /* the lance, ready */
 void world_cheat_spawn_moth(World *w);              /* a Lantern Moth, now */
-void world_cheat_spawn_creature(World *w);          /* the next creature in turn (moth, Sower, Wisp, Weaver), now */
+void world_cheat_spawn_creature(World *w);          /* the next in turn, now: moth, Sower, Wisp, Weaver, then an Armoured, a Phase and a Root Coil */
 
 /* How many Coils wave 'wave' brings and how long the first one is (the
  * others are half as long). Used by the wave set-up and the tests. */

@@ -25,6 +25,11 @@ static Coil *free_coil(CoilField *f)
 
 bool coil_spawn(CoilField *f, int length, int row, int side)
 {
+    return coil_spawn_type(f, length, row, side, COIL_PLAIN);
+}
+
+bool coil_spawn_type(CoilField *f, int length, int row, int side, CoilType type)
+{
     Coil *c = free_coil(f);
     if (c == NULL || length < 1 || f->seg_used + length > COIL_SEG_MAX) return false;
     c->first  = f->seg_used;
@@ -33,6 +38,8 @@ bool coil_spawn(CoilField *f, int length, int row, int side)
     c->progress = 0.0f;
     c->speed    = 1.0f;
     c->frenzy   = 0.0f;
+    c->type     = (Uint8)type;
+    c->phase_clock = 0.0f;
     f->seg_used += length;
     /* The head starts one cell outside the field and the body queues up
      * behind it, further out: the first steps bring them in one by one. */
@@ -67,8 +74,10 @@ static bool turn_early(CoilSegment *h, const Grid *g)
 }
 
 /* Moves a head one cell on, by the rules at the top of coil.h. Returns true
- * if it turned back up at the bottom row (the Rootline rule). */
-static bool step_head(CoilSegment *h, const Grid *g)
+ * if it turned back up at the bottom row (the Rootline rule). 'root' is a
+ * ROOT Coil's head: only the field's edges stop it, so the crystal checks
+ * are skipped (it goes straight through crystals and threads). */
+static bool step_head(CoilSegment *h, const Grid *g, bool root)
 {
     bool bounced = false;
     h->prev_col = h->col;
@@ -82,14 +91,17 @@ static bool step_head(CoilSegment *h, const Grid *g)
     bool outside = h->col < 0 || h->col >= GRID_COLS;
     if (outside) {
         bool entering = next >= 0 && next < GRID_COLS;
-        if (entering && grid_blocked(g, next, h->row) && h->row < GRID_ROWS - 1) {
+        if (entering && !root && grid_blocked(g, next, h->row) && h->row < GRID_ROWS - 1) {
             h->row++;
         } else {
             h->col = next;
         }
         return false;
     }
-    if (!grid_blocked(g, next, h->row)) {
+    /* 'a ? b : c' picks which test applies: a Root Coil only asks "is that
+     * still on the field?", the others "is anything in the way?". */
+    bool wall = root ? !grid_in_bounds(next, h->row) : grid_blocked(g, next, h->row);
+    if (!wall) {
         h->col = next;
         return false;
     }
@@ -102,7 +114,7 @@ static bool step_head(CoilSegment *h, const Grid *g)
         h->dir_y = 1;             /* the top of the root zone: back down, never out of it */
     }
     h->dir_x = -h->dir_x;
-    if (h->dir_y > 0 && turn_early(h, g)) return bounced;
+    if (h->dir_y > 0 && !root && turn_early(h, g)) return bounced;
     /* Otherwise straight down (or up). A crystal there doesn't stop it: with
      * nowhere else to go, it pushes past. */
     h->row += h->dir_y;
@@ -124,7 +136,7 @@ static bool step_coil(CoilField *f, const Coil *c, const Grid *g)
         s->dir_x = front->dir_x;
         s->dir_y = front->dir_y;
     }
-    return step_head(&f->segs[c->first], g);
+    return step_head(&f->segs[c->first], g, c->type == COIL_ROOT);
 }
 
 int coil_update(CoilField *f, const Grid *g, float dt)
@@ -134,6 +146,7 @@ int coil_update(CoilField *f, const Grid *g, float dt)
         Coil *c = &f->coils[k];
         if (!c->active) continue;
         float pace = c->speed;
+        c->phase_clock += dt;     /* (only a Phase Coil reads it) */
         if (c->frenzy > 0.0f) {   /* frenzied: faster for a while (world_blight.c starts it) */
             c->frenzy = SDL_max(0.0f, c->frenzy - dt);
             pace *= tune.frenzy_speed;
@@ -177,17 +190,50 @@ Vec2 coil_segment_pos(const CoilField *f, int index, float progress)
     return vec2_lerp(from, to, clampf(progress, 0.0f, 1.0f));
 }
 
-int coil_segment_at(const CoilField *f, Vec2 p, float radius)
+/* Is segment 'i' of Coil 'c' under its ghost wave? The band's place is
+ * counted in whole segments from the array index, so the wave runs on
+ * unbroken across the pieces of a cut Coil. */
+static bool ghost_in(const Coil *c, int i)
+{
+    if (c->type != COIL_PHASE) return false;
+    const int period = SDL_max(tune.phase_wave_period, 2);
+    float at = SDL_fmodf((float)i - c->phase_clock * tune.phase_wave_speed, (float)period);
+    if (at < 0.0f) at += (float)period;   /* fmod keeps the sign of its first argument */
+    return at < (float)tune.phase_wave_width;
+}
+
+/* The search behind coil_segment_at and coil_segment_at_solid. */
+static int segment_at(const CoilField *f, Vec2 p, float radius, bool skip_ghosts)
 {
     for (int k = 0; k < COIL_MAX; k++) {
         const Coil *c = &f->coils[k];
         if (!c->active) continue;
         for (int i = c->first; i < c->first + c->count; i++) {
+            if (skip_ghosts && ghost_in(c, i)) continue;
             Vec2 d = vec2_sub(coil_segment_pos(f, i, c->progress), p);
             if (d.x * d.x + d.y * d.y <= radius * radius) return i;
         }
     }
     return -1;
+}
+
+int coil_segment_at(const CoilField *f, Vec2 p, float radius)
+{
+    return segment_at(f, p, radius, false);
+}
+
+int coil_segment_at_solid(const CoilField *f, Vec2 p, float radius)
+{
+    return segment_at(f, p, radius, true);
+}
+
+bool coil_segment_ghost(const CoilField *f, int index)
+{
+    for (int k = 0; k < COIL_MAX; k++) {
+        const Coil *c = &f->coils[k];
+        if (c->active && index >= c->first && index < c->first + c->count) return ghost_in(c, index);
+    }
+    return false;
 }
 
 Coil *coil_of(CoilField *f, int index)
@@ -209,7 +255,7 @@ bool coil_is_head(const CoilField *f, int index)
 
 CoilHit coil_shoot(CoilField *f, int index)
 {
-    CoilHit hit = { 0 };
+    CoilHit hit = { .behind = -1 };   /* (every field not named starts at 0 / false) */
     for (int k = 0; k < COIL_MAX; k++) {
         Coil *c = &f->coils[k];
         if (!c->active || index < c->first || index >= c->first + c->count) continue;
@@ -219,6 +265,7 @@ CoilHit coil_shoot(CoilField *f, int index)
         hit.col  = s->col;
         hit.row  = s->row;
         hit.pos  = coil_segment_pos(f, index, c->progress);
+        hit.type = c->type;
         s->alive = false;
         /* The piece BEHIND the hole becomes a Coil of its own. Nothing is
          * copied: it is the same segments, seen through a new slice. */
@@ -232,7 +279,10 @@ CoilHit coil_shoot(CoilField *f, int index)
                 tail->progress = c->progress;   /* the same clock and pace as before the cut */
                 tail->speed    = c->speed;
                 tail->frenzy   = c->frenzy;
-                hit.split = !hit.head;
+                tail->type     = c->type;       /* an Armoured, Phase or Root Coil's pieces stay that */
+                tail->phase_clock = c->phase_clock;
+                hit.split  = !hit.head;
+                hit.behind = index + 1;
             }
             /* (No free slot: the piece behind is lost with the segment.
              * COIL_MAX is sized so that can't happen in a real wave.) */

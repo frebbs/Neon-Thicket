@@ -116,6 +116,10 @@ void hud_draw(const World *w, Renderer *r)
         font_draw_text(r, text, vec2(cx, cy - tune.hud_message_size), tune.hud_message_size, FONT_ALIGN_CENTER, TITLE_COLOR);
         font_draw_text(r, w->guardian ? "THE LATTICE WYRM: BREAK ITS CORES" : "GET READY", vec2(cx, cy + tune.hud_message_size * 0.4f),
                        tune.hud_message_size * 0.5f, FONT_ALIGN_CENTER, HUD_COLOR);
+        const char *hint = grove_get(w->grove)->hint;      /* a new grove: what is new in it */
+        if (hint != NULL && w->wave > 1 && w->grove != w->grove_from && !w->guardian) {
+            font_draw_text(r, hint, vec2(cx, cy + tune.hud_message_size * 1.3f), tune.hud_hint_size, FONT_ALIGN_CENTER, HUD_DIM);
+        }
         if (w->wave == 1 && !w->demo) {   /* a first-game reminder (HOW TO PLAY comes back in M7) */
             font_draw_text(r, "ARROWS: MOVE   HOLD SPACE: FIRE   SHIFT: DASH   ESC: PAUSE", vec2(cx, cy + tune.hud_message_size * 1.3f),
                            tune.hud_hint_size, FONT_ALIGN_CENTER, HUD_DIM);

@@ -784,10 +784,6 @@ TF(field_density, 0.0f, 0.6f,
    "chance that a cell above the root zone starts with a crystal")
 TF(field_density_root, 0.0f, 0.6f,
    "the same inside the root zone")
-TF(field_lumen_chance, 0.0f, 1.0f,
-   "share of the starting crystals that are lumen (harvested for points when a wave is cleared)")
-TF(field_bloom_chance, 0.0f, 1.0f,
-   "share of the starting crystals that are blooms (they burst when destroyed)")
 TF(bloom_radius, 0.0f, 400.0f,
    "a bloom's burst destroys Coil segments this close to its centre, units (62 = the eight cells around it)")
 TI(crystal_flash_ticks, 0, 60,
@@ -905,3 +901,23 @@ TF(weaver_hit_radius, 1.0f, 200.0f, "how close a shot must pass to hit a Weaver,
 TF(weaver_size, 1.0f, 400.0f, "a Weaver's drawn size, units")
 TI(score_weaver, 0, 100000, "points for shooting a Weaver")
 TI(score_thread_cut, 0, 100000, "points for cutting a thread (breaking an anchor crystal)")
+
+TSECTION("The rest of the living thicket and the Coil types (M6 / M7, 2026-11-28)")
+TI(thorn_hp, 1, 50, "hits a thorn crystal takes (it never regrows, and nothing grows on its square until the next grove)")
+TI(mirror_hp, 1, 20, "hits a mirror crystal takes from bloom bursts and the lance (a shot reflects off it instead)")
+TFA(grove_lumen_chance, 5, 0.0f, 1.0f, "share of the starting crystals that are lumen (harvested for points when a wave is cleared)", "glasswood ember_hollow tidelight_reef circuit_orchard duskheart")
+TFA(grove_bloom_chance, 5, 0.0f, 1.0f, "share of a grove's crystals that are blooms (they burst when destroyed)", "glasswood ember_hollow tidelight_reef circuit_orchard duskheart")
+TFA(grove_mirror_chance, 5, 0.0f, 1.0f, "share of a grove's crystals (above the root zone) that are mirrors", "glasswood ember_hollow tidelight_reef circuit_orchard duskheart")
+TFA(grove_thorn_chance, 5, 0.0f, 1.0f, "share of a grove's crystals (above the root zone) that are thorns", "glasswood ember_hollow tidelight_reef circuit_orchard duskheart")
+TI(transmute_flash_ticks, 0, 255, "ticks a crystal flashes when a new grove changes its kind")
+TFA(coil_armoured_chance, 5, 0.0f, 1.0f, "chance that a Coil of a wave is an Armoured Coil (the three chances of a grove add up to 1 at most)", "glasswood ember_hollow tidelight_reef circuit_orchard duskheart")
+TFA(coil_phase_chance, 5, 0.0f, 1.0f, "chance that a Coil of a wave is a Phase Coil", "glasswood ember_hollow tidelight_reef circuit_orchard duskheart")
+TFA(coil_root_chance, 5, 0.0f, 1.0f, "chance that a Coil of a wave is a Root Coil", "glasswood ember_hollow tidelight_reef circuit_orchard duskheart")
+TI(armoured_plate_hits, 1, 20, "hits the plate on an Armoured Coil's head takes before the head itself can be shot")
+TI(armoured_split_plate_hits, 0, 20, "hits the plate takes on the new head that grows when an Armoured Coil is cut in the middle (0 = none)")
+TF(phase_wave_speed, 0.0f, 60.0f, "how fast a Phase Coil's ghost wave runs down it, segments per second")
+TI(phase_wave_period, 2, 64, "segments from the start of one ghost band of a Phase Coil to the next")
+TI(phase_wave_width, 1, 63, "segments in one ghost band (shots pass through them)")
+TF(phase_ghost_alpha, 0.0f, 1.0f, "how solid a ghost segment is drawn (1 = like the others)")
+TF(root_coil_speed, 0.1f, 4.0f, "a Root Coil's speed, times a Coil's (it frenzies itself on the blight it leaves)")
+TF(mirror_glint_speed, 0.0f, 30.0f, "how fast the glint runs across a mirror crystal (drawing only), radians per second")

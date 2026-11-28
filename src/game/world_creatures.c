@@ -66,6 +66,7 @@ static void eat(World *w, Moth *m)
 {
     int col, row;
     if (m->harmless || !grid_cell_at(m->pos, &col, &row) || !grid_has_crystal(&w->grid, col, row)) return;
+    if (w->grid.cells[row][col] == CELL_THORN) return;   /* armoured: too tough to eat */
     bool lumen = w->grid.cells[row][col] == CELL_LUMEN;
     w->grid.cells[row][col] = CELL_EMPTY;
     w->grid.hp[row][col] = 0;

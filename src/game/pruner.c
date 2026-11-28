@@ -115,7 +115,9 @@ bool pruner_update(Pruner *p, const Input *in, const Grid *g, float dt)
     for (int i = 0; i < PRUNER_SHOT_MAX; i++) {
         Shot *s = &p->shots[i];
         if (s->active) continue;
-        s->active = true;
+        /* A compound literal assigns the WHOLE struct, so no field of the
+         * shot that used this slot before (bounced, its mirror) is left over. */
+        *s = (Shot){ .active = true, .dir = SHOT_UP, .mirror_col = -1, .mirror_row = -1 };
         s->pos = s->prev_pos = vec2(p->pos.x, p->pos.y - tune.pruner_size * 0.5f);
         p->fire_cooldown = tune.pruner_fire_cooldown;
         return true;
@@ -123,20 +125,19 @@ bool pruner_update(Pruner *p, const Input *in, const Grid *g, float dt)
     return false;
 }
 
-int pruner_update_shots(Pruner *p, float dt)
+void pruner_update_shots(Pruner *p, float dt)
 {
-    int left = 0;
     for (int i = 0; i < PRUNER_SHOT_MAX; i++) {
         Shot *s = &p->shots[i];
         if (!s->active) continue;
         s->prev_pos = s->pos;
-        s->pos.y -= tune.shot_speed * dt;
-        if (s->pos.y < 0.0f) {
-            s->active = false;
-            left++;
-        }
+        s->pos = vec2_add(s->pos, vec2_scale(s->dir, tune.shot_speed * dt));
     }
-    return left;
+}
+
+bool pruner_shot_outside(const Shot *s)
+{
+    return s->pos.y < 0.0f || s->pos.x < 0.0f || s->pos.x > (float)GAME_WIDTH;
 }
 
 int pruner_shots_active(const Pruner *p)

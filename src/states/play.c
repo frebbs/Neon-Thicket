@@ -64,7 +64,7 @@ static int dev_ticks(App *app)
 static void draw_dev(const App *app, Renderer *r)
 {
     static const char *const LINES[] = {
-        "F1  THIS LIST", "F4  GAME SPEED", "F5  A CREATURE NOW (IN TURN)", "F6  CLEAR THE WAVE", "F7  RELOAD TUNING",
+        "F1  THIS LIST", "F4  GAME SPEED", "F5  A CREATURE OR A COIL TYPE NOW (IN TURN)", "F6  CLEAR THE WAVE", "F7  RELOAD TUNING",
         "F8  CHARGE THE LANCE", "F9  IMMORTAL", "F10 SKIP A WAVE", "F11 SKIP TO THE GUARDIAN",
     };
     static const char *const SPEED_NAMES[] = { "", "SPEED 2X", "SPEED 4X", "SPEED 1/2X" };

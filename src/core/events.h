@@ -78,6 +78,10 @@ typedef enum EventType {
     EVT_THREAD_SPUN,     /* a thread now crosses a gap */
     EVT_THREAD_HIT,      /* a shot was stopped by a thread */
     EVT_THREAD_CUT,      /* a thread was cut (an anchor broke, or the lance) */
+    /* Mirror crystals, the grove's crystal mix and the Coil types (M6 / M7, 2026-11-28). */
+    EVT_SHOT_REFLECTED,  /* a mirror crystal turned a shot; value = 0 up-left, 1 up-right */
+    EVT_FIELD_TRANSMUTED, /* a new grove changed the standing crystals' kinds; value = how many */
+    EVT_COIL_PLATE_HIT,  /* a shot hit the plate on an Armoured Coil's head; value = hits the plate still takes */
     /* New events are added here as each milestone builds its rules
      * (crystal types in M6, creatures in M7...), each with a name in
      * events.c, a sound row in audio/sound_events.c if it makes one, and

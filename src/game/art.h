@@ -39,6 +39,9 @@ typedef enum ArtId {
     ART_WISP,            /* the Blight Wisp */
     ART_CRYSTAL_BLIGHT,  /* a blighted crystal */
     ART_WEAVER,          /* the Weaver */
+    ART_CRYSTAL_MIRROR,  /* M6 (2026-11-28): the mirror crystal (reflects shots) */
+    ART_CRYSTAL_THORN,   /* ...and the thorn crystal (armoured) */
+    ART_COIL_HEAD_ARMOURED, /* M7: an Armoured Coil's head with its plate on */
     /* Achievement icons (M11 art round), one per AchIcon, IN AchIcon ORDER:
      * the achievements screen finds one as ART_ICON_KILL + icon. No files
      * yet, so they stay empty and the screen draws no icon. */

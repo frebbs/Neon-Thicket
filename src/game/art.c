@@ -23,6 +23,9 @@ static const char *const ART_PATHS[ART_COUNT] = {
     [ART_WISP]          = "assets/sprites/wisp.png",
     [ART_CRYSTAL_BLIGHT] = "assets/sprites/crystal_blight.png",
     [ART_WEAVER]        = "assets/sprites/weaver.png",
+    [ART_CRYSTAL_MIRROR] = "assets/sprites/crystal_mirror.png",
+    [ART_CRYSTAL_THORN]  = "assets/sprites/crystal_thorn.png",
+    [ART_COIL_HEAD_ARMOURED] = "assets/sprites/coil_head_armoured.png",
 };
 
 /* The soft dot: a 64x64 white disc whose alpha falls off smoothly from the

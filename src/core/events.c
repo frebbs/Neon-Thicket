@@ -100,6 +100,9 @@ static const char *const EVENT_NAMES[EVT_COUNT] = {
     [EVT_THREAD_HIT]    = "thread_hit",
     [EVT_THREAD_CUT]    = "thread_cut",
     [EVT_MOTH_SHOT]     = "moth_shot",
+    [EVT_SHOT_REFLECTED] = "shot_reflected",
+    [EVT_FIELD_TRANSMUTED] = "field_transmuted",
+    [EVT_COIL_PLATE_HIT] = "coil_plate_hit",
 };
 
 const char *event_type_name(EventType type)

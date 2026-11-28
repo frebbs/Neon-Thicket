@@ -79,6 +79,50 @@ int palette_pick(Rng *rng, int grove, int previous)
     return options[rng_range(rng, 0, count)];   /* rng_range: 'max' is exclusive */
 }
 
+CellKind layout_roll_kind(Rng *rng, int grove, int row, bool starting)
+{
+    grove = SDL_clamp(grove, 0, GROVE_COUNT - 1);
+    const bool root = grid_in_root_zone(row);
+    /* One roll against a stack of slices: 0..lumen is a lumen, the next
+     * slice a bloom, then mirror, then thorn; whatever is left is plain. A
+     * kind that isn't allowed here keeps its slice (so the other kinds'
+     * shares don't grow) but gives a plain crystal. */
+    const float lumen  = tune.grove_lumen_chance[grove];
+    const float bloom  = lumen + tune.grove_bloom_chance[grove];
+    const float mirror = bloom + tune.grove_mirror_chance[grove];
+    const float thorn  = mirror + tune.grove_thorn_chance[grove];
+    const float roll = rng_float01(rng);
+    if (roll < lumen)  return starting ? CELL_LUMEN : CELL_CRYSTAL;
+    if (roll < bloom)  return CELL_BLOOM;
+    if (roll < mirror) return root ? CELL_CRYSTAL : CELL_MIRROR;
+    if (roll < thorn)  return root ? CELL_CRYSTAL : CELL_THORN;
+    return CELL_CRYSTAL;
+}
+
+int layout_transmute(Grid *g, Rng *rng, int grove)
+{
+    int changed = 0;
+    grid_clear_barren(g);
+    for (int row = 0; row < GRID_ROWS; row++) {
+        for (int col = 0; col < GRID_COLS; col++) {
+            const CellKind old = (CellKind)g->cells[row][col];
+            if (old == CELL_EMPTY || old == CELL_LUMEN || g->blight[row][col]) continue;
+            const CellKind kind = layout_roll_kind(rng, grove, row, false);
+            if (kind == old) continue;
+            /* Written straight into the arrays, not through grid_set: the
+             * crystal keeps the damage it has (up to the new kind's full
+             * hit points, which a fresh thorn gets in full). */
+            g->cells[row][col] = (Uint8)kind;
+            g->hp[row][col]    = kind == CELL_THORN ? (Uint8)grid_full_hp(kind)
+                                                    : (Uint8)SDL_min((int)g->hp[row][col], grid_full_hp(kind));
+            g->regrow[row][col] = 0;
+            g->flash[row][col]  = (Uint8)SDL_clamp(tune.transmute_flash_ticks, 0, 255);
+            changed++;
+        }
+    }
+    return changed;
+}
+
 void layout_grow(Grid *g, Rng *rng)
 {
     grid_clear(g);
@@ -86,11 +130,8 @@ void layout_grow(Grid *g, Rng *rng)
         float density = grid_in_root_zone(row) ? tune.field_density_root : tune.field_density;
         for (int col = 0; col < GRID_COLS; col++) {
             if (rng_float01(rng) >= density) continue;
-            /* Most are plain; some glow (lumen), a few are blooms. One roll
-             * decides: 0..lumen = lumen, the next slice = bloom, the rest plain. */
-            float roll = rng_float01(rng);
-            grid_set(g, col, row, roll < tune.field_lumen_chance ? CELL_LUMEN
-                                : roll < tune.field_lumen_chance + tune.field_bloom_chance ? CELL_BLOOM : CELL_CRYSTAL);
+            /* Most are plain; some glow (lumen), a few are blooms: the first grove's mix. */
+            grid_set(g, col, row, layout_roll_kind(rng, 0, row, true));
         }
     }
 }

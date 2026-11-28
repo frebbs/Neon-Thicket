@@ -8,7 +8,9 @@
  * Every tune.wyrm_every waves (after each guardian) the game moves on to the
  * next grove, and after the fifth it starts again at the first.
  *
- * The rules only use grove_for_wave (which palettes a wave may take). The
+ * The rules use grove_for_wave (which palettes a wave may take) and the
+ * grove's index, which picks its column in the per-grove tuning rows: its
+ * CRYSTAL MIX (game/layout.h) and its COIL TYPES (game/world_coils.c). The
  * rest is art direction, so it lives in grove.c, not in tuning.cfg (the
  * layer positions, brightness and motion are tuning values).
  *
@@ -37,6 +39,7 @@ typedef struct Grove {
     int         palettes[GROVE_PALETTES_MAX];   /* indices into layout.c's palettes; [0] is its own look */
     int         palette_count;
     Color       lights[3];                  /* the backdrop's motes, in the grove's colours */
+    const char *hint;                       /* one line on its first wave's card: what is new here (NULL = nothing) */
 } Grove;
 
 /* Grove 'index' (clamped to 0..GROVE_COUNT-1). */

@@ -19,8 +19,9 @@
 
 /* Effect colours (art direction: colours stay in code). */
 static const Color COIL_SPARK    = { 1.0f, 0.3f, 0.85f, 1.0f };
-static const Color CRYSTAL_SPARK = { 0.3f, 0.9f, 1.0f, 1.0f };
-static const Color BLOOM_SPARK   = { 1.0f, 0.5f, 0.15f, 1.0f };
+/* Not 'static': world_shots.c uses these two too (declared in world_internal.h). */
+const Color WORLD_CRYSTAL_SPARK = { 0.3f, 0.9f, 1.0f, 1.0f };
+const Color WORLD_BLOOM_SPARK   = { 1.0f, 0.5f, 0.15f, 1.0f };
 
 /* Adds an event to this tick's queue, with the snapshot every event carries
  * (wave, lives, score...), so a listener never has to look back into the World. */
@@ -124,12 +125,28 @@ static void plan_wave(World *w)
             .delay  = (float)i * tune.coil_spawn_gap,
             .length = i == 0 ? length : SDL_max(length / 2, 3),
             .side   = (i % 2 == 0) ? side : -side,
+            .type   = (Uint8)coils_roll_type(w),   /* by the grove: Armoured, Phase, Root or plain */
         };
     }
     w->wave_time = 0.0f;
 }
 
 static void new_field(World *w);   /* below: a wave's new colours */
+
+/* The first wave of a NEW GROVE: the crystals standing transmute into the
+ * grove's own mix (layout_transmute: mirrors in Tidelight Reef, thorns in
+ * Circuit Orchard...), with a flash and a few sparks each. */
+static void enter_grove(World *w)
+{
+    int changed = layout_transmute(&w->grid, &w->rng, w->grove);
+    if (changed == 0) return;
+    for (int row = 0; row < GRID_ROWS; row++) {
+        for (int col = 0; col < GRID_COLS; col++) {
+            if (w->grid.flash[row][col] > 0) particles_sparks(&w->particles, grid_cell_center(col, row), WORLD_CRYSTAL_SPARK, 3, 0.0f);
+        }
+    }
+    world_emit(w, EVT_FIELD_TRANSMUTED, changed, (float)GAME_WIDTH * 0.5f);
+}
 
 void world_start_wave(World *w, int wave)
 {
@@ -139,6 +156,7 @@ void world_start_wave(World *w, int wave)
     w->wave_life_lost = false;
     w->wave_misses = 0;
     if (wave > 1) new_field(w);    /* new colours every wave; the field stays */
+    if (wave > 1 && w->grove != w->grove_from) enter_grove(w);   /* ...but a new grove changes its crystals' kinds */
     creatures_wave_start(w);
     grid_clear_dimmed(&w->grid);   /* every lumen shines again */
     plan_wave(w);
@@ -214,7 +232,8 @@ void world_grow_crystal_at(World *w, int col, int row)
     if (w->grid.thread[row][col]) return;               /* a Weaver's thread crosses it */
     if (row > pruner_lowest_shootable_row()) return;   /* too low to ever be shot (the author's playtest) */
     if (w->pruner.alive && pruner_touches_cell(&w->pruner, col, row)) return;
-    grid_set_crystal(&w->grid, col, row);
+    if (w->grid.barren[row][col]) return;               /* a thorn broke here (checked before the roll, to leave the random stream alone) */
+    grid_set(&w->grid, col, row, layout_roll_kind(&w->rng, w->grove, row, false));   /* in the grove's mix */
 }
 
 /* Destroys Coil segment 'seg': effects, events, combo and points. A segment
@@ -224,6 +243,7 @@ void world_destroy_segment(World *w, int seg, bool leave_crystal)
 {
     CoilHit hit = coil_shoot(&w->coils, seg);
     if (!hit.hit) return;
+    coils_after_cut(w, &hit);      /* an Armoured Coil cut in two: the new head's plate */
     if (leave_crystal) world_grow_crystal_at(w, hit.col, hit.row);
     particles_explosion(&w->particles, hit.pos, COIL_SPARK);
     world_add_trauma(w, hit.head ? tune.trauma_head : tune.trauma_segment);
@@ -251,7 +271,7 @@ void world_bloom_burst(World *w, int col, int row)
         count--;
         int bc = pending[count].col, br = pending[count].row;
         Vec2 at = grid_cell_center(bc, br);
-        particles_explosion(&w->particles, at, BLOOM_SPARK);
+        particles_explosion(&w->particles, at, WORLD_BLOOM_SPARK);
         world_add_trauma(w, tune.trauma_bloom);
         world_emit(w, EVT_BLOOM_BURST, 0, at.x);
         for (int r = br - 1; r <= br + 1; r++) {
@@ -268,60 +288,6 @@ void world_bloom_burst(World *w, int col, int row)
         }
         int seg;
         while ((seg = coil_segment_at(&w->coils, at, tune.bloom_radius)) >= 0) world_destroy_segment(w, seg, false);
-    }
-}
-
-/* What a shot at point 'p' hits, if anything: a Coil segment first, then a
- * crystal. Returns true if the shot is used up. */
-static bool shot_hits(World *w, Vec2 p)
-{
-    if (creatures_shot(w, p)) return true;   /* creatures first (they fly in front); seeds and threads too */
-    int seg = coil_segment_at(&w->coils, p, tune.coil_hit_radius);
-    if (seg >= 0 && w->coils.segs[seg].kind != SEG_PLAIN) return guardian_shot(w, seg);
-    if (seg >= 0) {
-        world_destroy_segment(w, seg, true);
-        return true;
-    }
-    int col, row;
-    if (grid_cell_at(p, &col, &row) && grid_has_crystal(&w->grid, col, row)) {
-        if (blight_shot(w, col, row)) return true;   /* blighted: the shot cleanses it instead of chipping it */
-        Vec2 at = grid_cell_center(col, row);
-        CellKind kind = (CellKind)w->grid.cells[row][col];
-        bool bloom = kind == CELL_BLOOM;
-        if (grid_damage(&w->grid, col, row)) {
-            particles_debris(&w->particles, at, bloom ? BLOOM_SPARK : CRYSTAL_SPARK, 6);
-            world_crystal_broken(w, at.x);
-            world_add_score(w, tune.score_crystal, at.x);
-            harvest_run_crystal(w, kind, at.x);   /* the Harvest Run's points (only during one) */
-            if (bloom) world_bloom_burst(w, col, row);
-        } else {
-            particles_sparks(&w->particles, vec2(p.x, at.y + GRID_CELL * 0.4f), bloom ? BLOOM_SPARK : CRYSTAL_SPARK, 4, 1.0f);
-            world_emit(w, EVT_CRYSTAL_HIT, 0, at.x);
-        }
-        return true;
-    }
-    return false;
-}
-
-static void update_shots(World *w, float dt)
-{
-    int left = pruner_update_shots(&w->pruner, dt);
-    for (int i = 0; i < left; i++) {
-        w->wave_misses++;
-        world_emit(w, EVT_SHOT_MISSED, 0, w->pruner.pos.x);
-    }
-    for (int i = 0; i < PRUNER_SHOT_MAX; i++) {
-        Shot *s = &w->pruner.shots[i];
-        if (!s->active) continue;
-        /* A fast shot moves more than a cell a tick. It looks for a hit
-         * every SHOT_STEP px along its path, so it can never skip over a
-         * segment or a crystal, however fast it is tuned. */
-        enum { SHOT_STEP = 16 };
-        float dist = vec2_length(vec2_sub(s->pos, s->prev_pos));
-        int steps = SDL_max(1, (int)SDL_ceilf(dist / (float)SHOT_STEP));
-        for (int k = 1; k <= steps && s->active; k++) {
-            if (shot_hits(w, vec2_lerp(s->prev_pos, s->pos, (float)k / (float)steps))) s->active = false;
-        }
     }
 }
 
@@ -354,7 +320,7 @@ static void fire_lance(World *w)
                 bool bloom = w->grid.cells[r][c] == CELL_BLOOM;
                 if (!grid_damage(&w->grid, c, r)) continue;
                 Vec2 at = grid_cell_center(c, r);
-                particles_debris(&w->particles, at, bloom ? BLOOM_SPARK : CRYSTAL_SPARK, 4);
+                particles_debris(&w->particles, at, bloom ? WORLD_BLOOM_SPARK : WORLD_CRYSTAL_SPARK, 4);
                 world_crystal_broken(w, at.x);
                 world_add_score(w, tune.score_crystal, at.x);
                 if (bloom) world_bloom_burst(w, c, r);
@@ -383,7 +349,8 @@ static void rootline_sprout(World *w)
         if (w->grid.cells[row][col] != CELL_EMPTY) continue;
         if (SDL_abs(col - pc) <= 2 && SDL_abs(row - pr) <= 2) continue;
         if (coil_segment_at(&w->coils, grid_cell_center(col, row), GRID_CELL) >= 0) continue;
-        grid_set_crystal(&w->grid, col, row);
+        if (w->grid.barren[row][col]) continue;
+        grid_set(&w->grid, col, row, layout_roll_kind(&w->rng, w->grove, row, false));
         world_emit(w, EVT_CRYSTAL_SPROUTED, 0, grid_cell_center(col, row).x);
         return;
     }
@@ -419,9 +386,11 @@ static void regroup_coils(World *w)
     int alive = coil_segments_alive(&w->coils);
     if (alive == 0) return;                      /* nothing on the field: the schedule just carries on */
     if (w->guardian) return;                     /* the Wyrm carries on where it is: its plates and cores stay as they are */
+    int alive_of[COIL_TYPE_COUNT] = { 0 };       /* the survivors, counted by Coil type: each comes back as its type */
     for (int k = 0; k < COIL_MAX; k++) {
         const Coil *c = &w->coils.coils[k];
         if (!c->active) continue;
+        alive_of[c->type % COIL_TYPE_COUNT] += c->count;
         for (int s = c->first; s < c->first + c->count; s++) {
             particles_sparks(&w->particles, coil_segment_pos(&w->coils, s, c->progress), COIL_SPARK, 3, -1.0f);
         }
@@ -435,11 +404,20 @@ static void regroup_coils(World *w)
     int length  = SDL_max(world_wave_coil_length(w->wave), (alive + slots - 1) / slots);
     int side    = rng_range(&w->rng, 0, 2) == 0 ? 1 : -1;
     int n = 0;
-    while (alive > 0) {
-        int len = SDL_min(alive, length);
-        plan[n] = (WaveSpawn){ .delay = (float)n * tune.coil_spawn_gap, .length = len, .side = (n % 2 == 0) ? side : -side };
-        alive -= len;
-        n++;
+    for (int type = 0; type < COIL_TYPE_COUNT; type++) {
+        while (alive_of[type] > 0) {
+            int len = SDL_min(alive_of[type], length);
+            if (n == slots - 1) {                /* the last free entry takes everyone left, as this type */
+                len = alive;
+                SDL_memset(alive_of, 0, sizeof alive_of);
+            } else {
+                alive_of[type] -= len;
+            }
+            plan[n] = (WaveSpawn){ .delay = (float)n * tune.coil_spawn_gap, .length = len, .side = (n % 2 == 0) ? side : -side,
+                                   .type = (Uint8)type };
+            alive -= len;
+            n++;
+        }
     }
     for (int i = w->spawn_next; i < w->spawn_count; i++, n++) {
         plan[n] = w->spawns[i];
@@ -470,17 +448,17 @@ void world_update_player(World *w, const Input *in, float dt)
 {
     Pruner *p = &w->pruner;
     if (pruner_update(p, in, &w->grid, dt)) {
-        particles_muzzle_flash(&w->particles, vec2(p->pos.x, p->pos.y - tune.pruner_size * 0.5f), CRYSTAL_SPARK);
+        particles_muzzle_flash(&w->particles, vec2(p->pos.x, p->pos.y - tune.pruner_size * 0.5f), WORLD_CRYSTAL_SPARK);
         world_emit(w, EVT_SHOT_FIRED, 0, p->pos.x);
     }
     if (p->dashed) world_emit(w, EVT_DASHED, 0, p->pos.x);
     if (p->dash_time > 0.0f) {   /* an after-image: sparks left behind along the dash */
-        particles_trail(&w->particles, p->pos, vec2_scale(p->dash_dir, -tune.dash_speed * 0.1f), CRYSTAL_SPARK, tune.dash_trail_life);
+        particles_trail(&w->particles, p->pos, vec2_scale(p->dash_dir, -tune.dash_speed * 0.1f), WORLD_CRYSTAL_SPARK, tune.dash_trail_life);
     }
     /* A FRESH press of FIRE with the lance charged releases it (holding FIRE
      * keeps shooting as usual). */
     if (p->alive && w->lance_charge >= tune.lance_crystals && input_pressed(in, ACTION_FIRE)) fire_lance(w);
-    update_shots(w, dt);
+    world_update_shots(w, dt);
 }
 
 /* A Coil head beside a lumen crystal dims it: that lumen pays nothing at
@@ -508,14 +486,15 @@ static void update_playing(World *w, const Input *in, float dt)
         const WaveSpawn *s = &w->spawns[w->spawn_next++];
         if (s->wyrm) {
             guardian_spawn(w, s->side);
-        } else if (coil_spawn(&w->coils, s->length, tune.coil_entry_row, s->side)) {
-            world_emit(w, EVT_COIL_ENTERED, s->length, s->side > 0 ? 0.0f : (float)GAME_WIDTH);
+        } else {
+            coils_spawn(w, s->length, s->side, (CoilType)s->type);
         }
     }
     world_update_player(w, in, dt);
 
     int bounces = coil_update(&w->coils, &w->grid, dt);
     for (int i = 0; i < bounces; i++) rootline_sprout(w);
+    coils_update(w);                       /* Root Coils blight the crystals they pass through */
     dim_touched_lumens(w);
     if (w->guardian) guardian_update(w);   /* armour for new heads, crumbling, phases */
 
@@ -671,11 +650,14 @@ void world_cheat_spawn_creature(World *w)
 {
     w->cheated = true;
     int kind = w->cheat_creature;
-    w->cheat_creature = (kind + 1) % 4;
+    w->cheat_creature = (kind + 1) % 7;
     if (kind == 0) creatures_spawn_moth(w);
     else if (kind == 1) sower_spawn_now(w);
     else if (kind == 2) wisp_spawn_now(w);
-    else weaver_spawn_now(w);
+    else if (kind == 3) weaver_spawn_now(w);
+    else if (w->phase == PHASE_PLAYING) {   /* 4, 5, 6: an Armoured, a Phase, a Root Coil (types 1..3) */
+        coils_spawn(w, world_wave_coil_length(w->wave), kind % 2 == 0 ? 1 : -1, (CoilType)(kind - 3));
+    }
 }
 
 void world_cheat_spawn_moth(World *w)

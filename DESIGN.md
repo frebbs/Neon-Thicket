@@ -124,10 +124,30 @@ Ultrawide screens keep the 16:9 field (letterboxed), so nobody gets more room th
 | Type | From | Behaviour |
 |---|---|---|
 | **Coil** | Grove 1 | 8 to 16 segments. Splits where it is hit; each piece gets a head. Head 300, segment 20 (first numbers, deliberately not the genre's classic score table; real ones in `tuning.cfg`). |
-| **Armoured Coil** | Grove 2 | Its head has a plate that takes 2 hits; the plate cracks visibly. |
-| **Phase Coil** | Grove 3 | A light wave runs down it; ghost segments let shots through. |
-| **Root Coil** | Grove 4 | Passes **through** crystals instead of turning at them, turning them into blight as it goes. |
+| **Armoured Coil** (BUILT 2026-11-28) | Grove 2 | Its head has a plate that takes 2 hits; the plate cracks visibly. |
+| **Phase Coil** (BUILT 2026-11-28) | Grove 3 | A light wave runs down it; ghost segments let shots through. |
+| **Root Coil** (BUILT 2026-11-28) | Grove 4 | Passes **through** crystals instead of turning at them, turning them into blight as it goes. |
 | **Frenzied** (state) | any | A Coil that touches blight speeds up for a few seconds and glows hot. |
+
+**Coil types BUILT (2026-11-28, `game/world_coils.c`, `game/coil.c`).** Each Coil of a wave rolls its type from
+its grove's row (`coil_armoured_chance` / `coil_phase_chance` / `coil_root_chance`, a column per grove): Glasswood
+plain only; Ember Hollow 30% Armoured; Tidelight Reef 25% Armoured, 40% Phase; Circuit Orchard 20 / 20 / 35% Root;
+Duskheart 20 / 25 / 25. Both pieces of a cut keep the type; so do the survivors that regroup after a death.
+**Decided (proposed by the agent, reviewed and approved by the author in play):**
+- *Armoured:* the plate takes 2 shots (`armoured_plate_hits`), then the head goes with one more. **Take the head and
+  the segment behind is a bare head; cut the Coil in the middle and the piece behind grows a 1-hit plate**
+  (`armoured_split_plate_hits`). A plate on every new head would have tripled the shots a Coil takes from the front;
+  this way "heads first" is the quick way through. The lance and bloom bursts ignore plates.
+- *Phase:* of every 6 segments 2 are ghosts (`phase_wave_period`, `phase_wave_width`), the band running tailwards at
+  5 segments a second (`phase_wave_speed`). Ghosts only let SHOTS through: they still kill the Pruner, and the
+  lance and bloom bursts still destroy them. Drawn faint with a thin outline. (First tried 3 of 7: the bot took a
+  third longer to clear Tidelight's waves, so it was eased.)
+- *Root:* walks straight through crystals AND Weaver threads, turning only at the field's edges; blights each plain
+  or lumen crystal its head passes (never a bloom, mirror or thorn; stops at `blight_max`). The blight it leaves
+  frenzies it, as the design says, so its own speed is lower (`root_coil_speed` 0.75; x1.6 frenzied = 1.2).
+- Every typed segment has a glow and a ring in its type's colour (bronze / ice blue / green), and the entry warning
+  takes that colour: the pink Coil sprites can't be tinted green or blue.
+- A grove's first card shows one line about what is new there (`Grove.hint` in `grove.c`).
 
 **Rootline (new):** every pass a Coil makes along the bottom row sprouts a small crystal somewhere
 in the root zone, so a Coil left at the bottom slowly takes your room away.
@@ -142,9 +162,34 @@ and new types appear grove by grove:
 | **Plain** | Blocks shots and Coils. Takes 3 hits. |
 | **Lumen** | Glows and lights the area. Worth points at the **harvest** (end of the wave). Moths feed on them. |
 | **Bloom** | Bursts when destroyed, damaging its neighbours and nearby segments. Chains of blooms can clear a lane. |
-| **Mirror** | Reflects the player's shot diagonally, for trick shots around the field. |
-| **Thorn** | Armoured (8 hits). Nothing regrows on its square. |
+| **Mirror** (BUILT 2026-11-28, Tidelight Reef) | Reflects the player's shot diagonally, for trick shots around the field. |
+| **Thorn** (BUILT 2026-11-28, Circuit Orchard) | Armoured (8 hits). Nothing regrows on its square. |
 | **Blighted** (state) | Spreads to a neighbour every few seconds. Shooting the first blighted crystal heals its neighbours for a bonus. |
+
+**Mirrors, thorns and a crystal mix per grove BUILT (2026-11-28; `game/world_shots.c`, `grid.c`, `layout.c`).**
+The mix is four tuning rows with a column per grove (`grove_lumen_chance`, `grove_bloom_chance`,
+`grove_mirror_chance`, `grove_thorn_chance`): Glasswood 14% lumen, 8% bloom; Ember Hollow 20% bloom; Tidelight Reef
+14% mirror; Circuit Orchard 12% thorn; Duskheart 10% bloom, 6% mirror, 5% thorn.
+**Decided (proposed by the agent, reviewed and approved by the author in play):**
+- *The mirror rule:* a mirror sends the shot **up and away from its middle**: hit its left half and the shot leaves
+  up-left, its right half up-right (45 degrees, same speed), so where you stand under it picks the way. The same
+  rule for a shot already flying diagonally (so two mirrors can pass a shot between them, always upwards). It can't
+  bounce for ever: it always climbs. A reflected shot hits everything a straight one does, and when it leaves the
+  field it does **not** count as a miss (the wave's "perfect" isn't lost to a trick shot).
+- *Breaking a mirror:* shots never chip one; a bloom's burst or the lance does (`mirror_hp` 2, so the lance's 3
+  clears it). Moths eat them. Silver in every palette, with a moving glint.
+- *Thorns:* 8 hits (`thorn_hp`), no regrowth; when one breaks, its square is **barren until the next grove begins**
+  (not for ever: barren squares would pile up over a long game). Barren squares show a faint cross. Moths can't eat a
+  thorn. The lance takes its usual 3 off.
+- *Neither a mirror nor a thorn grows in the root zone* (a mirror there could never be shot away and would wall the
+  Pruner in), and neither can be blighted.
+- *How a grove's kinds arrive, since the field stays:* on a grove's first wave every standing crystal that isn't a
+  lumen (or blighted) is **rolled again in the new grove's mix**, with a flash: so Ember's extra blooms and
+  Tidelight's mirrors are gone again a grove later instead of piling up, and the number of crystals never changes.
+  Lumens stay lumens. Crystals that grow later in the grove (shot segments, sprouts, seeds, the Wyrm's crumbs) roll
+  the mix too, **but never a lumen** (the harvest should be protected, not farmed). So from now on a shot segment in
+  Glasswood leaves a bloom 8% of the time (before: always plain).
+- Density (`neon_replay --density <wave>`, started in every grove): steady, 45-87 crystals above the root zone.
 
 ### Originality rules (see LEGAL.md section 3)
 - No mushrooms, insects or garden pests: the field is **crystal**, the enemies are **Coils** (light
@@ -339,8 +384,8 @@ every file starts with a comment block; files at most 800 lines, functions at mo
 | 3 ✅ | **Core loop** approved 2026-11-27 | Lives, score, wave clear, harvest, game over, restart, high score. Playable end to end. Replay fingerprint from here on. |
 | 4 (part) | **Juice** particles, shake, hit-stop, the charge lance, the slip dash, the head's glow, entry warnings, the root vine and the combo ring are in (on `feature/m4-feel`); the real sound set is not | Hit-stop, shake, particles, split and harvest effects, first synth SFX, charge lance and slip dash. |
 | 5 (part) | **Assets pass 1** reviewed sprites (Pruner, Coil head and segment, crystal), Glasswood backdrop in 1080p and 4K, menu and game music, sprites / vectors switch are in (reviewed by the author); the atlas is not |
-| 6 (part) | **The living thicket** regrowth, lumen crystals with the harvest, and bloom crystals with chain bursts are in (all groves share one field mix for now); mirror and thorn crystals and blight are not | Regrowth, lumen, bloom, mirror and thorn crystals, blight. |
-| 7 (part) | **Creatures** the Lantern Moth (2026-11-27), the Sower, the Blight Wisp with blight and frenzy, and the Weaver with threads (2026-11-28) are in | Lantern Moth, Sower, Blight Wisp, Weaver, Coil variants, ships and unlocks. |
+| 6 ✅ (built) | **The living thicket** regrowth, lumen and bloom crystals (2026-11-27), blight (with the Wisp), mirror and thorn crystals and a crystal mix per grove (2026-11-28, built) | Regrowth, lumen, bloom, mirror and thorn crystals, blight. |
+| 7 (part) | **Creatures** the Lantern Moth (2026-11-27), the Sower, the Blight Wisp with blight and frenzy, the Weaver with threads, and the Armoured, Phase and Root Coils (2026-11-28) are in | Lantern Moth, Sower, Blight Wisp, Weaver, Coil variants, ships and unlocks. |
 | 8 (part) | **Guardians and rewards** the Lattice Wyrm and the Harvest Run are in (Glasswood slice) | Five bosses, Harvest Run bonus stage, power-ups, specials, upgrades, Elites. |
 | 9 (part) | **Groves and the video pipeline** the five groves with palettes, backdrops and depth layers are in (2026-11-28); their music and the video loops are not | Five groves with palettes, backdrops and music; video loops tried for the title, grove intros and boss entrances (`video_to_atlas.py`), kept only where they earn their memory. |
 | 10 | **Modes** | Classic data file, Endless generator and modifiers, Daily, top-10 tables. |
