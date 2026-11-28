@@ -2,7 +2,7 @@
 
 > **Built on Neon Kit.** Since 2026-11-28 this repository holds the GAME only: its code (`game/`), data, art, tests and tools.
 > The engine (window, renderer, sound, menus, save files, the test runner) is Neon Kit, a separate repository, expected beside
-> this folder as `../neon-kit` (or named with `-DNEON_KIT_DIR=`). `CMakeLists.txt` here builds the engine with this game in it;
+> this folder as `../neon-kit` (or named with `-DNEON_KIT_DIR=`); see [Building](#building). `CMakeLists.txt` here builds the engine with this game in it;
 > programs land in `build/kit/thicket/`. The rules did not change in the move: the replay fingerprint is the same.
 > Where a document below describes an engine module (`src/core`, `src/render`, `src/audio`...), that code now lives in Neon Kit.
 
@@ -110,11 +110,18 @@ near light). The **Daily** is one generated run a day, the same for everyone.
 
 ## Building
 
-Requirements: Linux, CMake 3.25+, a C17 compiler (GCC or Clang), SDL3, and `glslc` (Arch package `shaderc`).
-Ninja is optional.
+**This game needs the [Neon Kit](https://github.com/frebbs/Neon-Kit) engine**, 0.10 or later (built and tested with 0.12),
+in a folder named `neon-kit` beside this one. The engine is not copied into this repository and no version is pinned:
+take its `main`. This repository's `CMakeLists.txt` builds the engine with this game in it.
+
+Requirements: Linux, CMake 3.25+, a C17 compiler (GCC or Clang), SDL3, and `glslc` to compile the
+shaders (Arch package `shaderc`). Ninja is optional.
 
 ```sh
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+git clone https://github.com/frebbs/Neon-Kit.git neon-kit      # the engine, beside the game
+git clone https://github.com/frebbs/Neon-Thicket.git
+cd Neon-Thicket
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release        # or -DNEON_KIT_DIR=/path/to/neon-kit for an engine elsewhere
 cmake --build build
 ./build/kit/thicket/neon_thicket
 ```
