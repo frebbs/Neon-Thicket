@@ -152,12 +152,21 @@ static void draw_root_sparks(Renderer *r, const Texture *dot, float t, float str
 
 void backdrop_draw_title(Renderer *r, const Art *art, Uint64 tick, float alpha)
 {
-    if (tune.video_title_alpha <= 0.0f) return;
     const float t = ((float)tick + alpha) * GAME_TICK_DT;
+    const Vec2 centre = vec2((float)GAME_WIDTH * 0.5f, (float)GAME_HEIGHT * 0.5f);
+    /* Glasswood's sharp painted backdrop (1080p or 4K, streamed) underneath:
+     * the clip's frames are much smaller than the screen, so it is laid over
+     * the painting (at video_title_alpha) instead of standing alone. */
+    const ArtId still = art_grove(0, GROVE_FAR);
+    const Texture *bg = art_get(art, still);
+    if (bg != NULL) {
+        Color base = color_scale((Color){ 1.0f, 1.0f, 1.0f, 1.0f }, tune.video_title_brightness);
+        base.a = art_fade_in(art, still);
+        renderer_sprite(r, bg, centre, (float)GAME_WIDTH, (float)GAME_HEIGHT, 0.0f, base);
+    }
     Color tint = color_scale((Color){ 1.0f, 1.0f, 1.0f, 1.0f }, tune.video_title_brightness);
     tint.a = tune.video_title_alpha;
-    video_draw(r, art, VIDEO_TITLE, t, true, vec2((float)GAME_WIDTH * 0.5f, (float)GAME_HEIGHT * 0.5f),
-               (float)GAME_WIDTH, (float)GAME_HEIGHT, tint);
+    video_draw(r, art, VIDEO_TITLE, t, true, centre, (float)GAME_WIDTH, (float)GAME_HEIGHT, tint);
 }
 
 void backdrop_draw(Renderer *r, const Art *art, Uint64 tick, float alpha, float strength, const Color *lights)

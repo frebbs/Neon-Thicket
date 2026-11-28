@@ -113,6 +113,7 @@ typedef struct Art {
     Texture   textures[ART_COUNT];   /* OWNED GPU textures; empty if not loaded */
     bool      sprites_enabled;       /* false: draw everything as vectors (Settings > Graphics) */
     bool      background_enabled;    /* false: no grove layers */
+    bool      sprites_hires;         /* the sprites loaded are the 4K ones (art_set_sprites_hires) */
     bool      hires;                 /* streamed images come from the 4k/ folders (RENDER = NATIVE on a big screen) */
     bool      loaded_hires[ART_COUNT];   /* which folder each streamed image came from */
     Uint64    loaded_at[ART_COUNT];      /* when each streamed image arrived (SDL_GetTicksNS): it fades in */
@@ -145,6 +146,14 @@ ArtId art_grove(int grove, GroveLayer layer);
 
 /* The id of video clip 'video' (a VIDEO_ number, game/video.h). */
 ArtId art_video(int video);
+
+/* Switches the (non-streamed) sprites between their 1080p files and the 4K
+ * ones in assets/sprites/4k/ (twice the pixels), to match the size the scene
+ * is drawn at. Does nothing if 'hires' is already what is loaded; a sprite
+ * with no 4K file keeps its 1080p one. The sprites keep their 1080p
+ * width / height, so everything is still drawn the same size, only sharper.
+ * Main thread; a short hitch (about 40 small files) on the switch. */
+void art_set_sprites_hires(Art *art, SDL_GPUDevice *gpu, bool hires);
 
 /* Releases all textures. Safe on a partly loaded or zeroed Art. */
 void art_release(Art *art, SDL_GPUDevice *gpu);

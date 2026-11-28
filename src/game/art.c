@@ -252,6 +252,27 @@ void art_load(Art *art, SDL_GPUDevice *gpu)
     if (s->thread == NULL) SDL_Log("Streaming thread not started: %s (grove images load on the main thread)", SDL_GetError());
 }
 
+void art_set_sprites_hires(Art *art, SDL_GPUDevice *gpu, bool hires)
+{
+    if (art == NULL || gpu == NULL || art->sprites_hires == hires) return;
+    art->sprites_hires = hires;
+    for (int i = 0; i < ART_COUNT; i++) {
+        const char *path = ART_PATHS[i];
+        if (art_is_streamed((ArtId)i) || path == NULL || art->textures[i].gpu_texture == NULL) continue;
+        /* "assets/sprites/pruner.png" -> "assets/sprites/4k/pruner.png". */
+        char big[160];
+        const char *file = SDL_strrchr(path, '/');
+        if (file == NULL) continue;
+        SDL_snprintf(big, sizeof big, "%.*s/4k%s", (int)(file - path), path, file);
+        Texture fresh;
+        if (!texture_load(&fresh, gpu, hires ? big : path)) continue;   /* no 4K file: keep what is there */
+        fresh.width  = art->textures[i].width;    /* drawn at the 1080p size: sharper, not bigger */
+        fresh.height = art->textures[i].height;
+        texture_release(&art->textures[i], gpu);
+        art->textures[i] = fresh;
+    }
+}
+
 /* No thread: load the first missing wanted image right here (a hitch, but it works). */
 static void stream_without_thread(Art *art, SDL_GPUDevice *gpu, const ArtId *want, int count, bool hires)
 {

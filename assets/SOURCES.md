@@ -606,3 +606,14 @@ mean frame with the still: 0.87 to 0.99).
   Nothing shows text, and no clip that is kept changes into something else.
 - **This pass did not wire any clip into the game** (it only made the files), and there are no 4K variants (DESIGN.md 8 asks for both sizes of everything):
   the frames are 384x216 and 480x270 to keep each atlas near 16 MB of VRAM.
+
+## 4K pass (2026-11-28, reviewed like everything it comes from)
+**Sprites:** `assets/sprites/4k/<name>.png` for all 40 sprites, 2x the 1080p size (longest side up to 768, the sky-ray 1024),
+made from the SAME 1024x1024 masters (the key and seed in the tables above; the three edited ones with a `_edit` suffix in
+`~/projects/neon_thicket/out/`) with the same steps (`clean_corners.py`, then `process_sprite.py --size 2N`); `capsule_spread`
+flipped, `crystal_mono` made from the 4K `crystal.png` as before. No upscaler was needed: the masters hold about 900 px of
+content, more than the 2x sizes. The game loads them when the scene is drawn bigger than 1080p (`art_set_sprites_hires`).
+**Video:** all 16 atlases rebaked from the same 1024x576 source frames (`review/10-video/<name>/frames`) at more detail: loops
+(`title`, `backdrop_*`) 704x396 in a 5x10 grid (3520x3960), intros and entrances 864x486 in 4x8 (4x7 for the Matriarch), with the
+same options as before plus `--cols 5` / `--cols 4`. Each is 50-65 MB on the GPU (was 13-16 MB). The model makes 1024x576, so true 4K
+video is not possible; the title now draws Glasswood's sharp 4K backdrop under its loop.
