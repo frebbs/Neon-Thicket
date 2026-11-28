@@ -141,6 +141,7 @@ add_library(neon_core STATIC
         src/systems/kvfile.c
         src/systems/save.c
         src/game/video.c
+        src/audio/sfx_m12.c
         src/game/world_grove_life.c
         src/systems/achievements.c
         src/systems/stats.c

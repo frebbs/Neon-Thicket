@@ -7,6 +7,7 @@
 #include "audio/audio.h"
 #include "core/config.h"
 #include "core/math.h"
+#include "game/boss.h"      /* GuardianKind, BossAttack */
 #include "game/rewards.h"   /* SpecialType: which special an EVT_SPECIAL_USED was */
 
 /* One row per event type that makes a sound. Events not listed (score
@@ -63,7 +64,7 @@ static const EventSound EVENT_SOUNDS[EVT_COUNT] = {
     [EVT_WISP_SHOT]     = { true, SFX_MOTH_SHOT,      0.9f },
     [EVT_BLIGHT_SPREAD] = { true, SFX_BLIGHT_SPREAD,  0.45f },
     [EVT_BLIGHT_CLEANSED] = { true, SFX_BLIGHT_CLEANSED, 0.9f },
-    [EVT_COIL_FRENZIED] = { true, SFX_WYRM_PHASE,     0.5f },
+    [EVT_COIL_FRENZIED] = { true, SFX_FRENZY,         0.6f },
     [EVT_WEAVER_ARRIVED] = { true, SFX_WEAVER_ARRIVE, 0.8f },
     [EVT_WEAVER_SHOT]   = { true, SFX_MOTH_SHOT,      0.9f },
     [EVT_THREAD_SPUN]   = { true, SFX_THREAD_SPIN,    0.8f },
@@ -72,9 +73,9 @@ static const EventSound EVENT_SOUNDS[EVT_COUNT] = {
     /* M6 / M7 (2026-11-28): stand-ins from the sounds the game has (TD-011).
      * A mirror's ping and a plate's knock are both a glance; the field
      * changing kind is a chorus of sprouts. */
-    [EVT_SHOT_REFLECTED] = { true, SFX_WYRM_GLANCE,   0.55f },
-    [EVT_FIELD_TRANSMUTED] = { true, SFX_CRYSTAL_SPROUT, 1.0f },
-    [EVT_COIL_PLATE_HIT] = { true, SFX_WYRM_GLANCE,   0.8f },
+    [EVT_SHOT_REFLECTED] = { true, SFX_MIRROR_PING,  0.6f },
+    [EVT_FIELD_TRANSMUTED] = { true, SFX_FIELD_SHIFT, 0.9f },
+    [EVT_COIL_PLATE_HIT] = { true, SFX_PLATE_KNOCK,   0.8f },
     /* Rewards (M8, 2026-11-28): Neon Bulwark's power-up sounds, which were
      * waiting in the synth unused, and stand-ins from the game's own
      * (TD-012). A weapon only sounds when it ENDS and a special by its kind:
@@ -84,27 +85,27 @@ static const EventSound EVENT_SOUNDS[EVT_COUNT] = {
     [EVT_WEAPON_CHANGED] = { true, SFX_POWER_DOWN,    0.8f },
     [EVT_SPECIAL_USED]   = { true, SFX_SPECIAL_USE,   1.0f },
     [EVT_MINE_TRIPPED]   = { true, SFX_BLAST,         1.0f },
-    [EVT_ELITE_ARRIVED]  = { true, SFX_BOSS_ALARM,    0.6f },
-    [EVT_ELITE_HIT]      = { true, SFX_WYRM_GLANCE,   0.7f },
+    [EVT_ELITE_ARRIVED]  = { true, SFX_ELITE_ARRIVE,  0.7f },
+    [EVT_ELITE_HIT]      = { true, SFX_ELITE_HIT,     0.8f },
     [EVT_ELITE_KILLED]   = { true, SFX_BLAST,         0.9f },
-    [EVT_UPGRADE_OFFERED] = { true, SFX_MEDAL,        1.0f },
+    [EVT_UPGRADE_OFFERED] = { true, SFX_UPGRADE_OFFER, 0.9f },
     [EVT_UPGRADE_MOVED]  = { true, SFX_MENU_MOVE,     1.0f },
     [EVT_UPGRADE_CHOSEN] = { true, SFX_ACHIEVEMENT,   1.0f },
     /* The four other guardians (2026-11-28): the Wyrm's sounds and other
      * stand-ins (TD-013) until the M12 sound pass gives each its own voice. */
     [EVT_GUARDIAN_ARRIVED]  = { true, SFX_WYRM_ARRIVE,  1.0f },
-    [EVT_GUARDIAN_HIT]      = { true, SFX_WYRM_CORE,    0.8f },
+    [EVT_GUARDIAN_HIT]      = { true, SFX_GUARD_HIT,    0.8f },
     [EVT_GUARDIAN_GLANCE]   = { true, SFX_WYRM_GLANCE,  0.7f },
-    [EVT_GUARDIAN_OPENED]   = { true, SFX_LANCE_READY,  0.9f },
-    [EVT_GUARDIAN_CLOSED]   = { true, SFX_LUMEN_DIM,    0.9f },
+    [EVT_GUARDIAN_OPENED]   = { true, SFX_GUARD_OPEN,   0.9f },
+    [EVT_GUARDIAN_CLOSED]   = { true, SFX_GUARD_CLOSE,  0.8f },
     [EVT_GUARDIAN_PHASE]    = { true, SFX_WYRM_PHASE,   0.9f },
     [EVT_GUARDIAN_ATTACK]   = { true, SFX_BOSS_ALARM,   0.6f },
     [EVT_VINE_CUT]          = { true, SFX_THREAD_CUT,   1.0f },
     [EVT_RING_HEALED]       = { true, SFX_MEDAL,        0.9f },
     [EVT_GUARDIAN_DEFEATED] = { true, SFX_WYRM_DEFEAT,  1.0f },   /* not for the Wyrm (it has EVT_WYRM_DEFEATED): see below */
     /* Modes (M10): stand-ins from the sounds there are (TECH_DEBT TD-014). */
-    [EVT_MODIFIER_STARTED]  = { true, SFX_WYRM_PHASE,   0.8f },   /* a two-tone call: this grove has a twist */
-    [EVT_THICKET_QUIET]     = { true, SFX_EXTRA_LIFE,   1.0f },   /* the long triumphant arpeggio */
+    [EVT_MODIFIER_STARTED]  = { true, SFX_MODIFIER,     0.9f },   /* a two-tone call: this grove has a twist */
+    [EVT_THICKET_QUIET]     = { true, SFX_VICTORY,      1.0f },   /* the long triumphant arpeggio */
 };
 
 bool sound_for_event(const GameEvent *e, SfxId *id, float *volume, float *pan)
@@ -123,9 +124,35 @@ bool sound_for_event(const GameEvent *e, SfxId *id, float *volume, float *pan)
     }
     *id     = EVENT_SOUNDS[e->type].id;
     *volume = EVENT_SOUNDS[e->type].volume;
-    if (e->type == EVT_SPECIAL_USED) {   /* value = a SpecialType */
-        if (e->value == SPECIAL_PRUNE || e->value == SPECIAL_BURST) *id = SFX_SMART_BOMB;   /* the two that clear things: a deep boom */
-        if (e->value == SPECIAL_STASIS) *id = SFX_SLOWMO;                                   /* time slowing down */
+    if (e->type == EVT_SPECIAL_USED) {   /* value = a SpecialType: each has its own voice (M12) */
+        switch (e->value) {
+        case SPECIAL_PRUNE:  *id = SFX_SPECIAL_PRUNE;  break;
+        case SPECIAL_MINE:   *id = SFX_SPECIAL_MINE;   break;
+        case SPECIAL_STASIS: *id = SFX_SPECIAL_STASIS; break;
+        case SPECIAL_BURST:  *id = SFX_SPECIAL_BURST;  break;
+        case SPECIAL_DRONE:  *id = SFX_SPECIAL_DRONE;  break;
+        default: break;
+        }
+    }
+    if (e->type == EVT_GUARDIAN_ARRIVED) {   /* value = a GuardianKind: each its own entrance */
+        switch (e->value) {
+        case GUARDIAN_MATRIARCH:  *id = SFX_MATRIARCH_ARRIVE; break;
+        case GUARDIAN_LANTERN:    *id = SFX_LANTERN_ARRIVE;   break;
+        case GUARDIAN_TANGLEWOOD: *id = SFX_TANGLE_ARRIVE;    break;
+        case GUARDIAN_HEART:      *id = SFX_HEART_ARRIVE;     break;
+        default: break;   /* the Wyrm keeps its own growl */
+        }
+    }
+    if (e->type == EVT_GUARDIAN_ATTACK) {   /* value = a BossAttack */
+        switch (e->value) {
+        case BOSS_ATTACK_VOLLEY:      *id = SFX_GUARD_VOLLEY; break;
+        case BOSS_ATTACK_PULL_WARN:   *id = SFX_GUARD_WARN;   break;
+        case BOSS_ATTACK_PULL:        *id = SFX_GUARD_PULL;   break;
+        case BOSS_ATTACK_VINE:        *id = SFX_GUARD_VINE;   break;
+        case BOSS_ATTACK_VINE_ROOTED: *id = SFX_GUARD_PULL;   break;   /* a vine taking root: the deep rumble */
+        case BOSS_ATTACK_PULSE:       *id = SFX_GUARD_PULSE;  break;
+        default: break;
+        }
     }
     if (e->type == EVT_SEGMENT_SHOT && e->value == 1) {
         *id = SFX_HEAD_BURST;            /* a head goes with a thump and a falling chime */

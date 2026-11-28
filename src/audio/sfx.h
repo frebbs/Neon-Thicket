@@ -90,6 +90,33 @@ typedef enum SfxId {
     SFX_WEAVER_ARRIVE,    /* a Weaver lands: a spinning, rising shimmer */
     SFX_THREAD_SPIN,      /* it spins a thread: a fast rising zip */
     SFX_THREAD_CUT,       /* a thread is cut: a high twang that falls away */
+    /* M12 (2026-11-28): the sound pass, own voices for the stand-ins (TECH_DEBT TD-011 to TD-014). Defined in sfx_m12.c. */
+    SFX_MIRROR_PING,      /* a mirror turns a shot: a bright high ping with a glint */
+    SFX_PLATE_KNOCK,      /* a shot knocks on an Armoured plate: a dull crystal knock */
+    SFX_FIELD_SHIFT,      /* a new grove changes the crystals: a rising shimmer */
+    SFX_FRENZY,           /* a Coil goes frenzied: an angry rising warble */
+    SFX_SPECIAL_PRUNE,    /* Prune Wave: a long sweeping whoosh over a falling boom */
+    SFX_SPECIAL_MINE,     /* Seed Mine planted: a low thunk and a small chime */
+    SFX_SPECIAL_STASIS,   /* Stasis: a glassy sweep falling as time freezes */
+    SFX_SPECIAL_BURST,    /* Lumen Burst: a flash of noise over a falling ring */
+    SFX_SPECIAL_DRONE,    /* Guardian drone: a rising hum that locks on */
+    SFX_ELITE_ARRIVE,     /* an Elite comes: a low brassy two-note horn */
+    SFX_ELITE_HIT,        /* an Elite takes a hit: a heavy clank */
+    SFX_UPGRADE_OFFER,    /* CHOOSE 1 OF 3 opens: a soft rising chord */
+    SFX_MATRIARCH_ARRIVE, /* the Bloom Matriarch: a warm pad swelling open */
+    SFX_LANTERN_ARRIVE,   /* the Abyss Lantern: a long sonar ping over a deep drone */
+    SFX_TANGLE_ARRIVE,    /* Tanglewood: a creaking, rustling growl */
+    SFX_HEART_ARRIVE,     /* the Blight Heart: two slow heartbeats */
+    SFX_GUARD_HIT,        /* a guardian's weak point is hurt: a ring and a thump */
+    SFX_GUARD_OPEN,       /* a weak point opens: a rising three-note call */
+    SFX_GUARD_CLOSE,      /* it closes again: a falling pair and a soft shut */
+    SFX_GUARD_VOLLEY,     /* the Matriarch throws seeds: a spitting whoosh */
+    SFX_GUARD_WARN,       /* the Lantern is about to pull: a rising sonar */
+    SFX_GUARD_PULL,       /* the pull / a vine rooting: a deep rumble */
+    SFX_GUARD_VINE,       /* Tanglewood starts a vine: a creak */
+    SFX_GUARD_PULSE,      /* the Heart pulses blight: a deep beat */
+    SFX_MODIFIER,         /* a grove modifier starts: a two-tone fanfare */
+    SFX_VICTORY,          /* THE THICKET IS QUIET: a long rising run */
     SFX_COUNT
 } SfxId;
 

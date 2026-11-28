@@ -13,27 +13,7 @@
 #include "audio/sfx.h"
 
 #include <SDL3/SDL.h>
-
-typedef enum Wave { WAVE_SQUARE, WAVE_SAW, WAVE_TRIANGLE, WAVE_SINE, WAVE_NOISE } Wave;
-
-typedef struct Layer {
-    Wave  wave;
-    float freq_start, freq_end;   /* Hz; slides exponentially (sounds even to the ear) */
-    float duration;               /* seconds */
-    float attack;                 /* seconds to fade in (avoids a click) */
-    float decay_power;            /* volume falls as (1 - t)^power: 1 = straight line,
-                                     >1 drops fast then tails off, <1 holds then drops */
-    float volume;
-    float duty;                   /* square only: fraction of the cycle spent "high" */
-    float filter_start, filter_end; /* low-pass amount, 1 = off, small = muffled */
-    int   steps;                  /* >1: jump the pitch in 'steps' notes (an arpeggio)... */
-    float step_ratio;             /* ...multiplying the frequency by this each note */
-} Layer;
-
-typedef struct SfxDef {
-    Layer layers[2];
-    int   layer_count;
-} SfxDef;
+#include "audio/sfx_internal.h"
 
 /* Designated initialisers ([SFX_X] = ...) tie each entry to its enum value,
  * so the table can't get out of order. Unmentioned fields are zero.
@@ -601,7 +581,7 @@ static void render_layer(const Layer *L, int sample_rate, float *out, int count)
 
 bool sfx_generate(SfxId id, int sample_rate, float **out_samples, int *out_count)
 {
-    const SfxDef *def = &SFX_DEFS[id];
+    const SfxDef *def = SFX_DEFS[id].layer_count > 0 ? &SFX_DEFS[id] : &SFX_DEFS_M12[id];
 
     /* The sound is as long as its longest layer. */
     float longest = 0.0f;
@@ -704,14 +684,16 @@ const char *sfx_name(SfxId id)
         [SFX_THREAD_SPIN]    = "thread_spin",
         [SFX_THREAD_CUT]     = "thread_cut",
     };
-    return (id >= 0 && id < SFX_COUNT) ? NAMES[id] : "unknown";
+    if (id < 0 || id >= SFX_COUNT) return "unknown";
+    return NAMES[id] != NULL ? NAMES[id] : sfx_m12_name(id);   /* the M12 sounds' names are with their designs */
 }
 
 bool sfx_important(SfxId id)
 {
     switch (id) {
     case SFX_SMART_BOMB: case SFX_PLAYER_EXPLODE: case SFX_EXTRA_LIFE: case SFX_ACHIEVEMENT:
-    case SFX_WYRM_ARRIVE: case SFX_WYRM_DEFEAT:
+    case SFX_WYRM_ARRIVE: case SFX_WYRM_DEFEAT: case SFX_MATRIARCH_ARRIVE: case SFX_LANTERN_ARRIVE:
+    case SFX_TANGLE_ARRIVE: case SFX_HEART_ARRIVE: case SFX_VICTORY:
         return true;
     default:
         return false;
