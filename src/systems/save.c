@@ -34,6 +34,10 @@ typedef struct KeyDef {
 static const KeyDef KEYS[] = {
     { "difficulty",    KEY_INT,  offsetof(Settings, difficulty),    0, DIFFICULTY_COUNT - 1 },
     { "mode",          KEY_INT,  offsetof(Settings, mode),          0, MODE_COUNT - 1 },
+    { "ship",          KEY_INT,  offsetof(Settings, ship),          0, SHIP_COUNT - 1 },
+    /* offsetof can also name ONE ELEMENT of an array field. */
+    { "ship_fast_unlocked",  KEY_BOOL, offsetof(Settings, ship_unlocked[SHIP_FAST]),  0, 1 },
+    { "ship_heavy_unlocked", KEY_BOOL, offsetof(Settings, ship_unlocked[SHIP_HEAVY]), 0, 1 },
     { "sprites",       KEY_BOOL, offsetof(Settings, sprites),       0, 1 },
     { "background",    KEY_BOOL, offsetof(Settings, background),    0, 1 },
     { "bloom",         KEY_BOOL, offsetof(Settings, bloom),         0, 1 },
@@ -63,6 +67,7 @@ static const char *bind_name(Action a)
     case ACTION_MOVE_UP:    return "move_up";
     case ACTION_MOVE_DOWN:  return "move_down";
     case ACTION_DASH:       return "dash";
+    case ACTION_USE:        return "use";
     case ACTION_MENU:       return "pause";
     default:                return NULL;   /* not rebindable: never saved */
     }

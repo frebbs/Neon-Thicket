@@ -18,9 +18,11 @@ static const Color SEED_SPARK = { 0.7f, 1.0f, 0.4f, 1.0f };   /* lime, like the 
 
 bool sower_spawn_now(World *w)
 {
-    const Sower *o = sower_spawn(&w->critters, &w->rng);
-    if (o != NULL) world_emit(w, EVT_SOWER_ARRIVED, 0, o->pos.x);
-    return o != NULL;
+    Sower *o = sower_spawn(&w->critters, &w->rng);
+    if (o == NULL) return false;
+    world_emit(w, EVT_SOWER_ARRIVED, 0, o->pos.x);
+    rewards_maybe_elite(w, &o->elite, &o->hp, o->pos.x);   /* from elite_first_wave: perhaps an Elite */
+    return true;
 }
 
 static bool seed_in(const CritterSet *s, int col, int row)
@@ -84,9 +86,11 @@ static void kill_sower(World *w, int i)
     Sower *o = &w->critters.sowers[i];
     particles_explosion(&w->particles, o->pos, SEED_SPARK);
     world_combo_hit(w, o->pos.x);
-    world_add_score(w, tune.score_sower, o->pos.x);
-    world_emit(w, EVT_SOWER_SHOT, tune.score_sower, o->pos.x);
+    int points = rewards_creature_points(tune.score_sower, o->elite);
+    world_add_score(w, points, o->pos.x);
+    world_emit(w, EVT_SOWER_SHOT, points, o->pos.x);
     o->alive = false;
+    rewards_creature_killed(w, CREATURE_SOWER, o->pos, o->elite);   /* perhaps a capsule */
 }
 
 static void kill_seed(World *w, int i)
@@ -103,7 +107,8 @@ bool sowers_shot(World *w, Vec2 p)
 {
     int i = sower_at(&w->critters, p, tune.sower_hit_radius);
     if (i >= 0) {
-        kill_sower(w, i);
+        Sower *o = &w->critters.sowers[i];
+        if (!rewards_elite_absorbs(w, &o->hp, o->pos)) kill_sower(w, i);   /* (an Elite takes several hits) */
         return true;
     }
     int col, row;

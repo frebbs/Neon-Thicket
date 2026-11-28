@@ -4,8 +4,10 @@
  * Every tick runs the same systems in the same order, so a seed and the
  * inputs always replay the same game (tools/replay.c checks that):
  *   the Pruner moves and fires -> shots fly and hit crystals or segments ->
- *   the wave's Coils enter and step -> a Coil touching the Pruner costs a
- *   life -> the wave is cleared when no segment is left.
+ *   capsules and specials (world_rewards.c) -> the wave's Coils enter and
+ *   step -> a Coil touching the Pruner costs a life -> the wave is cleared
+ *   when no segment is left.
+ * The dev cheats are in world_cheats.c.
  * ============================================================================= */
 
 #include "game/world.h"
@@ -55,7 +57,7 @@ void world_combo_hit(World *w, float x)
 {
     int before = SDL_max(w->combo, 1);
     w->combo = (w->combo_time > 0.0f) ? SDL_min(before + 1, tune.combo_max) : 1;
-    w->combo_time = tune.combo_window;
+    w->combo_time = world_combo_window(w);   /* (an upgrade makes it longer) */
     if (w->combo != before) world_emit(w, EVT_COMBO_CHANGED, w->combo, x);
 }
 
@@ -87,8 +89,9 @@ void world_add_score(World *w, int points, float x)
 void world_crystal_broken(World *w, float x)
 {
     world_emit(w, EVT_CRYSTAL_BROKEN, 0, x);
-    if (w->lance_charge >= tune.lance_crystals) return;
-    if (++w->lance_charge == tune.lance_crystals) world_emit(w, EVT_LANCE_READY, 0, w->pruner.pos.x);
+    const int need = world_lance_need(w);   /* fewer with LANCE+ or the Keen Lance upgrade */
+    if (w->lance_charge >= need) return;
+    if (++w->lance_charge == need) world_emit(w, EVT_LANCE_READY, 0, w->pruner.pos.x);
 }
 
 int world_wave_coils(int wave)
@@ -207,7 +210,8 @@ void world_start(World *w, const GameSetup *setup)
     w->demo       = s.demo;
     w->speed_percent = s.speed_percent > 0 ? s.speed_percent : 100;
     w->cheat_infinite_lives = s.infinite_lives;
-    w->cheated    = s.infinite_lives;
+    w->cheated    = s.infinite_lives || s.cheat_ship;
+    w->ship       = (s.ship >= 0 && s.ship < SHIP_COUNT) ? s.ship : SHIP_BALANCED;
     w->lives      = difficulty_profile(w->difficulty)->lives;
     w->next_extra_life = tune.extra_life_every;
     w->combo = 1;
@@ -299,7 +303,7 @@ void world_bloom_burst(World *w, int col, int row)
 static void fire_lance(World *w)
 {
     const Pruner *p = &w->pruner;
-    const float x = p->pos.x, half = tune.lance_half_width;
+    const float x = p->pos.x, half = world_lance_half_width(w);   /* wider with LANCE+ */
     int hit[COIL_SEG_MAX], count = 0;
     for (int k = 0; k < COIL_MAX; k++) {
         const Coil *c = &w->coils.coils[k];
@@ -369,6 +373,7 @@ void world_kill_pruner(World *w)
     for (int i = 0; i < PRUNER_SHOT_MAX; i++) p->shots[i].active = false;
     w->wave_life_lost = true;
     combo_break(w);
+    rewards_player_died(w);        /* the capsule weapon loses a level */
     if (!w->cheat_infinite_lives) w->lives--;
     particles_player_explosion(&w->particles, p->pos);
     world_add_trauma(w, tune.trauma_death);
@@ -447,9 +452,10 @@ static void update_dead_pruner(World *w)
 void world_update_player(World *w, const Input *in, float dt)
 {
     Pruner *p = &w->pruner;
+    rewards_apply_stats(w);   /* this tick's speed, shots in flight...: the craft, the upgrades, the capsule weapon */
     if (pruner_update(p, in, &w->grid, dt)) {
         particles_muzzle_flash(&w->particles, vec2(p->pos.x, p->pos.y - tune.pruner_size * 0.5f), WORLD_CRYSTAL_SPARK);
-        world_emit(w, EVT_SHOT_FIRED, 0, p->pos.x);
+        world_emit(w, EVT_SHOT_FIRED, w->rewards.weapon, p->pos.x);   /* value: the capsule weapon that is on (0 = the plain shot) */
     }
     if (p->dashed) world_emit(w, EVT_DASHED, 0, p->pos.x);
     if (p->dash_time > 0.0f) {   /* an after-image: sparks left behind along the dash */
@@ -457,8 +463,9 @@ void world_update_player(World *w, const Input *in, float dt)
     }
     /* A FRESH press of FIRE with the lance charged releases it (holding FIRE
      * keeps shooting as usual). */
-    if (p->alive && w->lance_charge >= tune.lance_crystals && input_pressed(in, ACTION_FIRE)) fire_lance(w);
+    if (p->alive && w->lance_charge >= world_lance_need(w) && input_pressed(in, ACTION_FIRE)) fire_lance(w);
     world_update_shots(w, dt);
+    rewards_update(w, in, dt);   /* capsules, the weapon's clock, USE and the specials at work */
 }
 
 /* A Coil head beside a lumen crystal dims it: that lumen pays nothing at
@@ -481,7 +488,7 @@ static void dim_touched_lumens(World *w)
 
 static void update_playing(World *w, const Input *in, float dt)
 {
-    w->wave_time += dt;
+    if (w->rewards.stasis <= 0.0f) w->wave_time += dt;   /* (STASIS holds the wave's clock: no Coil enters) */
     while (w->spawn_next < w->spawn_count && w->wave_time >= w->spawns[w->spawn_next].delay) {
         const WaveSpawn *s = &w->spawns[w->spawn_next++];
         if (s->wyrm) {
@@ -492,14 +499,16 @@ static void update_playing(World *w, const Input *in, float dt)
     }
     world_update_player(w, in, dt);
 
-    int bounces = coil_update(&w->coils, &w->grid, dt);
+    /* STASIS (a special, perhaps fired this very tick): while it holds, no Coil moves. */
+    const bool frozen = w->rewards.stasis > 0.0f;
+    int bounces = frozen ? 0 : coil_update(&w->coils, &w->grid, dt);
     for (int i = 0; i < bounces; i++) rootline_sprout(w);
     coils_update(w);                       /* Root Coils blight the crystals they pass through */
     dim_touched_lumens(w);
     if (w->guardian) guardian_update(w);   /* armour for new heads, crumbling, phases */
 
     Pruner *p = &w->pruner;
-    if (world_pruner_hittable(w) && coil_segment_at(&w->coils, p->pos, tune.pruner_hit_radius) >= 0) {
+    if (world_pruner_hittable(w) && coil_segment_at(&w->coils, p->pos, tune.pruner_hit_radius * world_pruner_hit_scale(w)) >= 0) {
         world_kill_pruner(w);
     }
     update_dead_pruner(w);
@@ -518,7 +527,7 @@ static void update_playing(World *w, const Input *in, float dt)
         w->harvest = grid_count_bright_lumens(&w->grid);   /* the ones no Coil touched */
         if (w->harvest > 0) {
             world_emit(w, EVT_HARVEST, w->harvest, (float)GAME_WIDTH * 0.5f);
-            world_add_score(w, tune.score_lumen * w->harvest, (float)GAME_WIDTH * 0.5f);
+            world_add_score(w, world_lumen_score(w) * w->harvest, (float)GAME_WIDTH * 0.5f);
         }
         world_set_phase(w, PHASE_WAVE_CLEAR);
     }
@@ -562,6 +571,9 @@ void world_update(World *w, const Input *in, float dt)
     case PHASE_HARVEST_RUN:
         harvest_run_update(w, in, dt);
         break;
+    case PHASE_UPGRADE:
+        upgrades_update(w, in, dt);   /* choose 1 of 3; then the next grove's first wave */
+        break;
     case PHASE_GAME_OVER:
         /* FIRE plays again (after a moment, so a held FIRE can't skip the
          * screen): the same setup with the next seed. */
@@ -600,68 +612,7 @@ float world_music_intensity(const World *w)
 
 void world_apply_autofire(const World *w, Input *in)
 {
-    if (w->phase == PHASE_GAME_OVER) return;   /* there FIRE means "play again": never pressed for you */
+    if (w->phase == PHASE_GAME_OVER || w->phase == PHASE_UPGRADE) return;   /* there FIRE means "play again" / "take this one": never pressed for you */
     in->down[ACTION_FIRE] = true;
     in->pressed[ACTION_FIRE] = !in->was_down[ACTION_FIRE];
-}
-
-void world_cheat_set_infinite_lives(World *w, bool on)
-{
-    w->cheat_infinite_lives = on;
-    if (on) w->cheated = true;   /* a cheat marks the whole run, even if switched off again */
-}
-
-void world_cheat_skip_wave(World *w)
-{
-    w->cheated = true;
-    world_start_wave(w, w->wave + 1);
-}
-
-void world_cheat_set_immortal(World *w, bool on)
-{
-    w->cheat_immortal = on;
-    if (on) w->cheated = true;
-}
-
-void world_cheat_to_guardian(World *w)
-{
-    w->cheated = true;
-    int wave = w->wave + 1;
-    while (!guardian_wave(wave)) wave++;
-    world_start_wave(w, wave);
-}
-
-void world_cheat_clear_wave(World *w)
-{
-    if (w->phase != PHASE_PLAYING && w->phase != PHASE_WAVE_INTRO) return;
-    w->cheated = true;
-    for (int k = 0; k < COIL_MAX; k++) w->coils.coils[k].active = false;   /* every Coil (or Wyrm piece) gone */
-    w->spawn_next = w->spawn_count;                                         /* and none still to come */
-    if (w->phase == PHASE_WAVE_INTRO) world_set_phase(w, PHASE_PLAYING);    /* the clear happens next tick */
-}
-
-void world_cheat_charge_lance(World *w)
-{
-    w->cheated = true;
-    w->lance_charge = tune.lance_crystals;
-}
-
-void world_cheat_spawn_creature(World *w)
-{
-    w->cheated = true;
-    int kind = w->cheat_creature;
-    w->cheat_creature = (kind + 1) % 7;
-    if (kind == 0) creatures_spawn_moth(w);
-    else if (kind == 1) sower_spawn_now(w);
-    else if (kind == 2) wisp_spawn_now(w);
-    else if (kind == 3) weaver_spawn_now(w);
-    else if (w->phase == PHASE_PLAYING) {   /* 4, 5, 6: an Armoured, a Phase, a Root Coil (types 1..3) */
-        coils_spawn(w, world_wave_coil_length(w->wave), kind % 2 == 0 ? 1 : -1, (CoilType)(kind - 3));
-    }
-}
-
-void world_cheat_spawn_moth(World *w)
-{
-    w->cheated = true;
-    creatures_spawn_moth(w);
 }

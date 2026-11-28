@@ -12,7 +12,9 @@ an AI coding agent working together.
 > crystals behind; crystals regrow, gold lumen crystals are harvested at the end of a wave and orange blooms burst
 > in chains; waves get longer and faster; lives, a combo, high-score tables, an attract mode and a first set of
 > achievements work, with first-pass sprites, sounds and music in 1080p and 4K. Every wave has its own colours (the
-> field itself carries over, as in the classic games); every fifth wave is Glasswood's guardian, the Lattice Wyrm, followed by a Harvest Run. The rest of "Planned features" is still to come;
+> field itself carries over, as in the classic games); every fifth wave is Glasswood's guardian, the Lattice Wyrm, followed by a Harvest Run
+> and a choice of one of three upgrades. Creatures drop power-up capsules (three weapons that level up, five
+> specials kept in three slots), Elites turn up from wave 4, and there are three craft to fly (two to unlock). The rest of "Planned features" is still to come;
 > [DESIGN.md](DESIGN.md) has the details and milestones.
 
 ## Planned features
@@ -57,11 +59,17 @@ file and line. To turn them off, pass `-DNEON_SANITIZE=OFF`.
 | Fire (hold: one shot in flight at a time, so a close hit fires faster) | Space or Z | A / right shoulder |
 | Lance (charged by breaking crystals: a bar under the craft; tap fire when it glows) | tap Space or Z | tap A |
 | Slip dash (a quick burst you can slip through a Coil with; short cooldown) | Left Shift or X | X / left shoulder |
+| Use special (fires the first of the three slots in the top strip; the others move up) | E or C | Y |
+| Choose an upgrade (after a guardian's Harvest Run) | left / right, then fire | left / right, then A |
 | Pause | Esc | Start |
 | Menus | Arrows, Enter / Space, Esc | D-pad, A, B |
 | After game over | Space: play again, Esc: title | A / Start |
 
-Move (all four directions), fire, dash and pause can be rebound in **Settings > Controls**. **Settings > Graphics** switches between the
+Capsules are picked up by touch: a **pill** is a weapon (RAPID, SPREAD or LANCE+; the same one again raises its
+level, up to 3), a **round badge** is the special it shows. On the launch screen, **CRAFT** picks the Pruner, the
+Sickle (unlocked by beating a guardian) or the Mattock (by reaching Tidelight Reef, wave 11).
+
+Move (all four directions), fire, dash, use special and pause can be rebound in **Settings > Controls**. **Settings > Graphics** switches between the
 generated sprites and pure vector shapes.
 
 ## For developers
@@ -82,17 +90,20 @@ cmake --build build --target neon_sfx_dump && ./build/neon_sfx_dump review/2-sou
   | Key | Cheat |
   |---|---|
   | F1 | show / hide the cheat list |
+  | F2 | the next gift in turn: a capsule of each kind falls by the Pruner (rapid, spread, lance+, a special), then each special goes straight into the rack |
   | F4 | game speed: 1x, 2x, 4x, 1/2x |
-  | F5 | the next in turn, now: a Lantern Moth, a Sower, a Blight Wisp, a Weaver, then an Armoured, a Phase and a Root Coil |
-  | F6 | clear the wave (every Coil, or the Wyrm, gone; a guardian wave goes on to the Harvest Run) |
+  | F5 | the next in turn, now: a Lantern Moth, a Sower, a Blight Wisp, a Weaver, an Armoured, a Phase and a Root Coil, then an Elite moth, Sower, Wisp and Weaver |
+  | F6 | clear the wave (every Coil, or the Wyrm, gone; a guardian wave goes on to the Harvest Run); in a Harvest Run: end it (on to the upgrade choice) |
   | F7 | reload `data/tuning.cfg` |
-  | F8 | charge the lance |
+  | F8 | charge the lance; on the launch screen: every craft unlocked for this session (a game in an unearned craft is cheated) |
   | F9 | immortal: nothing can kill the Pruner (stays on for the next game) |
   | F10 | skip to the next wave |
   | F11 | skip to the next guardian wave |
 - **`NEON_SCENE=play ./build/neon_thicket`** (Debug): opens straight into a game; **`NEON_SCENE=bot`** opens the
   attract-mode demo (a simple scripted player; nothing it does counts). Leaving the title alone for 25 seconds
-  starts the same demo.
+  starts the same demo. **`NEON_SCENE=launch`** opens the launch screen (the craft preview).
+- **`NEON_GIFTS=7`** (Debug, with `NEON_SCENE`): the F2 cheat that many times at the start, and an Elite of each
+  creature; **`NEON_GIFTS=upgrade`** opens straight on the choose-1-of-3 screen.
 - **`NEON_WAVE=5`** (Debug, with `NEON_SCENE`): starts at that wave, e.g. the guardian (a cheat: nothing counts).
   Each grove's first wave shows what is new in it: 6 Ember Hollow (more blooms, Armoured Coils), 11 Tidelight Reef
   (mirror crystals, Phase Coils), 16 Circuit Orchard (thorn crystals, Root Coils), 21 Duskheart (all of them).

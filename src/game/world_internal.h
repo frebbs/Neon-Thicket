@@ -1,8 +1,10 @@
 /* =============================================================================
  * game/world_internal.h: the World's helpers shared by its own files only
  *
- * The rules of a session are split by job: world.c (the tick, waves, shots,
- * the Pruner) and world_guardian.c (the Lattice Wyrm and the Harvest Run).
+ * The rules of a session are split by job: world.c (the tick, waves, the
+ * Pruner), world_shots.c, world_coils.c, world_guardian.c (the Lattice Wyrm
+ * and the Harvest Run), one file per creature, world_rewards.c /
+ * world_specials.c / world_upgrades.c (M8's rewards) and world_cheats.c.
  * They share these helpers. Only world*.c include this file: everything else
  * uses world.h. (CLAUDE.md: a module split over several files shares its
  * private helpers through a <module>_internal.h.)
@@ -43,6 +45,49 @@ bool coils_spawn(World *w, int length, int side, CoilType type);   /* a Coil ent
 bool coils_plate_shot(World *w, int seg);               /* true: an Armoured head's plate took the shot */
 void coils_after_cut(World *w, const CoilHit *hit);     /* a cut Armoured Coil: its new head grows a plate */
 void coils_update(World *w);                            /* once a tick: Root Coils blight what they pass through */
+
+/* world_rewards.c: capsules, the capsule weapons, Elites ------------------- */
+
+/* Writes the Pruner's numbers for this tick: the tuning file's, changed by
+ * the craft, the upgrades taken and the capsule weapon that is on. */
+void rewards_apply_stats(World *w);
+/* Once a tick while the Pruner is in play: capsules fall, lie and are
+ * picked up, the weapon runs down, USE fires a special, and the specials
+ * that are out do their work (specials_update). */
+void rewards_update(World *w, const Input *in, float dt);
+/* A capsule of 'kind' appears at 'at' and starts sinking. False: the pool is full. */
+bool rewards_drop_capsule(World *w, Vec2 at, CapsuleKind kind);
+/* Which capsule a drop is: a special, or one of the three weapons (rolled). */
+CapsuleKind rewards_roll_capsule(World *w);
+/* The Pruner takes a capsule: a weapon applies (or levels up); a special
+ * capsule's 'special' goes into a free slot (or scores if all are full). */
+void rewards_take(World *w, CapsuleKind kind, SpecialType special);
+/* A creature of 'kind' was destroyed at 'pos': an Elite always drops a
+ * capsule, the others by tune.capsule_chance. */
+void rewards_creature_killed(World *w, CreatureKind kind, Vec2 pos, bool elite);
+void rewards_player_died(World *w);                   /* the capsule weapon loses tune.weapon_death_levels */
+/* A creature has just arrived: from tune.elite_first_wave it may be an
+ * Elite (tune.elite_chance); then *elite and *hp are set. 'x': where (for the sound). */
+void rewards_maybe_elite(World *w, bool *elite, Uint8 *hp, float x);
+/* A hit reached a creature with '*hp' hits left: true if it SURVIVES it (an
+ * Elite with hits to spare: one is taken off). False: destroy it. */
+bool rewards_elite_absorbs(World *w, Uint8 *hp, Vec2 pos);
+int  rewards_creature_points(int base, bool elite);   /* an Elite is worth tune.elite_score times as much */
+float rewards_capsule_ground_time(const World *w);    /* seconds a capsule lies before it fades */
+float world_pruner_hit_scale(const World *w);         /* x the radii at which things destroy the Pruner (the craft's size) */
+
+/* world_specials.c: the five specials -------------------------------------- */
+
+bool specials_gain(World *w, SpecialType type);       /* into the first free slot; false: all three are full */
+void specials_use(World *w);                          /* fires slot 1 (if any); the others move up */
+void specials_update(World *w, float dt);             /* mines wait for a head, the drone orbits and hits, stasis and the flashes run down */
+
+/* world_upgrades.c: choose 1 of 3 after a guardian ------------------------- */
+
+void  upgrades_after_guardian(World *w);              /* the Harvest Run is over: PHASE_UPGRADE (or straight on, if nothing is left to offer) */
+void  upgrades_update(World *w, const Input *in, float dt);   /* left / right moves, FIRE takes; then the next wave */
+void  upgrades_take(World *w, UpgradeType type);      /* one more level of it (an extra life is given at once) */
+float upgrades_bonus(const World *w, UpgradeType type);       /* levels taken x tune.upgrade_step: what the rules add or multiply by */
 
 void world_kill_pruner(World *w);                     /* a life lost */
 bool world_pruner_hittable(const World *w);           /* can something kill it now (not invulnerable, not the immortal cheat) */
@@ -98,6 +143,18 @@ void world_draw_blight(Renderer *r, const Art *art, Vec2 c, float s, float lit, 
 void world_draw_ngon(Renderer *r, Vec2 c, float radius, int n, float turn, float width, Color color);   /* a regular polygon outline */
 void world_draw_sprite_fit(Renderer *r, const Texture *tex, Vec2 p, float size, float turn, Color tint); /* longer side fitted to 'size' */
 void world_draw_head_glow(Renderer *r, const CoilField *f, int index, Vec2 p, float s);                  /* a head's halo and leading spark */
+
+/* world_draw_rewards.c: capsules, specials, Elites, the choice screen ------- */
+
+/* In the field (they shake with it): capsules, Seed Mines, the drone, the
+ * Coils' frost while STASIS holds, the flashes of the burst and the Prune Wave. */
+void world_draw_rewards(const World *w, Renderer *r, const Art *art, float alpha);
+/* Over the HUD: the weapon and its timer, the three special slots, and in
+ * PHASE_UPGRADE the three cards to choose from. */
+void world_draw_rewards_hud(const World *w, Renderer *r, const Art *art);
+/* The mark of an Elite round a creature drawn 'size' across: a turning
+ * double ring with one pip per hit it still takes. */
+void world_draw_elite_ring(Renderer *r, Vec2 p, float size, float time, int hp);
 
 /* world_draw_types.c: the looks of M6 / M7's new things -------------------- */
 

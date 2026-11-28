@@ -118,7 +118,16 @@ Ultrawide screens keep the 16:9 field (letterboxed), so nobody gets more room th
   around the ship. It does not pass through crystals.
 - **Mouse / trackball control (new, option):** relative mouse motion moves the Pruner directly,
   for the arcade trackball feel. Keyboard, gamepad and mouse all work at once.
-- Three ships with unlocks, as in Neon Bulwark (balanced, fast, heavy), from M7.
+- **Three craft with unlocks (BUILT 2026-11-28, `game/ship.c`):** THE PRUNER (balanced, always open), THE SICKLE
+  (fast: speed x1.2, dash cooldown x0.7, a little smaller to hit, but its shot flies at x0.8, so it fires less
+  often), THE MATTOCK (heavy: speed x0.85, broader to hit x1.25, dash cooldown x1.15, but two shots in flight).
+  Chosen on the launch screen (a CRAFT row and a preview), saved, and stored with a hi-score.
+  **Decided (proposed by the agent, reviewed and approved by the author in play):** the three names (garden tools, to fit the Pruner); the unlock
+  rules (the Sickle: beat any guardian once; the Mattock: reach wave 11, Tidelight Reef, once), kept in the save
+  file by an event listener rather than tied to achievements as in Neon Bulwark (the full achievement set is M11);
+  "wider" for the heavy craft means easier for Coils and moths to hit and drawn bigger, NOT a bigger square
+  against crystals (it must still fit the one-cell gaps); no craft changes the lives; F8 on the launch screen is
+  the unlock-all cheat (a game in an unearned craft is marked cheated).
 
 ### Coils (the segmented enemy)
 | Type | From | Behaviour |
@@ -209,7 +218,7 @@ Each has its own behaviour, not a reskin of a classic one (see LEGAL.md, "origin
 | **Sower** (BUILT 2026-11-28, from wave 3) | Drifts diagonally and bounces off the edges, dropping **seeds** that sprout into crystals 2 s later. A seed shot before it sprouts scores. |
 | **Blight Wisp** (BUILT 2026-11-28, from wave 6: Ember Hollow) | Weaves across the middle of the field on a sine path and infects the crystals it touches. Blight spreads to neighbours, never regrows, pays no harvest and frenzies Coils; a shot cleanses a blighted crystal and the blighted ones touching it. |
 | **Weaver** (BUILT 2026-11-28, from wave 11: Tidelight Reef) | Lands between two crystals and spins a **light thread** between them. The thread blocks shots, and Coils turn at it. Shoot an anchor crystal to cut it. |
-| **Elite** (later) | A mini-boss version of a creature: bigger, several hits, always drops a capsule. |
+| **Elite** (BUILT 2026-11-28, from wave 4) | A mini-boss version of a creature: bigger (x1.45), four shots, worth five times the points, always drops a capsule. Any moth, Sower, Wisp or Weaver arriving has a 15% chance to be one; it wears a turning magenta ring with a pip per hit left. **Decided (proposed by the agent, reviewed and approved by the author in play):** an Elite behaves exactly as its kind (no new moves); the lance destroys it at once; specials (the drone, the burst) take one hit off at a time. |
 
 ### Living groves: DRAFT proposal (2026-11-27, for the author)
 The author: "make it come alive and make use of the HD ability... the background alive... more images that are
@@ -305,7 +314,42 @@ and a generated sprite with vector fallback:
   crystal in the root zone), **Seed Mine** (a Coil head that touches it loses its first segments),
   **Stasis** (Coils freeze for 4 s), **Lumen Burst** (lights a dark grove and damages everything
   near the Pruner), **Guardian** (an orbiting drone).
+  **BUILT 2026-11-28** (`game/rewards.h`, `world_rewards.c`, `world_specials.c`): a shot creature drops a capsule
+  by chance (moth 12%, Sower 25%, Wisp and Weaver 30%), an Elite and a guardian always; it sinks slowly to the
+  bottom of the root zone, lies 8 s (blinking at the end) and is taken by touch. Weapons last 20 s of play and have
+  three levels: RAPID (+1 / +2 / +3 shots in flight, faster shots), SPREAD (a fan of 3, then 5, then 5 with a second
+  volley in flight; mirrors turn the fan's shots too), LANCE+ (the lance charges from 70 / 55 / 40% of the crystals
+  and its beam is 1.5 / 2 / 2.5 times as wide). Specials: USE (E / pad Y, rebindable) fires slot 1 and the rack
+  moves up. The top strip shows the weapon (level pips and a draining bar) and the three slots.
+  **Decided (proposed by the agent, reviewed and approved by the author in play):**
+  - **One USE button, no slot-cycling button:** the order you pick specials up is the order you get them.
+  - **A special capsule shows which special it holds** (rolled when it drops, not on pickup), so taking it is a
+    choice; with all three slots full it pays 1,000 points instead.
+  - **A weapon capsule is a pill, a special a round badge** (the art agent's sprites; vector fallbacks for all).
+  - A **different** weapon capsule replaces the weapon at level 1 (no stacking); the same one adds a level and
+    refills the clock. The clock only runs while a wave is played. **Losing a life costs one level**, not the weapon.
+  - Capsules sink **through** crystals and land on the row above the bottom (nothing can ever grow there), so one
+    can always be reached; Harvest Run moths drop nothing; a guardian leaves a special capsule at the start of its run.
+  - A SPREAD fan's side shots don't count against the shots-in-flight limit (waiting for them made SPREAD slower
+    than the plain shot) and never count as a miss.
+  - **Specials leave no crystals** where they destroy segments (as the lance). On the Wyrm they count as a shot on
+    each segment reached (plates glance, cores break); only the **Seed Mine** blows through armour: the first
+    head to touch it loses 4 segments. Up to 4 mines lie at once, 30 s each.
+  - **Stasis** freezes the Coils and the wave's clock (none enters) but not the creatures, and a frozen Coil still
+    kills on touch. **Lumen Burst** is damage (radius 260: segments and creatures destroyed, 2 hits off every
+    crystal) and a flash; lighting a dark grove waits for the DARK GROVE modifier (M10).
+  - The **Guardian drone** orbits for 12 s of play and hits one thing every 0.12 s.
+  - The demo bot goes for a lying capsule while the Coils are high, and fires a special when a Coil is in the root zone.
 - **Upgrades:** choose 1 of 3 after every boss, lasting the run (from Neon Bulwark's list, adapted).
+  **BUILT 2026-11-28** (`world_upgrades.c`): after the Harvest Run the game waits on three cards (a new World phase,
+  drawn over the dimmed field): left / right, FIRE. Nine upgrades, numbers in `upgrade_step` / `upgrade_max`:
+  EXTRA SHOT (+1 in flight, 2 levels), SWIFT SHOT (+12% shot speed), FLEET (+8% speed), QUICK SLIP (-18% dash
+  cooldown), KEEN LANCE (-15% crystals), LONG COMBO (+0.4 s), NEW GROWTH (a life now), LASTING LIGHT (+30% weapon
+  and capsule time), RICH HARVEST (+25% lumen points); three levels each unless said.
+  **Decided (proposed by the agent, reviewed and approved by the author in play):** the choice comes AFTER the Harvest Run (so the run stays a
+  breather and the choice opens the next grove); the nine upgrades and their names; FIRE is ignored for the first
+  0.6 s, and after 30 s the card under the cursor is taken (so the game never hangs: the demo and the replay bot
+  just tap FIRE and get the middle card); a maxed upgrade (or a life at the lives cap) is never offered.
 - **Extra lives** at score thresholds.
 
 ### Modes and difficulty
@@ -385,8 +429,8 @@ every file starts with a comment block; files at most 800 lines, functions at mo
 | 4 (part) | **Juice** particles, shake, hit-stop, the charge lance, the slip dash, the head's glow, entry warnings, the root vine and the combo ring are in (on `feature/m4-feel`); the real sound set is not | Hit-stop, shake, particles, split and harvest effects, first synth SFX, charge lance and slip dash. |
 | 5 (part) | **Assets pass 1** reviewed sprites (Pruner, Coil head and segment, crystal), Glasswood backdrop in 1080p and 4K, menu and game music, sprites / vectors switch are in (reviewed by the author); the atlas is not |
 | 6 ✅ (built) | **The living thicket** regrowth, lumen and bloom crystals (2026-11-27), blight (with the Wisp), mirror and thorn crystals and a crystal mix per grove (2026-11-28, built) | Regrowth, lumen, bloom, mirror and thorn crystals, blight. |
-| 7 (part) | **Creatures** the Lantern Moth (2026-11-27), the Sower, the Blight Wisp with blight and frenzy, the Weaver with threads, and the Armoured, Phase and Root Coils (2026-11-28) are in | Lantern Moth, Sower, Blight Wisp, Weaver, Coil variants, ships and unlocks. |
-| 8 (part) | **Guardians and rewards** the Lattice Wyrm and the Harvest Run are in (Glasswood slice) | Five bosses, Harvest Run bonus stage, power-ups, specials, upgrades, Elites. |
+| 7 ✅ (built) | **Creatures** the Lantern Moth (2026-11-27), the Sower, the Blight Wisp with blight and frenzy, the Weaver with threads, the Armoured, Phase and Root Coils, and the three craft with their unlocks (2026-11-28, the last two built) | Lantern Moth, Sower, Blight Wisp, Weaver, Coil variants, ships and unlocks. |
+| 8 (part) | **Guardians and rewards** the Lattice Wyrm and the Harvest Run are in (Glasswood slice); power-up capsules, the three weapons, the five specials, upgrades and Elites are in (2026-11-28, built); the other four guardians are not | Five bosses, Harvest Run bonus stage, power-ups, specials, upgrades, Elites. |
 | 9 (part) | **Groves and the video pipeline** the five groves with palettes, backdrops and depth layers are in (2026-11-28); their music and the video loops are not | Five groves with palettes, backdrops and music; video loops tried for the title, grove intros and boss entrances (`video_to_atlas.py`), kept only where they earn their memory. |
 | 10 | **Modes** | Classic data file, Endless generator and modifiers, Daily, top-10 tables. |
 | 11 | **Achievements and stats** | Achievement data and screen, toasts, lifetime stats. |

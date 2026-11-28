@@ -24,6 +24,7 @@ typedef enum Action {
     ACTION_MOVE_DOWN,
     ACTION_FIRE,
     ACTION_DASH,        /* Left Shift / X, pad X (west) or left shoulder */
+    ACTION_USE,         /* E / C, pad Y (north): fire the special in slot 1 (M8) */
     ACTION_MENU,        /* Esc / Start: pause in game, back in menus */
     /* Menu navigation (FIXED). FIRE also confirms in menus, so Space works there too. */
     ACTION_UP,
@@ -44,7 +45,8 @@ typedef enum Action {
     ACTION_DEV_MOTH,    /* F5: a creature now (moth, Sower, Wisp, Weaver in turn) */
     ACTION_DEV_SPEED,   /* F4: game speed 1x -> 2x -> 4x -> 1/2x */
     ACTION_DEV_HELP,    /* F1: show / hide the cheat list */
-    ACTION_DEV_LANCE,   /* F8: charge the lance */
+    ACTION_DEV_LANCE,   /* F8: charge the lance (on the launch screen: every craft unlocked) */
+    ACTION_DEV_CAPSULE, /* F2: the next capsule or special in turn */
     ACTION_DEV_TUNING,  /* M15, in a game: re-read data/tuning.cfg (try a number before rebuilding) */
     ACTION_COUNT
 } Action;
@@ -123,7 +125,7 @@ SDL_Scancode input_default_key(Action action, int slot);
 /* Puts every key back to its default. */
 void input_reset_keys(Input *input);
 
-/* Whether the player may rebind 'action' (move, fire, use, slots, pause).
+/* Whether the player may rebind 'action' (move, fire, dash, use special, pause).
  * The menu keys (arrows up/down, Enter, Esc, Backspace) are fixed, so a
  * player can never lock themselves out of the menus. */
 bool input_action_rebindable(Action action);

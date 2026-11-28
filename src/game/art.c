@@ -26,6 +26,18 @@ static const char *const ART_PATHS[ART_COUNT] = {
     [ART_CRYSTAL_MIRROR] = "assets/sprites/crystal_mirror.png",
     [ART_CRYSTAL_THORN]  = "assets/sprites/crystal_thorn.png",
     [ART_COIL_HEAD_ARMOURED] = "assets/sprites/coil_head_armoured.png",
+    [ART_PRUNER_FAST]    = "assets/sprites/pruner_fast.png",
+    [ART_PRUNER_HEAVY]   = "assets/sprites/pruner_heavy.png",
+    [ART_CAPSULE_RAPID]  = "assets/sprites/capsule_rapid.png",
+    [ART_CAPSULE_SPREAD] = "assets/sprites/capsule_spread.png",
+    [ART_CAPSULE_LANCE]  = "assets/sprites/capsule_lance.png",
+    [ART_SPECIAL_PRUNE]  = "assets/sprites/special_prune.png",
+    [ART_SPECIAL_MINE]   = "assets/sprites/special_mine.png",
+    [ART_SPECIAL_STASIS] = "assets/sprites/special_stasis.png",
+    [ART_SPECIAL_BURST]  = "assets/sprites/special_burst.png",
+    [ART_SPECIAL_DRONE]  = "assets/sprites/special_drone.png",
+    [ART_DRONE]          = "assets/sprites/drone.png",
+    [ART_SEED_MINE]      = "assets/sprites/seed_mine.png",
 };
 
 /* The soft dot: a 64x64 white disc whose alpha falls off smoothly from the

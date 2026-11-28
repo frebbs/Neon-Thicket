@@ -189,7 +189,7 @@ static void draw_lance(const World *w, Renderer *r)
 {
     if (w->lance_flash <= 0.0f) return;
     float k = w->lance_flash / SDL_max(tune.lance_flash_time, 0.01f);
-    float width = tune.lance_half_width * 2.0f * k;
+    float width = world_lance_half_width(w) * 2.0f * k;
     neon_line(r, vec2(w->lance_x, w->lance_y), vec2(w->lance_x, 0.0f), width, color_scale(SHOT_COLOR, 1.0f * k));
     neon_line(r, vec2(w->lance_x, w->lance_y), vec2(w->lance_x, 0.0f), width * 0.25f, color_scale(WHITE, 1.3f * k));
 }
@@ -199,7 +199,7 @@ static void draw_lance(const World *w, Renderer *r)
 static void draw_lance_meter(const World *w, Renderer *r, Vec2 pos, float lit)
 {
     const float h = tune.pruner_size * tune.pruner_draw_scale;
-    float k = (float)w->lance_charge / (float)SDL_max(tune.lance_crystals, 1);
+    float k = SDL_min(1.0f, (float)w->lance_charge / (float)SDL_max(world_lance_need(w), 1));
     const float bar = tune.lance_meter_height;
     /* Under the craft, but never off the bottom of the screen. */
     Vec2 c = vec2(pos.x, SDL_min(pos.y + h * 0.62f, (float)GAME_HEIGHT - bar * 2.0f));
@@ -270,6 +270,7 @@ static void draw_coils(const World *w, Renderer *r, const Art *art, float alpha)
         /* Where between two steps this frame is: the Coil's own progress,
          * moved on by the part of a tick that has passed since the last update. */
         float pace = c->frenzy > 0.0f ? c->speed * tune.frenzy_speed : c->speed;
+        if (w->rewards.stasis > 0.0f) pace = 0.0f;   /* STASIS: frozen, so it must not be drawn creeping on between ticks */
         float progress = c->progress + alpha * GAME_TICK_DT * f->steps_per_second * pace;
         /* Tail first, so the head is drawn on top of its neck. */
         for (int i = c->first + c->count - 1; i >= c->first; i--) {
@@ -315,11 +316,12 @@ static void draw_coils(const World *w, Renderer *r, const Art *art, float alpha)
 static void draw_moths(const World *w, Renderer *r, const Art *art, float alpha)
 {
     const Texture *tex = art_get(art, ART_MOTH);
-    const float size = GRID_CELL * tune.moth_draw_scale;
     for (int i = 0; i < MOTH_MAX; i++) {
         const Moth *m = &w->moths.moths[i];
         if (!m->alive) continue;
         Vec2 p = vec2_lerp(m->prev_pos, m->pos, alpha);
+        const float size = GRID_CELL * tune.moth_draw_scale * (m->elite ? tune.elite_scale : 1.0f);
+        if (m->elite) world_draw_elite_ring(r, p, size, w->time, m->hp);
         float flap = 0.45f + 0.55f * SDL_fabsf(SDL_cosf(w->time * tune.moth_flap_speed + (float)i));
         float glow = SDL_min(1.0f, 0.35f + 0.15f * (float)m->lumens);
         Color tint = m->harmless ? color_scale(WHITE, 0.6f) : color_scale(WHITE, 0.9f + 0.1f * (float)SDL_min(m->lumens, 5));
@@ -360,20 +362,8 @@ static void draw_pruner(const World *w, Renderer *r, const Art *art, float alpha
     Vec2 pos = vec2_lerp(p->prev_pos, p->pos, alpha);
     if (p->dash_time > 0.0f) lit = 1.6f;   /* dashing: it flares (and can't be hit) */
     draw_lance_meter(w, r, pos, SDL_min(lit, 1.0f));
-    const Texture *tex = art_get(art, ART_PRUNER);
-    const float h = tune.pruner_size * tune.pruner_draw_scale;
-    if (tex != NULL) {
-        renderer_sprite(r, tex, pos, h * (float)tex->width / (float)tex->height, h, p->tilt * tune.pruner_tilt_angle, color_scale(WHITE, lit));
-    } else {
-        float a = h * 0.5f;
-        const Vec2 hull[7] = { { 0, -a }, { a * 0.22f, -a * 0.1f }, { a * 0.8f, a * 0.35f }, { a * 0.25f, a * 0.3f },
-                               { 0, a }, { -a * 0.25f, a * 0.3f }, { -a * 0.8f, a * 0.35f } };
-        Vec2 pts[7];
-        for (int i = 0; i < 7; i++) pts[i] = vec2(hull[i].x + p->tilt * 0.12f * hull[i].y, hull[i].y);   /* a small lean */
-        pts[1] = vec2(pts[1].x, pts[1].y);
-        neon_poly(r, pts, 7, pos, tune.vector_line_width, color_scale(PRUNER_COLOR, lit));
-        renderer_glow(r, pos, a * 0.3f, color_scale(PRUNER_COLOR, lit));
-    }
+    /* The craft chosen on the launch screen: its sprite or its vector hull (game/ship.c). */
+    ship_draw(r, art, w->ship, pos, tune.pruner_size * tune.pruner_draw_scale, p->tilt, lit);
 }
 
 /* Screen shake: a small offset from the "trauma" level (squared, so small
@@ -405,8 +395,10 @@ void world_draw(const World *w, Renderer *r, const Art *art, Uint64 ui_tick, flo
     draw_lance(w, r);
     draw_moths(w, r, art, alpha);
     world_draw_critters(w, r, art, alpha);
+    world_draw_rewards(w, r, art, alpha);   /* capsules, mines, the drone, frost and flashes */
     draw_pruner(w, r, art, alpha);
     particles_draw(&w->particles, r, alpha, art_dot(art));
     renderer_set_offset(r, vec2(0.0f, 0.0f));   /* the HUD never shakes */
     hud_draw(w, r);
+    world_draw_rewards_hud(w, r, art);      /* the weapon, the special slots, CHOOSE 1 OF 3 */
 }

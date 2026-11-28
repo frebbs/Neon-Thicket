@@ -32,6 +32,8 @@
 #include "game/moth.h"
 #include "game/particle.h"
 #include "game/pruner.h"
+#include "game/rewards.h"
+#include "game/ship.h"
 
 typedef enum WorldPhase {
     PHASE_WAVE_INTRO,   /* "WAVE n / GET READY": the Pruner can move, no Coils yet */
@@ -39,6 +41,7 @@ typedef enum WorldPhase {
     PHASE_WAVE_CLEAR,   /* every segment gone: a short breath before the next wave */
     PHASE_GAME_OVER,
     PHASE_HARVEST_RUN,  /* after a guardian: 30 s of lumens to shoot, nothing can hurt you */
+    PHASE_UPGRADE,      /* after the Harvest Run: the game waits on CHOOSE 1 OF 3 (world_upgrades.c) */
 } WorldPhase;
 
 /* Everything needed to start a game. Filled in by the App (or a test). */
@@ -49,6 +52,8 @@ typedef struct GameSetup {
     bool       infinite_lives;  /* dev cheat (F9): the run is marked cheated */
     bool       demo;            /* attract mode (M13): nothing counts */
     int        speed_percent;   /* the game speed setting (100 / 85 / 70); 0 = 100 */
+    ShipType   ship;            /* the craft flown (game/ship.h); 0 = the balanced one */
+    bool       cheat_ship;      /* that craft is only open thanks to the dev cheat: the run is marked cheated */
 } GameSetup;
 
 /* A Coil that enters later in the wave. */
@@ -66,6 +71,7 @@ typedef struct World {
     GameSetup  setup;           /* how this game was started ("play again" reuses it) */
     GameMode   mode;
     Difficulty difficulty;
+    ShipType   ship;            /* the craft flown: its numbers go into the Pruner's stats every tick (world_rewards.c) */
     Uint64     seed;
     Rng        rng;             /* the rules' randomness (seeded from 'seed') */
 
@@ -83,7 +89,7 @@ typedef struct World {
     int        harvest;         /* lumen crystals harvested when the last wave was cleared (for the HUD) */
     int        combo;           /* the multiplier for segment points: 1, or more after quick cuts */
     float      combo_time;      /* seconds left to shoot another segment before it drops back to 1 */
-    int        lance_charge;    /* crystals broken towards the next lance (full at tune.lance_crystals) */
+    int        lance_charge;    /* crystals broken towards the next lance (full at world_lance_need) */
     float      lance_flash;     /* seconds the last lance's beam is still drawn (drawing only) */
     float      lance_x, lance_y;/* where it was fired from */
     float      root_alarm;      /* 0..1: eases towards 1 while a Coil is in the root zone (drawing only) */
@@ -97,7 +103,8 @@ typedef struct World {
     CritterSet critters;        /* Sowers and their seeds, Wisps, Weavers and their threads (game/critters.h) */
     float      sower_timer, wisp_timer, weaver_timer;   /* seconds until the next of each may come */
     float      blight_timer;    /* seconds until the blight spreads again (world_blight.c) */
-    int        cheat_creature;  /* the dev cheat's next arrival (moth, Sower, Wisp, Weaver, then each Coil type, round) */
+    int        cheat_creature;  /* the dev cheat's next arrival (moth, Sower, Wisp, Weaver, each Coil type, then an Elite of each creature, round) */
+    Rewards    rewards;         /* capsules, the capsule weapon, the special slots, upgrades (game/rewards.h) */
     int        palette;         /* this wave's palette (palette_get) */
     int        palette_from;    /* the wave before's: the colours crossfade from it in the intro (drawing only) */
     int        grove;           /* which grove this wave is in (game/grove.h): its palettes and look */
@@ -164,7 +171,16 @@ void world_cheat_to_guardian(World *w);             /* skip to the next guardian
 void world_cheat_clear_wave(World *w);              /* every Coil (or the Wyrm) gone: the wave ends */
 void world_cheat_charge_lance(World *w);            /* the lance, ready */
 void world_cheat_spawn_moth(World *w);              /* a Lantern Moth, now */
-void world_cheat_spawn_creature(World *w);          /* the next in turn, now: moth, Sower, Wisp, Weaver, then an Armoured, a Phase and a Root Coil */
+void world_cheat_spawn_creature(World *w);          /* the next in turn, now: moth, Sower, Wisp, Weaver, an Armoured, a Phase and a Root Coil, then an Elite of each creature */
+void world_cheat_capsule(World *w);                 /* the next gift in turn: a capsule of each weapon falls by the Pruner, then each special goes into the rack */
+
+/* Numbers that upgrades, the craft and the capsule weapon change (so the
+ * rules, the HUD and the demo bot all ask here instead of reading 'tune'). */
+int   world_lance_need(const World *w);        /* crystals that charge the lance now */
+float world_lance_half_width(const World *w);  /* half the beam's width now */
+float world_combo_window(const World *w);      /* seconds between cuts that keep the combo */
+int   world_lumen_score(const World *w);       /* points for one lumen at the harvest */
+int   world_run_lumen_score(const World *w);   /* ...and for one shot in a Harvest Run */
 
 /* How many Coils wave 'wave' brings and how long the first one is (the
  * others are half as long). Used by the wave set-up and the tests. */

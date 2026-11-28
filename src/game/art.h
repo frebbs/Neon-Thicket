@@ -42,6 +42,14 @@ typedef enum ArtId {
     ART_CRYSTAL_MIRROR,  /* M6 (2026-11-28): the mirror crystal (reflects shots) */
     ART_CRYSTAL_THORN,   /* ...and the thorn crystal (armoured) */
     ART_COIL_HEAD_ARMOURED, /* M7: an Armoured Coil's head with its plate on */
+    /* M7 / M8 (2026-11-28): the other two craft, and the rewards. The three
+     * capsules are IN CapsuleKind ORDER and the five special badges IN
+     * SpecialType ORDER (ART_CAPSULE_RAPID + kind, ART_SPECIAL_PRUNE + type - 1). */
+    ART_PRUNER_FAST, ART_PRUNER_HEAVY,
+    ART_CAPSULE_RAPID, ART_CAPSULE_SPREAD, ART_CAPSULE_LANCE,
+    ART_SPECIAL_PRUNE, ART_SPECIAL_MINE, ART_SPECIAL_STASIS, ART_SPECIAL_BURST, ART_SPECIAL_DRONE,
+    ART_DRONE,           /* the Guardian special's orbiting drone */
+    ART_SEED_MINE,       /* a Seed Mine lying in the root zone */
     /* Achievement icons (M11 art round), one per AchIcon, IN AchIcon ORDER:
      * the achievements screen finds one as ART_ICON_KILL + icon. No files
      * yet, so they stay empty and the screen draws no icon. */

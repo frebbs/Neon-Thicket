@@ -129,8 +129,18 @@ static void test_harvest_run(void)
         fake_input(&in, false, 0.0f);
         world_update(&w, &in, GAME_TICK_DT);
     }
-    CHECK(w.phase == PHASE_WAVE_INTRO && w.wave == tune.wyrm_every + 1 && !w.guardian);
+    /* The run is over: the field is back, and the game waits on CHOOSE 1 OF 3
+     * (world_upgrades.c; tests/test_rewards.c looks at the choice itself). */
+    CHECK(w.phase == PHASE_UPGRADE && w.wave == tune.wyrm_every && !w.guardian);
     CHECK(w.grid.cells[9][12] == CELL_LUMEN && w.grid.hp[9][12] == 2);   /* the field as it was before the run */
+    for (int t = 0; t < (int)((tune.upgrade_input_delay + 0.5f) * (float)GAME_TICK_RATE); t++) {
+        fake_input(&in, false, 0.0f);
+        world_update(&w, &in, GAME_TICK_DT);
+    }
+    fake_input(&in, true, 0.0f);                       /* FIRE takes the card under the cursor */
+    world_update(&w, &in, GAME_TICK_DT);
+    CHECK(w.phase == PHASE_WAVE_INTRO && w.wave == tune.wyrm_every + 1 && !w.guardian);
+    CHECK(w.grid.cells[9][12] == CELL_LUMEN);          /* still there in the next grove (a lumen never changes kind) */
 }
 
 static void test_lance_pierces_plates(void)

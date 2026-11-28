@@ -23,6 +23,7 @@
 #include <stddef.h>   /* size_t */
 #include "game/difficulty.h"
 #include "game/mode.h"
+#include "game/ship.h"     /* ShipType, SHIP_COUNT: the craft chosen and the ones earned */
 #include "input/input.h"   /* Action, INPUT_KEYS_PER_ACTION: for the key bindings */
 
 /* Player-adjustable settings. Plain ints and bools: the App turns them
@@ -30,6 +31,12 @@
 typedef struct Settings {
     int  difficulty;      /* a Difficulty value */
     int  mode;            /* a GameMode value: the mode START plays (launch screen) */
+    int  ship;            /* a ShipType value: the craft START flies, if it is unlocked (launch screen) */
+    /* Which craft have been earned (M7). Not really a "setting", but it
+     * lives here so the one small save file and its key table hold it:
+     * ship_unlocked[SHIP_FAST] is "ship_fast_unlocked = 1" in the file. The
+     * balanced craft's entry is unused (it is always open). */
+    bool ship_unlocked[SHIP_COUNT];
     bool sprites;         /* true: generated sprites, false: vector graphics */
     bool background;      /* nebula background on/off */
     bool bloom;

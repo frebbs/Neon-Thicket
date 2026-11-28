@@ -11,7 +11,8 @@ is in [../SOURCES.md](../SOURCES.md).
 | Music loops (`music/*.ogg`) | ACE-Step 1.5 turbo, weights from `Comfy-Org/ACE-Step-1.5` (tagged apache-2.0), downloaded 2026-11-22 | MIT (upstream `ace-step/ACE-Step-1.5`, since 2026-01-16) | [ace-step-1.5_LICENSE.txt](ace-step-1.5_LICENSE.txt) |
 | Cut-outs of the grove depth layers (`groves/*_tree_*.png`) | BiRefNet (Peng Zheng et al., github.com/ZhengPeng7/BiRefNet), local `birefnet.safetensors` run through ComfyUI's loader on the CPU, verified 2026-11-28 | MIT | [birefnet_LICENSE.txt](birefnet_LICENSE.txt) |
 | 4K upscaling of the backdrops and the grove depth layers (`groves/`) | 4xNomosWebPhoto_RealPLKSR by Philip Hofmann (github.com/Phhofm/models), RealPLKSR architecture | CC BY 4.0 (attribution in THIRD-PARTY-NOTICES.md) | [4xNomosWebPhoto_RealPLKSR.txt](4xNomosWebPhoto_RealPLKSR.txt) |
+| Video loops baked into frame atlases (`video/*.png`), animated from the backdrops and the guardian sprites | Wan 2.2 TI2V-5B (Wan-AI, Alibaba), weights `wan2.2_ti2v_5B_fp16` from `Comfy-Org/Wan_2.2_ComfyUI_Repackaged` (tagged apache-2.0), downloaded 2026-11-22, verified 2026-11-28 | Apache 2.0 | [wan-2.2_LICENSE.txt](wan-2.2_LICENSE.txt) |
 
-Sound effects are synthesised in code (`src/audio/sfx.c`); no third-party audio ships. No video model has made a
-shipped asset yet (Wan 2.2: its text is pinned when it does). BiRefNet made its first shipped asset on 2026-11-28
+Sound effects are synthesised in code (`src/audio/sfx.c`); no third-party audio ships. Wan 2.2 made its first
+assets on 2026-11-28 (the video loops, reviewed; MiniMax H3 is never used: LEGAL.md 5.1). BiRefNet made its first shipped asset on 2026-11-28
 (the grove trees, reviewed).

@@ -122,7 +122,7 @@ void world_update_shots(World *w, float dt)
          * shouldn't cost the wave's "perfect". */
         if (s->active && pruner_shot_outside(s)) {
             s->active = false;
-            if (s->bounced) continue;
+            if (s->bounced || s->side) continue;   /* (nor a SPREAD fan's side shot: it is meant to fly wide) */
             w->wave_misses++;
             world_emit(w, EVT_SHOT_MISSED, 0, w->pruner.pos.x);
         }

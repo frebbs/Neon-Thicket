@@ -8,9 +8,18 @@
 #include "core/config.h"
 #include "game/tuning.h"
 
+PrunerStats pruner_base_stats(void)
+{
+    return (PrunerStats){
+        .speed = tune.pruner_speed, .fire_cooldown = tune.pruner_fire_cooldown, .dash_cooldown = tune.dash_cooldown,
+        .shot_speed = tune.shot_speed, .shots = tune.pruner_shots, .fan = 1,
+    };
+}
+
 void pruner_spawn(Pruner *p, float invuln)
 {
     SDL_memset(p, 0, sizeof *p);
+    p->stats = pruner_base_stats();   /* (the World overwrites them every tick: craft, upgrades, weapon) */
     /* Bottom centre: the middle of the second row up. */
     p->pos = p->prev_pos = vec2((float)GAME_WIDTH * 0.5f, (float)GAME_HEIGHT - GRID_CELL * 1.5f);
     p->alive  = true;
@@ -45,7 +54,7 @@ static void start_dash(Pruner *p, Vec2 move)
     float len = vec2_length(move);
     p->dash_dir      = len > 0.1f ? vec2_scale(move, 1.0f / len) : vec2(p->facing_x, 0.0f);
     p->dash_time     = tune.dash_duration;
-    p->dash_cooldown = tune.dash_cooldown;
+    p->dash_cooldown = p->stats.dash_cooldown;
     p->dashed        = true;
 }
 
@@ -81,6 +90,23 @@ static void move_axis(Pruner *p, const Grid *g, Vec2 delta)
     if (!touches_crystal(g, to, half) || touches_crystal(g, p->pos, half)) p->pos = to;
 }
 
+/* Puts a shot into a free slot of the pool, leaving the prow 'angle'
+ * radians off straight up (positive = to the right). False: the pool is full. */
+static bool launch_shot(Pruner *p, float angle, bool side)
+{
+    for (int i = 0; i < PRUNER_SHOT_MAX; i++) {
+        Shot *s = &p->shots[i];
+        if (s->active) continue;
+        /* A compound literal assigns the WHOLE struct, so no field of the
+         * shot that used this slot before (bounced, its mirror) is left over. */
+        *s = (Shot){ .active = true, .side = side, .dir = SHOT_UP, .mirror_col = -1, .mirror_row = -1 };
+        if (side) s->dir = vec2(SDL_sinf(angle), -SDL_cosf(angle));   /* length 1: sin^2 + cos^2 = 1 */
+        s->pos = s->prev_pos = vec2(p->pos.x, p->pos.y - tune.pruner_size * 0.5f);
+        return true;
+    }
+    return false;
+}
+
 bool pruner_update(Pruner *p, const Input *in, const Grid *g, float dt)
 {
     p->prev_pos = p->pos;
@@ -99,7 +125,7 @@ bool pruner_update(Pruner *p, const Input *in, const Grid *g, float dt)
     if (len > 1.0f) move = vec2_scale(move, 1.0f / len);
     if (move.x > 0.1f || move.x < -0.1f) p->facing_x = move.x > 0.0f ? 1.0f : -1.0f;
     if (input_pressed(in, ACTION_DASH) && p->dash_cooldown <= 0.0f) start_dash(p, move);
-    float speed = tune.pruner_speed;
+    float speed = p->stats.speed;
     if (p->dash_time > 0.0f) {   /* dashing: the dash's way at dash speed, whatever is pushed */
         p->dash_time -= dt;
         move  = p->dash_dir;
@@ -109,20 +135,21 @@ bool pruner_update(Pruner *p, const Input *in, const Grid *g, float dt)
     move_axis(p, g, vec2(0.0f, move.y * speed * dt));
     p->tilt += (move.x - p->tilt) * SDL_min(1.0f, tune.pruner_tilt_rate * dt);
 
-    /* FIRE held: a shot leaves whenever one is allowed to. */
+    /* FIRE held: a shot leaves whenever one is allowed to. Only STRAIGHT
+     * shots count against the limit: a fan's side shots fly off to the
+     * sides for a long time, and waiting for them would make SPREAD slower
+     * than the plain shot. */
     if (!input_down(in, ACTION_FIRE) || p->fire_cooldown > 0.0f) return false;
-    if (pruner_shots_active(p) >= SDL_clamp(tune.pruner_shots, 1, PRUNER_SHOT_MAX)) return false;
-    for (int i = 0; i < PRUNER_SHOT_MAX; i++) {
-        Shot *s = &p->shots[i];
-        if (s->active) continue;
-        /* A compound literal assigns the WHOLE struct, so no field of the
-         * shot that used this slot before (bounced, its mirror) is left over. */
-        *s = (Shot){ .active = true, .dir = SHOT_UP, .mirror_col = -1, .mirror_row = -1 };
-        s->pos = s->prev_pos = vec2(p->pos.x, p->pos.y - tune.pruner_size * 0.5f);
-        p->fire_cooldown = tune.pruner_fire_cooldown;
-        return true;
+    if (pruner_shots_straight(p) >= SDL_clamp(p->stats.shots, 1, PRUNER_SHOT_MAX)) return false;
+    if (!launch_shot(p, 0.0f, false)) return false;
+    /* SPREAD: pairs of side shots, each pair one fan_angle further out. (A
+     * full pool just means fewer side shots this time.) */
+    for (int k = 1; k <= (p->stats.fan - 1) / 2; k++) {
+        launch_shot(p, -(float)k * p->stats.fan_angle, true);
+        launch_shot(p, (float)k * p->stats.fan_angle, true);
     }
-    return false;
+    p->fire_cooldown = p->stats.fire_cooldown;
+    return true;
 }
 
 void pruner_update_shots(Pruner *p, float dt)
@@ -131,7 +158,7 @@ void pruner_update_shots(Pruner *p, float dt)
         Shot *s = &p->shots[i];
         if (!s->active) continue;
         s->prev_pos = s->pos;
-        s->pos = vec2_add(s->pos, vec2_scale(s->dir, tune.shot_speed * dt));
+        s->pos = vec2_add(s->pos, vec2_scale(s->dir, p->stats.shot_speed * dt));
     }
 }
 
@@ -144,5 +171,12 @@ int pruner_shots_active(const Pruner *p)
 {
     int n = 0;
     for (int i = 0; i < PRUNER_SHOT_MAX; i++) n += p->shots[i].active;
+    return n;
+}
+
+int pruner_shots_straight(const Pruner *p)
+{
+    int n = 0;
+    for (int i = 0; i < PRUNER_SHOT_MAX; i++) n += p->shots[i].active && !p->shots[i].side;
     return n;
 }

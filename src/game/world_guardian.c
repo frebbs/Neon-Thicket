@@ -166,6 +166,8 @@ void guardian_defeated(World *w)
     w->run_lumens = 0;
     world_set_phase(w, PHASE_HARVEST_RUN);
     creatures_harvest_run(w);          /* harmless moths among the lumens, for points */
+    /* A guardian always leaves a capsule (a special): it sinks through the run's lumens. */
+    rewards_drop_capsule(w, vec2((float)GAME_WIDTH * 0.5f, critter_band_top()), CAPSULE_SPECIAL);
     world_emit(w, EVT_HARVEST_RUN_STARTED, grid_count_kind(&w->grid, CELL_LUMEN), (float)GAME_WIDTH * 0.5f);
 }
 
@@ -173,7 +175,7 @@ void harvest_run_crystal(World *w, CellKind kind, float x)
 {
     if (w->phase != PHASE_HARVEST_RUN || kind != CELL_LUMEN) return;
     w->run_lumens++;
-    world_add_score(w, tune.harvest_run_score, x);
+    world_add_score(w, world_run_lumen_score(w), x);
 }
 
 void harvest_run_update(World *w, const Input *in, float dt)
@@ -183,5 +185,5 @@ void harvest_run_update(World *w, const Input *in, float dt)
     if (!done) return;
     world_emit(w, EVT_HARVEST_RUN_ENDED, w->run_lumens, (float)GAME_WIDTH * 0.5f);
     w->grid = w->run_saved;            /* the field as it was: nothing of the run carries over */
-    world_start_wave(w, w->wave + 1);
+    upgrades_after_guardian(w);        /* CHOOSE 1 OF 3, then the next wave (world_upgrades.c) */
 }

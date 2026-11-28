@@ -80,7 +80,10 @@ bool weaver_spawn_now(World *w)
 {
     int row, a, b;
     if (thread_count(&w->critters) >= tune.weaver_max_threads || !find_gap(w, &row, &a, &b)) return false;
-    return weaver_spawn(&w->critters, &w->rng, row, a, b) != NULL;
+    Weaver *o = weaver_spawn(&w->critters, &w->rng, row, a, b);
+    if (o == NULL) return false;
+    rewards_maybe_elite(w, &o->elite, &o->hp, o->pos.x);   /* from elite_first_wave: perhaps an Elite */
+    return true;
 }
 
 /* Marks (or clears) a thread's cells in the grid. */
@@ -147,16 +150,19 @@ static void kill_weaver(World *w, int i)
     Weaver *o = &w->critters.weavers[i];
     particles_explosion(&w->particles, o->pos, THREAD_SPARK);
     world_combo_hit(w, o->pos.x);
-    world_add_score(w, tune.score_weaver, o->pos.x);
-    world_emit(w, EVT_WEAVER_SHOT, tune.score_weaver, o->pos.x);
+    int points = rewards_creature_points(tune.score_weaver, o->elite);
+    world_add_score(w, points, o->pos.x);
+    world_emit(w, EVT_WEAVER_SHOT, points, o->pos.x);
     o->alive = false;
+    rewards_creature_killed(w, CREATURE_WEAVER, o->pos, o->elite);   /* perhaps a capsule */
 }
 
 bool weavers_shot(World *w, Vec2 p)
 {
     int i = weaver_at(&w->critters, p, tune.weaver_hit_radius);
     if (i >= 0) {
-        kill_weaver(w, i);
+        Weaver *o = &w->critters.weavers[i];
+        if (!rewards_elite_absorbs(w, &o->hp, o->pos)) kill_weaver(w, i);   /* (an Elite takes several hits) */
         return true;
     }
     int col, row;

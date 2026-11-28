@@ -49,8 +49,10 @@ static float root_zone_middle(void)
 
 void creatures_spawn_moth(World *w)
 {
-    const Moth *m = moth_spawn(&w->moths, &w->rng, root_zone_middle(), false);
-    if (m != NULL) world_emit(w, EVT_MOTH_ARRIVED, 0, m->pos.x);
+    Moth *m = moth_spawn(&w->moths, &w->rng, root_zone_middle(), false);
+    if (m == NULL) return;
+    world_emit(w, EVT_MOTH_ARRIVED, 0, m->pos.x);
+    rewards_maybe_elite(w, &m->elite, &m->hp, m->pos.x);   /* from elite_first_wave: perhaps an Elite */
 }
 
 static void spawn_moths(World *w, float dt)
@@ -89,7 +91,8 @@ void creatures_update(World *w, float dt)
         eat(w, m);
         if (w->phase != PHASE_PLAYING || m->harmless || !world_pruner_hittable(w)) continue;
         Vec2 d = vec2_sub(m->pos, w->pruner.pos);
-        if (d.x * d.x + d.y * d.y <= tune.moth_touch_radius * tune.moth_touch_radius) world_kill_pruner(w);
+        float touch = tune.moth_touch_radius * world_pruner_hit_scale(w);   /* (a broad craft is easier to touch) */
+        if (d.x * d.x + d.y * d.y <= touch * touch) world_kill_pruner(w);
     }
 }
 
@@ -97,19 +100,21 @@ void creatures_update(World *w, float dt)
 static void kill_moth(World *w, int i)
 {
     Moth *m = &w->moths.moths[i];
-    int points = tune.score_moth + m->lumens * tune.score_moth_lumen;
+    int points = rewards_creature_points(tune.score_moth + m->lumens * tune.score_moth_lumen, m->elite);
     particles_explosion(&w->particles, m->pos, MOTH_SPARK);
     world_combo_hit(w, m->pos.x);
     world_add_score(w, points, m->pos.x);
     world_emit(w, EVT_MOTH_SHOT, points, m->pos.x);
     m->alive = false;
+    if (!m->harmless) rewards_creature_killed(w, CREATURE_MOTH, m->pos, m->elite);   /* perhaps a capsule (never in a Harvest Run) */
 }
 
 bool creatures_shot(World *w, Vec2 p)
 {
     int i = moth_at(&w->moths, p, tune.moth_hit_radius);
     if (i >= 0) {
-        kill_moth(w, i);
+        Moth *m = &w->moths.moths[i];
+        if (!rewards_elite_absorbs(w, &m->hp, m->pos)) kill_moth(w, i);   /* (an Elite takes several hits) */
         return true;
     }
     return sowers_shot(w, p) || wisps_shot(w, p) || weavers_shot(w, p);

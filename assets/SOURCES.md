@@ -264,3 +264,215 @@ Text-to-image in the `neon_thicket` project with the usual style prefix and spri
 
 (`crystal_blight_a/b`, edits of `crystal_b` with Qwen-Image-Edit, kept the crystal's colours and were not used.)
 Their synth sounds are in `src/audio/sfx.c` (`SFX_SOWER_ARRIVE` .. `SFX_THREAD_CUT`), wired up as each creature is built.
+
+## The big pass (2026-11-28, reviewed picks)
+
+Made by an agent ("go with any recommendations, we review once done"). **Every pick below
+is reviewed and nothing here has been seen in the game or approved by the author.** Every candidate, raw and
+processed, with a contact sheet per sprite (`review/9-big-pass/sprites/<name>/SHEET.png`, second rounds
+`SHEET_def.png`), the two sheets of all picks (`sprites/PICKS_1.png`, `PICKS_2.png`), the generation scripts
+(`gen_sprites.sh`, `gen_sprites2.sh`, `gen_rest.sh`: every command exactly as run) and the logs are in the
+git-ignored `review/9-big-pass/`. No new model: Z-Image-Turbo, Qwen-Image-Edit-2509 and ACE-Step 1.5 are all
+already pinned in `assets/licenses/`.
+
+### Sprites (`assets/sprites/`)
+
+Text-to-image in the `neon_thicket` project (Z-Image-Turbo, project seed 81, 1024x1024, 16-bit), the usual style
+prefix, seeds from the key: `/usr/bin/python3 ~/ai/artkit.py gen neon_thicket <key> --prompt "<subject><ending>"`.
+Three candidates each (`_a/_b/_c`); five sprites got a second round with a reworded prompt (`_d/_e/_f`).
+Endings: **E** = the usual sprite ending; **A** = the same without "perfectly symmetrical" (lopsided subjects);
+**B** = ", seen from directly below, symmetrical, centred, the whole creature inside the frame with wide empty
+margins, plain pure black background, nothing else in the image, no text"; **S** (vine, first round) = ", seen from
+the side, symmetrical, centred, a single tall narrow object in the middle of the frame, plain pure black background,
+nothing else in the image, no text"; **S2** (vine, second round) = ", seen from the side, symmetrical, centred,
+single object in the middle of the frame with empty black space above and below it, plain pure black background,
+nothing else in the image, no text".
+
+**Processing** (each candidate): `magick <generated.png> -depth 8 raw.png`, then the new
+`~/ai/ComfyUI/.venv/bin/python -I tools/clean_corners.py raw.png clean.png` (blacks out blobs of light that lie
+entirely inside a corner box of 14 % x 10 %: Z-Image leaves a faint "pill" mark in a corner of about one image in
+six, which would stretch the crop), then `tools/process_sprite.py clean.png assets/sprites/<name>.png --size N`.
+`capsule_spread.png` is then flipped top to bottom (`magick capsule_spread_a.png -flip PNG32:capsule_spread.png`).
+
+| File | Size (N: result) | Pick | Seed of the pick | Why |
+|---|---|---|---|---|
+| `crystal_mirror.png` | 192: 192 x 192 | `crystal_mirror_a` | 6870772325247130494 | the only one with a clear diagonal streak across the central facet |
+| `crystal_thorn.png` | 192: 187 x 192 | `crystal_thorn_a` | 3777433929573163799 | heaviest, darkest centre, thick spikes between the shards |
+| `coil_head_armoured.png` | 192: 149 x 192 | `coil_head_armoured_b` | 1102977574272058598 | the only one that reads as different from the plain head when small (pale cyan-white edges plus the flat brow plate) |
+| `matriarch_core.png` | 256: 254 x 256 | `matriarch_core_c` | 6910222809076046991 | white-hot centre reads as the heart; tidy ring of sepals |
+| `matriarch_petal.png` | 256: 118 x 256 | `matriarch_petal_a` | 8051319645340572737 | cleanest single petal (b grew two side petals, c is a plain shard) |
+| `abyss_lantern.png` | 384: 364 x 384 | `abyss_lantern_d` | 6644874930451545405 | widest body, scalloped crystal fins and a row of lights; a/b/c had wings like an insect and were rejected for that |
+| `abyss_lure.png` | 128: 104 x 128 | `abyss_lure_e` | 5700587010599845841 | an orb in a ribbed crystal shell; a/b/c were literal birdcages with a base and handle |
+| `tanglewood_core.png` | 256: 256 x 251 | `tanglewood_core_b` | 6378121135106756688 | the only one with clear circuit traces and nodes |
+| `tanglewood_vine.png` | 128: 48 x 128 | `tanglewood_vine_d` | 8882302320691496833 | thickest stem, bluntest lower end (a-c were thin rods; a touched the edge and was refused) |
+| `blight_heart.png` | 384: 384 x 342 | `blight_heart_b` | 8741191460413964804 | clearest dark violet cracks over the green; symmetrical outline |
+| `capsule_rapid.png` | 128: 85 x 128 | `capsule_rapid_c` | 5723490320478524858 | filled bars, boldest when small |
+| `capsule_spread.png` | 128: 77 x 128 | `capsule_spread_a` | 7841848302668534494 | cleanest fan; FLIPPED top to bottom, because every candidate drew the rays spreading downwards |
+| `capsule_lance.png` | 128: 84 x 128 | `capsule_lance_b` | 4759772361433834412 | solid beam, boldest when small |
+| `special_prune.png` | 128: 128 x 127 | `special_prune_a` | 496646909084623952 | a plain crescent arc (b reads as a pickaxe, c has a stray triangle) |
+| `special_mine.png` | 128: 128 x 128 | `special_mine_a` | 2279912734677438154 | longest spikes, reads best small |
+| `special_stasis.png` | 128: 128 x 127 | `special_stasis_b` | 8809690134749662204 | cleanest lines |
+| `special_burst.png` | 128: 128 x 127 | `special_burst_b` | 5106380867230918870 | boldest; fully inside the frame |
+| `special_drone.png` | 128: 127 x 128 | `special_drone_b` | 7180177675515559844 | cleanest diamond with its orbit |
+| `drone.png` | 128: 124 x 128 | `drone_c` | 4292595009446429675 | a compact diamond (a and b read as ships) |
+| `seed_mine.png` | 128: 125 x 128 | `seed_mine_c` | 9165851023060104891 | no stray marks inside it (a and b each carry a small odd icon) |
+| `pruner_fast.png` | 256: 109 x 256 | `pruner_fast_a` | 1928710295884092118 | slimmest, clearly the same family as pruner.png |
+| `pruner_heavy.png` | 256: 253 x 256 | `pruner_heavy_f` | 2182650004798182262 | broadest, big core, plain line art like pruner.png; a/b/c came out as feathered wings and were rejected |
+| `sky_ray.png` | 512: 512 x 337 | `sky_ray_e` | 6143715963679522818 | cleanest ray seen from below, widest; a/b/c were feathered bird wings and were rejected |
+| `glass_leaf.png` | 96: 66 x 96 | `glass_leaf_a` | 7691600048016783005 | the only one with glassy facets |
+
+Candidates and seeds (a / b / c, then d / e / f where there was a second round):
+
+| Sprite | Seeds |
+|---|---|
+| `crystal_mirror` | a 6870772325247130494, b 752174848659164451, c 3600357642505913500 |
+| `crystal_thorn` | a 3777433929573163799, b 4325277412987003724, c 7657298369576207293 |
+| `coil_head_armoured` | a 6363246751505398191, b 1102977574272058598, c 1211489690180675439 |
+| `matriarch_core` | a 643480919062896760, b 8774612877376210220, c 6910222809076046991 |
+| `matriarch_petal` | a 8051319645340572737, b 7275062407929448313, c 2693698311601588253 |
+| `abyss_lantern` | a 1562711189476313144, b 4980702120990174839, c 1839031418422579784, d 6644874930451545405, e 7867897793653698777, f 6893515198389576460 |
+| `abyss_lure` | a 9069029591449953519, b 9168237557448430422, c 8960556436983254204, d 2626829188413470582, e 5700587010599845841, f 4986164180959916162 |
+| `tanglewood_core` | a 2118428834094376691, b 6378121135106756688, c 5158372840254322842 |
+| `tanglewood_vine` | a 2929694340958905017, b 5634045658191980213, c 8931407466601147072, d 8882302320691496833, e 2733243298555050498, f 3096007201641417737 |
+| `blight_heart` | a 1266704293371474734, b 8741191460413964804, c 1262769966241583433 |
+| `capsule_rapid` | a 1748215097616181741, b 8961417259479380712, c 5723490320478524858 |
+| `capsule_spread` | a 7841848302668534494, b 6318895274580044996, c 13180359399580011 |
+| `capsule_lance` | a 4848316587997949631, b 4759772361433834412, c 8225029023519032795 |
+| `special_prune` | a 496646909084623952, b 1104979374213593406, c 2107802099487202677 |
+| `special_mine` | a 2279912734677438154, b 2372329459513003485, c 816136336855039959 |
+| `special_stasis` | a 4599750956640463570, b 8809690134749662204, c 7310802558546776897 |
+| `special_burst` | a 1003120653010197314, b 5106380867230918870, c 6955272039323647080 |
+| `special_drone` | a 5012588684289402859, b 7180177675515559844, c 4219153697873307991 |
+| `drone` | a 8766962358403623212, b 2094169633425968362, c 4292595009446429675 |
+| `seed_mine` | a 8642184328155079028, b 72255256637820307, c 9165851023060104891 |
+| `pruner_fast` | a 1928710295884092118, b 9007937640754777685, c 6162513596162899190 |
+| `pruner_heavy` | a 3389587566663917437, b 3575593517848799038, c 7795001720421607369, d 6545163914755508770, e 6850078059975024128, f 2182650004798182262 |
+| `sky_ray` | a 4571785238214456962, b 5895244964952534520, c 5704174230571006166, d 4241071995649643884, e 6143715963679522818, f 2802150550735306648 |
+| `glass_leaf` | a 7691600048016783005, b 6800982968218487107, c 2816559498789402215 |
+
+Subject prompts, first round (`_a/_b/_c`):
+
+| Keys | Ending | Subject prompt |
+|---|---|---|
+| `crystal_mirror_a/b/c` | A | a small cluster of faceted crystal shards arranged like a compact star, a larger central gem with smaller shards around it, mirror-polished chrome silver crystal with bright white reflections, the central gem has one large flat diagonal reflective facet slanting from the lower left to the upper right like a tilted mirror with a bright streak of reflected light across it, silver white neon outlines with pale ice blue highlights |
+| `crystal_thorn_a/b/c` | E | a small heavy armoured cluster of thick dark crystal shards arranged like a compact star, bristling with thick sharp thorn spikes pointing outwards, a solid heavy faceted centre, deep green-black crystal with bright acid green neon edges |
+| `matriarch_core_a/b/c` | E | the glowing heart of a huge crystal flower, a large round faceted core like a cut gem surrounded by a tight ring of short pointed crystal sepals, blazing ember red and rose pink neon outlines with a white-hot centre |
+| `matriarch_petal_a/b/c` | E | a single long crystal flower petal pointing straight up, a tall narrow faceted shield shape with a pointed tip at the top and a narrower base at the bottom, one central vein line and a few facet lines, ember red and rose pink neon outlines |
+| `abyss_lantern_a/b/c` | E | a large deep-sea creature made of light, facing downwards, a wide glassy translucent jelly-like body much broader than it is tall, faceted crystal fins spread wide on both sides, two soft round glowing eye spots, a single thin stalk rising from the top of its head and ending in a small glowing bulb, short trailing ribbons of light, teal and violet neon outlines |
+| `abyss_lure_a/b/c` | E | a small bright glowing orb of light held inside a delicate round cage of thin crystal ribs, like a tiny lantern, white-hot core, teal and violet neon outlines |
+| `tanglewood_core_a/b/c` | E | a dense round knot of thick crystal vines woven tightly around a bright glowing acid green core, the vines carry fine straight circuit-trace vein lines with small round nodes, acid green neon outlines with darker emerald green |
+| `tanglewood_vine_a/b/c` | S | a single short straight vertical segment of thick crystal vine running from top to bottom, a faceted stem of even width with fine circuit-trace vein lines and small round nodes along it, flat cut ends at the top and the bottom, acid green neon outlines |
+| `blight_heart_a/b/c` | E | a great heart-shaped crystal, one massive faceted gem in the shape of a symbolic heart, glowing white-gold, deeply cracked, toxic acid green light and dark violet rot seeping through the cracks, white and pale gold neon outlines with toxic green and dark violet cracks |
+| `capsule_rapid_a/b/c` | E | a small glowing seed pod capsule, a smooth rounded upright oval pod with a glassy shell and a tiny pointed tip, in its centre one simple bold symbol: three short horizontal bars stacked one above the other, bright cyan neon outlines |
+| `capsule_spread_a/b/c` | E | a small glowing seed pod capsule, a smooth rounded upright oval pod with a glassy shell and a tiny pointed tip, in its centre one simple bold symbol: a fan of three straight rays spreading upwards from one point, hot magenta pink neon outlines |
+| `capsule_lance_a/b/c` | E | a small glowing seed pod capsule, a smooth rounded upright oval pod with a glassy shell and a tiny pointed tip, in its centre one simple bold symbol: a single tall straight vertical beam line, golden yellow neon outlines |
+| `special_prune_a/b/c` | A | a round icon emblem, one thin glowing circular ring, inside the ring one simple bold symbol: a wide curved sweeping blade arc like a crescent slash, bright lime green and white neon outlines |
+| `special_mine_a/b/c` | E | a round icon emblem, one thin glowing circular ring, inside the ring one simple bold symbol: a small round seed covered in short sharp spikes, orange and amber neon outlines |
+| `special_stasis_a/b/c` | E | a round icon emblem, one thin glowing circular ring, inside the ring one simple bold symbol: a six-pointed snowflake-like still crystal, ice blue and white neon outlines |
+| `special_burst_a/b/c` | E | a round icon emblem, one thin glowing circular ring, inside the ring one simple bold symbol: a small bright circle with many straight rays radiating outwards, golden yellow and white neon outlines |
+| `special_drone_a/b/c` | A | a round icon emblem, one thin glowing circular ring, inside the ring one simple bold symbol: a small diamond shape with a thin orbit ellipse around it, violet and white neon outlines |
+| `drone_a/b/c` | E | a small guardian drone made of light, a compact faceted diamond shape pointing up with a bright glowing core in the centre and two tiny side fins, pale cyan and white neon outlines with violet accents |
+| `seed_mine_a/b/c` | E | a spiked glowing seed, a small round faceted seed studded with short sharp crystal spikes all around, a bright glowing orange core, amber and orange neon outlines |
+| `pruner_fast_a/b/c` | E | a small very slim sleek hover craft pointing straight up, a long thin needle-like blade prow, two narrow leaf-shaped wings swept sharply back like a dart, a small glowing round core in the centre, light and fast, cyan neon outlines with small magenta lights on the wing tips |
+| `pruner_heavy_a/b/c` | E | a small broad heavy armoured hover craft pointing straight up, a short thick pointed blade-like prow, two wide thick curved leaf-shaped wings covered in layered faceted crystal armour plates, a large glowing round core in the centre, cyan neon outlines with small magenta lights on the wing tips |
+| `sky_ray_a/b/c` | B | a giant ray-like creature made of very faint soft light gliding overhead, wide gently curved wings, a long thin trailing tail, translucent and ghostly, very soft dim diffuse glow, pale teal and violet, low contrast |
+| `glass_leaf_a/b/c` | A | a single glass leaf, one slender pointed leaf of clear crystal with a central vein and fine side veins, slightly tilted, pale cyan and white neon outlines |
+
+Second round (`_d/_e/_f`), because the first drew the wrong thing:
+
+| Keys | Ending | Subject prompt |
+|---|---|---|
+| `abyss_lantern_d/e/f` | E | a huge deep-sea creature made of light, facing downwards, a very wide flat glassy translucent jelly body shaped like a broad crescent, much wider than it is tall, with smooth scalloped fins of faceted crystal sweeping out along both sides, a row of soft glowing spots along its rim, two small round glowing eye spots, one single thin curved stalk rising from the top of its head and ending in a small glowing bulb, a few short ribbons of light trailing below, no wings, no legs, teal and violet neon outlines |
+| `abyss_lure_d/e/f` | E | a bright glowing orb of light enclosed by six curved crystal ribs that meet at a point at the top and at the bottom, like a round seed of light inside a ribbed crystal shell, organic, no base, no handle, no stand, white-hot core, teal and violet neon outlines |
+| `tanglewood_vine_d/e/f` | S2 | a single short thick chunky segment of crystal vine standing upright, a wide faceted stem about twice as tall as it is wide, of even width from top to bottom, with fine circuit-trace vein lines and small round nodes on it, flat cut ends at the top and the bottom, acid green neon outlines |
+| `pruner_heavy_d/e/f` | E | a small broad heavy hover craft pointing straight up, a short thick pointed blade-like prow, two wide blunt curved leaf-shaped wings swept slightly back, each wing drawn with a thick double outline like an armour plate, a large glowing round core in the centre, simple clean line art with few lines, cyan neon outlines with small magenta lights on the wing tips |
+| `sky_ray_d/e/f` | B | a giant manta ray shaped creature made of very faint soft light gliding overhead, a broad flat smooth diamond-shaped body with wide triangular wing fins with gently curved tips, two small horn-like lobes at the front, a long thin whip tail trailing behind, smooth skin with a few faint lines, no feathers, translucent and ghostly, very soft dim diffuse glow, pale teal and violet, low contrast |
+
+**`coil_head_armoured.png`** is an EDIT of the approved Coil head with Qwen-Image-Edit-2509, as the Wyrm's parts
+were: `/usr/bin/python3 ~/ai/artkit.py edit neon_thicket coil_head_armoured_<a|b|c> --ref
+~/projects/neon_thicket/out/coil_head_edit_b_7162452832582150061_edit.png --instruction "add a <PLATE> over the brow
+and forehead of this crystal head, like a helmet visor plate above the eyes, with thick bright pale cyan-white edges
+so it clearly reads as extra armour; keep the two orange glowing eyes, the horns, the shield shape, the same magenta
+neon line style, glow, framing and pure black background; a single object only"`, with PLATE = a: "heavy faceted
+crystal armour plate", b: "broad angular faceted crystal armour plate made of three facets", c: "thick
+chevron-shaped faceted crystal armour plate pointing down". Then `process_sprite.py ... --size 192`. Note: the
+reference is itself an edit (of the segment bead), so this is an edit of an edit; it came out clean (no blotches),
+but the change is small: the brow became one flat plate and only b took the cyan-white edges.
+
+**Doubts to look at:** the armoured head differs only subtly from `coil_head.png`; `matriarch_core.png` is a whole
+small flower rather than a bare heart; `tanglewood_vine.png` has a pointed top and small side buds, so it does not
+tile seamlessly (overlap the segments); `sky_ray.png` is drawn at normal brightness (draw it very faint and large
+in the game); `special_prune.png` reads as a crescent moon; the capsule symbols are simple line glyphs. Originality:
+nothing here is an insect, spider, mushroom or garden pest, and nothing was made from or towards another game's art.
+
+### Music (`assets/music/`)
+
+**Every track below was listened to in the game and approved by the author.** They were generated, cut and levelled by the agent. ACE-Step
+1.5 turbo exactly as the earlier tracks (see "Music" above): `/usr/bin/python3 tools/gen_music.py thicket_<track>_<seed>
+--bpm BPM --bars 32 --seed SEED --key KEY --tags TAGS`, three seeds per track. Source FLACs:
+`~/ai/ComfyUI/output/audio/neon_thicket_<track>_<seed>_00001.flac`, copied with every candidate loop (OGG) to
+`review/9-big-pass/music/`; all the numbers are in `review/9-big-pass/music/METRICS.txt`.
+
+| File | Seeds (pick in bold) | Asked BPM | Plays at / cut at | Key | Loop | Why this one |
+|---|---|---|---|---|---|---|
+| `ember_hollow.ogg` | 61, **62**, 63 | 134 | 134 | F# minor | 28.66 s | seam exactly on the beat (best match of the rhythm either side, 0.97), smallest step at the seam |
+| `matriarch.ogg` | 64, **65**, 66 | 150 | 150 | B minor | 25.6 s | the only one at the asked tempo with no silence (66 falls silent, 64 plays at 147) |
+| `tidelight_reef.ogg` | **71**, 72, 73 | 108 | 108 | G minor | 35.56 s | best seam match (0.91); 72 has a deeper quiet hole, 73 plays at 106 |
+| `abyss_lantern.ogg` | **74**, 75, 76 | 128 | 128 | G minor | 30 s | the only one that reaches the reference loudness (75 is 1.0 dB short, 76 0.7 dB) |
+| `circuit_orchard.ogg` | **81**, 82, 83 | 128 | 128 | A minor | 30 s | strongest steady beat grid, tiny step at the seam; 82 falls silent for a stretch |
+| `tanglewood.ogg` | **84**, 85, 86 | 146 | 146 | D minor | 26.3 s | seam exactly on the beat with the best rhythm match of the three |
+| `duskheart.ogg` | 91, **92**, 93 | 96 | 97 | C# minor | 39.59 s | the only one with a clear beat and the reference loudness (91 and 93 are 2.6 and 3.5 dB short) |
+| `blight_heart.ogg` | 94, 95, **96** | 138 | 136 | C# minor | 28.24 s | best seam match of all (0.91), steadiest level |
+
+Grove tags are the Glasswood game-track tags with the middle replaced (the part between "...over modern dark synthwave
+production," and ", arcade shooter soundtrack, instrumental, seamless loop"); guardian tags are the Lattice Wyrm
+tags with the middle replaced (between "...that coil and climb," and ", arcade shooter boss theme, instrumental,
+seamless loop"). The replaced middles:
+
+| Track | Middle of the tags |
+|---|---|
+| `ember_hollow` (grove) | a smouldering hollow of glowing embers and cracked glass, hot, restless and driving, hard punchy four-on-the-floor electronic drums, growling overdriven pulsing bass, searing bright saw synth stabs, crackling noise percussion |
+| `matriarch` (guardian) | heavy pounding electronic drums with fast double kicks, roaring distorted sub bass, searing hot saw synth stabs that bloom and flare, furious and relentless, a giant burning crystal flower |
+| `tidelight_reef` (grove) | a deep dark underwater reef of glass, slow, watery and deep, soft rounded electronic drums with long reverb, deep rolling sub bass, liquid bell-like plucks with echo, washing glassy analog synth pads, bubbling filtered arpeggios, mysterious and weightless |
+| `abyss_lantern` (guardian) | heavy booming electronic drums with deep reverb, huge slow distorted sub bass swells, eerie detuned bell tones that lure and echo, dark watery synth pads, crushing pressure of the deep sea, menacing and looming, a giant creature of light in the abyss |
+| `circuit_orchard` (grove) | an orchard of crystal trees wired like circuit boards, precise, mechanical and clockwork, fast tight sixteenth-note arpeggios, glitchy stuttering digital percussion and bitcrushed blips, dry tight electronic drums, clean plucked sequencer bass, cold and exact |
+| `tanglewood` (guardian) | heavy tight breakbeat electronic drums, glitchy stuttering bitcrushed fills, snarling acid sequencer bass, tangled interlocking arpeggios that knot together, harsh digital synth stabs, relentless and mechanical, a giant knot of living crystal vines |
+| `duskheart` (grove) | the ancient dying heart of the forest at dusk, sparse, solemn and very dark, slow funeral pace, a lonely square wave melody with long silences, distant heavy drum hits, very deep droning bass, cold hollow choir-like synth pads, mournful and ominous |
+| `blight_heart` (guardian) | crushing heavy electronic drums, massive distorted droning sub bass, a pounding heartbeat kick pulse, dissonant sour detuned synth stabs, solemn dark choir-like pads, tragic, apocalyptic and final, the rotten heart of the forest, the last battle |
+
+**Processing:** the new `tools/level_music.py`, which cuts the loop with `make_loop.py` (bars 8-24, 1-beat
+crossfade, peak at most -3 dBFS, Vorbis q5) and then turns the source down until the loop's integrated loudness
+(EBU R128, ffmpeg `ebur128`) matches a reference; it never turns a loop up (that would need a limiter):
+`~/ai/ComfyUI/.venv/bin/python -I tools/level_music.py <flac> assets/music/<name>.ogg --ref assets/music/glasswood.ogg --bpm <cut bpm>`.
+Then the calm layer as before: `tools/make_calm.py assets/music/<name>.ogg assets/music/<name>_calm.ogg`.
+
+Measured on the finished files (`glasswood.ogg` is -15.7 LUFS, 30.5 s):
+
+| File | Loudness | Peak (decoded) | Length | Seam: rhythm lag / match | Seam step / ordinary step (p99) |
+|---|---|---|---|---|---|
+| `ember_hollow.ogg` | -15.7 LUFS | -2.5 dBFS | 28.66 s | -1.3 ms / 0.966 | 0.0027 / 0.1782 |
+| `matriarch.ogg` | -15.7 LUFS | -4.1 dBFS | 25.6 s | -2.7 ms / 0.808 | 0.0059 / 0.124 |
+| `tidelight_reef.ogg` | -15.7 LUFS | -3.0 dBFS | 35.56 s | 0 ms / 0.91 | 0.0038 / 0.1312 |
+| `abyss_lantern.ogg` | -15.7 LUFS | -3.0 dBFS | 30 s | 2.7 ms / 0.61 | 0.0017 / 0.1154 |
+| `circuit_orchard.ogg` | -15.8 LUFS | -3.5 dBFS | 30 s | 2.7 ms / 0.671 | 0.003 / 0.1721 |
+| `tanglewood.ogg` | -15.7 LUFS | -3.2 dBFS | 26.3 s | 0 ms / 0.688 | 0.0448 / 0.1576 |
+| `duskheart.ogg` | -15.8 LUFS | -4.3 dBFS | 39.59 s | 0 ms / 0.73 | 0.0218 / 0.1 |
+| `blight_heart.ogg` | -15.8 LUFS | -2.3 dBFS | 28.24 s | -1.3 ms / 0.911 | 0.0516 / 0.1613 |
+
+No file has a clipped sample. "Seam: rhythm lag / match" compares the onset pattern of the two bars after the loop's
+end with the two bars at its start (`review/9-big-pass/check_seam.py`): 0 ms and a high match mean the loop wraps
+on the beat.
+
+**Findings to know about:**
+- **The model does not always play at the tempo asked.** `duskheart` was asked for 96 bpm and plays at 97.0;
+  `blight_heart` was asked for 138 and plays at 136.0 (seeds 94 and 95 at 135). Cut at the asked tempo, the seam
+  landed 30 to 220 ms off the beat; so every candidate was cut at the tempo it really plays at (measured with a beat
+  comb on the onset envelope, then confirmed by the seam test). The game should not assume a track's BPM from this table's "asked" column.
+- **`menu.ogg` (an earlier track) has the same fault:** it was cut with `--bpm 104` but plays at 105.0, and its seam
+  test gives a 221 ms lag (4 ms when cut at 105). Not changed here (an existing asset); re-cutting it with `--bpm 105` would fix it.
+- **Guardian loudness:** all eight new loops are matched to `glasswood.ogg` (-15.7 LUFS), as planned. The approved
+  `wyrm.ogg` is -13.2 LUFS, 2.5 dB louder; the new guardian tracks could not reach that under the -3 dBFS peak
+  ceiling without a limiter. So today the Wyrm's track is louder than the four new guardians' tracks: either turn
+  `wyrm.ogg` down 2.5 dB or accept it.
+- Mood, key, melody and whether a guardian track really sounds heavier than its grove's are unchecked: only tempo,
+  level, silence and the seam were measured. `tidelight_reef` has a quiet passage (its quietest half second is 16 dB under its average).

@@ -7,6 +7,7 @@
 #include "audio/audio.h"
 #include "core/config.h"
 #include "core/math.h"
+#include "game/rewards.h"   /* SpecialType: which special an EVT_SPECIAL_USED was */
 
 /* One row per event type that makes a sound. Events not listed (score
  * changes, missed shots...) are silent. The volumes are the ones tuned in
@@ -74,6 +75,21 @@ static const EventSound EVENT_SOUNDS[EVT_COUNT] = {
     [EVT_SHOT_REFLECTED] = { true, SFX_WYRM_GLANCE,   0.55f },
     [EVT_FIELD_TRANSMUTED] = { true, SFX_CRYSTAL_SPROUT, 1.0f },
     [EVT_COIL_PLATE_HIT] = { true, SFX_WYRM_GLANCE,   0.8f },
+    /* Rewards (M8, 2026-11-28): Neon Bulwark's power-up sounds, which were
+     * waiting in the synth unused, and stand-ins from the game's own
+     * (TD-012). A weapon only sounds when it ENDS and a special by its kind:
+     * see below. */
+    [EVT_CAPSULE_DROPPED] = { true, SFX_PICKUP_DROP,  0.8f },
+    [EVT_CAPSULE_TAKEN]  = { true, SFX_POWERUP,       0.9f },
+    [EVT_WEAPON_CHANGED] = { true, SFX_POWER_DOWN,    0.8f },
+    [EVT_SPECIAL_USED]   = { true, SFX_SPECIAL_USE,   1.0f },
+    [EVT_MINE_TRIPPED]   = { true, SFX_BLAST,         1.0f },
+    [EVT_ELITE_ARRIVED]  = { true, SFX_BOSS_ALARM,    0.6f },
+    [EVT_ELITE_HIT]      = { true, SFX_WYRM_GLANCE,   0.7f },
+    [EVT_ELITE_KILLED]   = { true, SFX_BLAST,         0.9f },
+    [EVT_UPGRADE_OFFERED] = { true, SFX_MEDAL,        1.0f },
+    [EVT_UPGRADE_MOVED]  = { true, SFX_MENU_MOVE,     1.0f },
+    [EVT_UPGRADE_CHOSEN] = { true, SFX_ACHIEVEMENT,   1.0f },
 };
 
 bool sound_for_event(const GameEvent *e, SfxId *id, float *volume, float *pan)
@@ -84,8 +100,15 @@ bool sound_for_event(const GameEvent *e, SfxId *id, float *volume, float *pan)
     if (e->type == EVT_COMBO_CHANGED && e->value <= 1) {
         return false;   /* only a RISING combo chimes; a broken chain is silent */
     }
+    if (e->type == EVT_WEAPON_CHANGED && e->value > 0) {
+        return false;   /* gained or levelled up: the capsule's own chime says it; only running out sounds */
+    }
     *id     = EVENT_SOUNDS[e->type].id;
     *volume = EVENT_SOUNDS[e->type].volume;
+    if (e->type == EVT_SPECIAL_USED) {   /* value = a SpecialType */
+        if (e->value == SPECIAL_PRUNE || e->value == SPECIAL_BURST) *id = SFX_SMART_BOMB;   /* the two that clear things: a deep boom */
+        if (e->value == SPECIAL_STASIS) *id = SFX_SLOWMO;                                   /* time slowing down */
+    }
     if (e->type == EVT_SEGMENT_SHOT && e->value == 1) {
         *id = SFX_HEAD_BURST;            /* a head goes with a thump and a falling chime */
         *volume = 1.0f;

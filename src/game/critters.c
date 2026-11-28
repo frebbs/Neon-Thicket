@@ -156,8 +156,10 @@ int weaver_count(const CritterSet *s)
     return n;
 }
 
-static bool near(Vec2 a, Vec2 b, float radius)
+/* 'elite': an Elite is bigger, so a shot reaches it from further away. */
+static bool near(Vec2 a, Vec2 b, float radius, bool elite)
 {
+    if (elite) radius *= tune.elite_scale;
     Vec2 d = vec2_sub(a, b);
     return d.x * d.x + d.y * d.y <= radius * radius;
 }
@@ -165,7 +167,7 @@ static bool near(Vec2 a, Vec2 b, float radius)
 int sower_at(const CritterSet *s, Vec2 p, float radius)
 {
     for (int i = 0; i < SOWER_MAX; i++) {
-        if (s->sowers[i].alive && near(s->sowers[i].pos, p, radius)) return i;
+        if (s->sowers[i].alive && near(s->sowers[i].pos, p, radius, s->sowers[i].elite)) return i;
     }
     return -1;
 }
@@ -173,7 +175,7 @@ int sower_at(const CritterSet *s, Vec2 p, float radius)
 int wisp_at(const CritterSet *s, Vec2 p, float radius)
 {
     for (int i = 0; i < WISP_MAX; i++) {
-        if (s->wisps[i].alive && near(s->wisps[i].pos, p, radius)) return i;
+        if (s->wisps[i].alive && near(s->wisps[i].pos, p, radius, s->wisps[i].elite)) return i;
     }
     return -1;
 }
@@ -181,7 +183,7 @@ int wisp_at(const CritterSet *s, Vec2 p, float radius)
 int weaver_at(const CritterSet *s, Vec2 p, float radius)
 {
     for (int i = 0; i < WEAVER_MAX; i++) {
-        if (s->weavers[i].alive && near(s->weavers[i].pos, p, radius)) return i;
+        if (s->weavers[i].alive && near(s->weavers[i].pos, p, radius, s->weavers[i].elite)) return i;
     }
     return -1;
 }

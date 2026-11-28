@@ -31,6 +31,7 @@ static void app_handle_events(App *app);
 static void app_update(App *app, float dt);
 static void app_render(App *app, float alpha);
 static void app_update_fps(App *app, Uint64 now_ns);
+static void ships_listener(void *ctx, const GameEvent *e);   /* earns the craft (below, with app_ship_unlocked) */
 
 /* Music loops, loaded into the mixer's music slots (slot = MusicId). None
  * exist yet (the ACE-Step tracks come in M5): a missing file is logged and
@@ -200,6 +201,36 @@ static void load_audio(App *app)
     }
 }
 
+#ifndef NDEBUG
+/* Debug builds, with NEON_SCENE: NEON_GIFTS puts the rewards on screen
+ * without waiting for a drop, to check them by eye or by NEON_SNAP.
+ *   NEON_GIFTS=7        the capsule cheat (F2) that many times (4 capsules
+ *                       fall by the Pruner, then specials fill the rack),
+ *                       and an Elite of each creature arrives
+ *   NEON_GIFTS=upgrade  straight to CHOOSE 1 OF 3 (the guardian beaten and
+ *                       its Harvest Run over)
+ * All of it is cheats, so the run never counts. */
+static void dev_scene_rewards(App *app)
+{
+    const char *gifts = SDL_getenv("NEON_GIFTS");   /* borrowed: owned by the environment */
+    World *w = &app->world;
+    if (gifts == NULL) return;
+    if (SDL_strcmp(gifts, "upgrade") == 0) {
+        Input none;                                 /* nothing pressed (and no gamepads: it owns nothing) */
+        SDL_memset(&none, 0, sizeof none);
+        world_cheat_to_guardian(w);
+        world_cheat_clear_wave(w);                  /* the guardian, gone: the next ticks start the Harvest Run */
+        for (int t = 0; t < 3; t++) world_update(w, &none, GAME_TICK_DT);
+        world_cheat_clear_wave(w);                  /* ...and this ends it */
+        world_update(w, &none, GAME_TICK_DT);
+        return;
+    }
+    for (int i = 0; i < SDL_atoi(gifts); i++) world_cheat_capsule(w);
+    w->cheat_creature = 7;                          /* the creature cheat's Elites: moth, Sower, Wisp, Weaver */
+    for (int i = 0; i < 4; i++) world_cheat_spawn_creature(w);
+}
+#endif
+
 bool app_init(App *app, const char *title)
 {
     /* Start from a known state. 'memset' writes zero into every byte of the
@@ -234,6 +265,7 @@ bool app_init(App *app, const char *title)
     event_bus_subscribe(&app->bus, sound_events_listener, &app->audio);
     event_bus_subscribe(&app->bus, achievements_listener, &app->achievements);
     event_bus_subscribe(&app->bus, stats_listener, &app->stats);
+    event_bus_subscribe(&app->bus, ships_listener, app);
 
     /* Images are optional too: any that fail to load are drawn as vectors. */
     art_load(&app->art, app->gpu);
@@ -261,6 +293,8 @@ bool app_init(App *app, const char *title)
     if (scene != NULL && SDL_strcmp(scene, "play") == 0) {
         app_start_game(app);
         state_reset(app, STATE_PLAY);
+    } else if (scene != NULL && SDL_strcmp(scene, "launch") == 0) {
+        state_push(app, STATE_LAUNCH);  /* the launch screen (mode, difficulty, craft), over the title */
     } else if (scene != NULL && SDL_strcmp(scene, "bot") == 0) {
         app_start_demo(app);            /* straight into the attract-mode demo */
         state_reset(app, STATE_DEMO);
@@ -272,6 +306,7 @@ bool app_init(App *app, const char *title)
         int target = SDL_atoi(wave);
         while (app->world.wave < target && app->world.wave < 999) world_cheat_skip_wave(&app->world);
     }
+    if (scene != NULL) dev_scene_rewards(app);
     snap_start(&app->snap, &app->renderer);   /* NEON_SNAP: still frames for checking (core/snap.h) */
 #endif
     return true;
@@ -514,13 +549,45 @@ MusicId app_music_for_world(const World *w)
     return MUSIC_GAME;
 }
 
+bool app_ship_earned(const App *app, ShipType ship)
+{
+    if (ship <= SHIP_BALANCED || ship >= SHIP_COUNT) return ship == SHIP_BALANCED;   /* the first is always open */
+    return app->save.settings.ship_unlocked[ship];
+}
+
+bool app_ship_unlocked(const App *app, ShipType ship)
+{
+    return app_ship_earned(app, ship) || (app->dev_unlock_all && ship >= 0 && ship < SHIP_COUNT);
+}
+
+/* A listener on the event bus (subscribed in app_init with the App itself
+ * as its ctx): when an event earns a craft that isn't open yet, remember
+ * it in the save file and say so with a toast. The game rules never know. */
+static void ships_listener(void *ctx, const GameEvent *e)
+{
+    App *app = ctx;
+    for (int s = SHIP_BALANCED + 1; s < SHIP_COUNT; s++) {
+        if (app->save.settings.ship_unlocked[s] || !ship_unlocked_by((ShipType)s, e)) continue;
+        app->save.settings.ship_unlocked[s] = true;
+        char text[TOAST_TEXT_LEN];
+        SDL_snprintf(text, sizeof text, "NEW CRAFT: %s", ship_def((ShipType)s)->name);
+        toast_push(&app->toast, text);
+        SDL_Log("Craft unlocked: %s", ship_def((ShipType)s)->name);
+        app_save(app);   /* at once: rare, and a crash mustn't lose it */
+    }
+}
+
 void app_start_game(App *app)
 {
     Difficulty d    = (Difficulty)app->save.settings.difficulty;
     GameMode   mode = (GameMode)app->save.settings.mode;
+    ShipType   ship = (ShipType)app->save.settings.ship;
+    if (!app_ship_unlocked(app, ship)) ship = SHIP_BALANCED;   /* the launch screen never starts a locked craft; belt and braces */
     GameSetup setup = {
         .mode       = mode,
         .difficulty = d,
+        .ship       = ship,
+        .cheat_ship = !app_ship_earned(app, ship),   /* flown only thanks to the F8 cheat: the game counts as cheated */
         /* A new seed every game, from the clock (Daily: from the date). A
          * fixed seed would replay the same game (the tests rely on that). */
         .seed       = (mode == MODE_DAILY) ? daily_seed()
@@ -583,7 +650,7 @@ int app_submit_score(App *app, const char *initials)
 {
     const World *w = &app->world;
     if (!world_hiscore_counts(w)) return -1;
-    ScoreEntry e = { .score = w->score, .wave = w->wave, .ship = 0 };   /* ships arrive in M7 */
+    ScoreEntry e = { .score = w->score, .wave = w->wave, .ship = (int)w->ship };
     /* snprintf copies at most sizeof - 1 chars and always ends with '\0'. */
     SDL_snprintf(e.initials, sizeof e.initials, "%s", initials);
     int rank = scores_insert(&app->scores, w->mode, w->difficulty, &e);

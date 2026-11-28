@@ -20,6 +20,7 @@
 
 #include <stdbool.h>
 #include "core/math.h"
+#include <SDL3/SDL_stdinc.h>   /* Uint8 */
 #include "core/rng.h"
 
 enum { MOTH_MAX = 8 };
@@ -36,6 +37,8 @@ typedef struct Moth {
     bool  leaving;
     float leave_dir;      /* -1 / +1 once leaving */
     int   lumens;         /* lumens eaten: brighter, worth more */
+    bool  elite;          /* an Elite (M8): bigger, takes 'hp' hits, always drops a capsule */
+    Uint8 hp;             /* an Elite's hits left (the last one destroys it); unused for the others */
 } Moth;
 
 typedef struct MothSwarm {
@@ -56,5 +59,6 @@ void moth_update(MothSwarm *s, float target_x, float dt);
 /* All moths leave now (the wave is over). */
 void moth_scatter(MothSwarm *s);
 
-/* The first living moth within 'radius' of p (-1 if none). */
+/* The first living moth within 'radius' of p (-1 if none). An Elite is
+ * bigger: its radius is 'radius' x tune.elite_scale. */
 int  moth_at(const MothSwarm *s, Vec2 p, float radius);

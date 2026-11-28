@@ -82,6 +82,19 @@ typedef enum EventType {
     EVT_SHOT_REFLECTED,  /* a mirror crystal turned a shot; value = 0 up-left, 1 up-right */
     EVT_FIELD_TRANSMUTED, /* a new grove changed the standing crystals' kinds; value = how many */
     EVT_COIL_PLATE_HIT,  /* a shot hit the plate on an Armoured Coil's head; value = hits the plate still takes */
+    /* Rewards (M8, 2026-11-28): capsules, weapons, specials, upgrades, Elites. */
+    EVT_CAPSULE_DROPPED, /* a capsule fell out of something; value = its CapsuleKind (3 = a special) */
+    EVT_CAPSULE_TAKEN,   /* the Pruner picked one up; value = its CapsuleKind */
+    EVT_WEAPON_CHANGED,  /* the capsule weapon changed; value = its level now (0 = it ran out or was lost) */
+    EVT_SPECIAL_GAINED,  /* a special went into a slot; value = its SpecialType (0 = the rack was full: points instead) */
+    EVT_SPECIAL_USED,    /* a special was fired; value = its SpecialType */
+    EVT_MINE_TRIPPED,    /* a Coil head touched a Seed Mine; value = segments it lost */
+    EVT_ELITE_ARRIVED,   /* a creature came as an Elite */
+    EVT_ELITE_HIT,       /* an Elite took a hit and lives; value = hits it still takes */
+    EVT_ELITE_KILLED,    /* an Elite was destroyed */
+    EVT_UPGRADE_OFFERED, /* the choose-1-of-3 screen opened; value = how many are offered */
+    EVT_UPGRADE_MOVED,   /* the cursor on it moved */
+    EVT_UPGRADE_CHOSEN,  /* an upgrade was taken; value = its UpgradeType */
     /* New events are added here as each milestone builds its rules
      * (crystal types in M6, creatures in M7...), each with a name in
      * events.c, a sound row in audio/sound_events.c if it makes one, and

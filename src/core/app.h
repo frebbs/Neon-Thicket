@@ -61,6 +61,7 @@ typedef struct App {
     int            dev_speed;            /* F4: index into the cheat speeds (0 = normal) */
     int            dev_tick_carry;       /* half-ticks owed by the speed cheat */
     bool           dev_help;             /* F1: the cheat list is showing */
+    bool           dev_unlock_all;       /* F8 on the launch screen: every craft open for this session (a game in an unearned one is cheated) */
     Snap           snap;                 /* NEON_SNAP still frames (Debug builds; core/snap.h) */
 
     /* The event bus: after every tick the World's events go to these
@@ -122,6 +123,11 @@ void app_save(App *app);
 /* Starts a new game in the mode and on the difficulty in the settings,
  */
 void app_start_game(App *app);
+
+/* Whether craft 'ship' may be flown: earned (in the save file), or opened
+ * for this session by the dev cheat. app_ship_earned asks only the first. */
+bool app_ship_unlocked(const App *app, ShipType ship);
+bool app_ship_earned(const App *app, ShipType ship);
 
 /* The track a game in this state should play (boss and bonus music join
  * it with the bosses, M8). */

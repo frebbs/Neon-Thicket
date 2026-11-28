@@ -29,6 +29,7 @@ static const SDL_Scancode DEFAULT_KEYS[ACTION_COUNT][BINDINGS_PER_ACTION] = {
     [ACTION_MOVE_UP]    = { SDL_SCANCODE_UP,     SDL_SCANCODE_W },
     [ACTION_MOVE_DOWN]  = { SDL_SCANCODE_DOWN,   SDL_SCANCODE_S },
     [ACTION_DASH]       = { SDL_SCANCODE_LSHIFT, SDL_SCANCODE_X },
+    [ACTION_USE]        = { SDL_SCANCODE_E,      SDL_SCANCODE_C },
     [ACTION_FIRE]       = { SDL_SCANCODE_SPACE,  SDL_SCANCODE_Z },
     [ACTION_MENU]       = { SDL_SCANCODE_ESCAPE, SDL_SCANCODE_UNKNOWN },
     [ACTION_UP]         = { SDL_SCANCODE_UP,     SDL_SCANCODE_W },
@@ -48,6 +49,7 @@ static const SDL_Scancode DEFAULT_KEYS[ACTION_COUNT][BINDINGS_PER_ACTION] = {
     [ACTION_DEV_SPEED]  = { SDL_SCANCODE_F4,     SDL_SCANCODE_UNKNOWN },
     [ACTION_DEV_HELP]   = { SDL_SCANCODE_F1,     SDL_SCANCODE_UNKNOWN },
     [ACTION_DEV_LANCE]  = { SDL_SCANCODE_F8,     SDL_SCANCODE_UNKNOWN },
+    [ACTION_DEV_CAPSULE] = { SDL_SCANCODE_F2,    SDL_SCANCODE_UNKNOWN },
     [ACTION_DEV_TUNING] = { SDL_SCANCODE_F7,     SDL_SCANCODE_UNKNOWN },
 #endif
 };
@@ -61,6 +63,7 @@ static const SDL_GamepadButton DEFAULT_PADS[ACTION_COUNT][BINDINGS_PER_ACTION] =
     [ACTION_MOVE_UP]    = { SDL_GAMEPAD_BUTTON_DPAD_UP,    SDL_GAMEPAD_BUTTON_INVALID },
     [ACTION_MOVE_DOWN]  = { SDL_GAMEPAD_BUTTON_DPAD_DOWN,  SDL_GAMEPAD_BUTTON_INVALID },
     [ACTION_DASH]       = { SDL_GAMEPAD_BUTTON_WEST,       SDL_GAMEPAD_BUTTON_LEFT_SHOULDER },
+    [ACTION_USE]        = { SDL_GAMEPAD_BUTTON_NORTH,      SDL_GAMEPAD_BUTTON_INVALID },
     [ACTION_FIRE]       = { SDL_GAMEPAD_BUTTON_SOUTH,      SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER },
     [ACTION_MENU]       = { SDL_GAMEPAD_BUTTON_START,      SDL_GAMEPAD_BUTTON_INVALID },
     [ACTION_UP]         = { SDL_GAMEPAD_BUTTON_DPAD_UP,    SDL_GAMEPAD_BUTTON_INVALID },
@@ -80,6 +83,7 @@ static const SDL_GamepadButton DEFAULT_PADS[ACTION_COUNT][BINDINGS_PER_ACTION] =
     [ACTION_DEV_SPEED]  = { SDL_GAMEPAD_BUTTON_INVALID,    SDL_GAMEPAD_BUTTON_INVALID },
     [ACTION_DEV_HELP]   = { SDL_GAMEPAD_BUTTON_INVALID,    SDL_GAMEPAD_BUTTON_INVALID },
     [ACTION_DEV_LANCE]  = { SDL_GAMEPAD_BUTTON_INVALID,    SDL_GAMEPAD_BUTTON_INVALID },
+    [ACTION_DEV_CAPSULE] = { SDL_GAMEPAD_BUTTON_INVALID,   SDL_GAMEPAD_BUTTON_INVALID },
     [ACTION_DEV_TUNING] = { SDL_GAMEPAD_BUTTON_INVALID,    SDL_GAMEPAD_BUTTON_INVALID },
 };
 
@@ -331,7 +335,7 @@ bool input_action_rebindable(Action action)
 {
     switch (action) {
     case ACTION_MOVE_LEFT: case ACTION_MOVE_RIGHT: case ACTION_MOVE_UP: case ACTION_MOVE_DOWN:
-    case ACTION_FIRE: case ACTION_DASH: case ACTION_MENU:
+    case ACTION_FIRE: case ACTION_DASH: case ACTION_USE: case ACTION_MENU:
         return true;
     default:
         return false;
@@ -348,6 +352,7 @@ bool input_key_bindable(SDL_Scancode key)
     case SDL_SCANCODE_BACKSPACE:   /* clears a binding on the controls screen */
     case SDL_SCANCODE_F7:          /* dev: reload tuning (M15) */
     case SDL_SCANCODE_F1:          /* dev cheats (Debug builds) */
+    case SDL_SCANCODE_F2:
     case SDL_SCANCODE_F4:
     case SDL_SCANCODE_F5:
     case SDL_SCANCODE_F6:
@@ -426,6 +431,7 @@ const char *input_action_label(Action action)
     case ACTION_MOVE_UP:    return "MOVE UP";
     case ACTION_MOVE_DOWN:  return "MOVE DOWN";
     case ACTION_DASH:       return "DASH";
+    case ACTION_USE:        return "USE SPECIAL";
     case ACTION_MENU:       return "PAUSE";
     default:                return "";
     }

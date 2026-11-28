@@ -2,7 +2,7 @@
  * states/controls.c: the controls screen: rebind the keyboard (M10)
  *
  * A DEVICE row (keyboard / gamepad), then one row per rebindable action
- * (move, fire, use special, slots, pause), each with two slots. Up/down choose the action, left/right the slot,
+ * (move, fire, dash, use special, pause), each with two slots. Up/down choose the action, left/right the slot,
  * Enter starts listening: the next key pressed is bound there (and taken
  * away from any other action that had it). While listening, Esc cancels and
  * Backspace empties the slot. RESET DEFAULTS puts every key back. On the
@@ -29,7 +29,7 @@
 /* The rows: the rebindable actions in screen order, then two buttons. */
 static const Action ROWS[] = {
     ACTION_MOVE_LEFT, ACTION_MOVE_RIGHT, ACTION_MOVE_UP, ACTION_MOVE_DOWN,
-    ACTION_FIRE, ACTION_DASH, ACTION_MENU,
+    ACTION_FIRE, ACTION_DASH, ACTION_USE, ACTION_MENU,
 };
 /* Row 0 picks the device (keyboard or gamepad); the action rows follow. */
 enum {
@@ -59,6 +59,7 @@ static const Color LISTEN     = { 1.0f, 0.55f, 0.1f, 1.0f };
 static void controls_enter(App *app)
 {
     menu_init(&app->screens.controls.menu, ITEM_COUNT, FIRST_ACTION);
+    app->screens.controls.menu.row_height = tune.controls_row_height;   /* eleven rows: closer together than the standard */
     app->screens.controls.slot      = 0;
     app->screens.controls.listening = false;
     app->screens.controls.pad       = false;

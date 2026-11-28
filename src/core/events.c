@@ -103,6 +103,18 @@ static const char *const EVENT_NAMES[EVT_COUNT] = {
     [EVT_SHOT_REFLECTED] = "shot_reflected",
     [EVT_FIELD_TRANSMUTED] = "field_transmuted",
     [EVT_COIL_PLATE_HIT] = "coil_plate_hit",
+    [EVT_CAPSULE_DROPPED] = "capsule_dropped",
+    [EVT_CAPSULE_TAKEN]  = "capsule_taken",
+    [EVT_WEAPON_CHANGED] = "weapon_changed",
+    [EVT_SPECIAL_GAINED] = "special_gained",
+    [EVT_SPECIAL_USED]   = "special_used",
+    [EVT_MINE_TRIPPED]   = "mine_tripped",
+    [EVT_ELITE_ARRIVED]  = "elite_arrived",
+    [EVT_ELITE_HIT]      = "elite_hit",
+    [EVT_ELITE_KILLED]   = "elite_killed",
+    [EVT_UPGRADE_OFFERED] = "upgrade_offered",
+    [EVT_UPGRADE_MOVED]  = "upgrade_moved",
+    [EVT_UPGRADE_CHOSEN] = "upgrade_chosen",
 };
 
 const char *event_type_name(EventType type)

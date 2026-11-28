@@ -27,9 +27,12 @@ static const int NEAR4[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
 
 bool wisp_spawn_now(World *w)
 {
-    const Wisp *o = wisp_spawn(&w->critters, &w->rng);
-    if (o != NULL) world_emit(w, EVT_WISP_ARRIVED, 0, o->dir > 0.0f ? 0.0f : (float)GAME_WIDTH);
-    return o != NULL;
+    Wisp *o = wisp_spawn(&w->critters, &w->rng);
+    if (o == NULL) return false;
+    const float x = o->dir > 0.0f ? 0.0f : (float)GAME_WIDTH;
+    world_emit(w, EVT_WISP_ARRIVED, 0, x);
+    rewards_maybe_elite(w, &o->elite, &o->hp, x);   /* from elite_first_wave: perhaps an Elite */
+    return true;
 }
 
 static int blight_count(const Grid *g)
@@ -140,16 +143,19 @@ static void kill_wisp(World *w, int i)
     Wisp *o = &w->critters.wisps[i];
     particles_explosion(&w->particles, o->pos, BLIGHT_SPARK);
     world_combo_hit(w, o->pos.x);
-    world_add_score(w, tune.score_wisp, o->pos.x);
-    world_emit(w, EVT_WISP_SHOT, tune.score_wisp, o->pos.x);
+    int points = rewards_creature_points(tune.score_wisp, o->elite);
+    world_add_score(w, points, o->pos.x);
+    world_emit(w, EVT_WISP_SHOT, points, o->pos.x);
     o->alive = false;
+    rewards_creature_killed(w, CREATURE_WISP, o->pos, o->elite);   /* perhaps a capsule */
 }
 
 bool wisps_shot(World *w, Vec2 p)
 {
     int i = wisp_at(&w->critters, p, tune.wisp_hit_radius);
     if (i < 0) return false;
-    kill_wisp(w, i);
+    Wisp *o = &w->critters.wisps[i];
+    if (!rewards_elite_absorbs(w, &o->hp, o->pos)) kill_wisp(w, i);   /* (an Elite takes several hits) */
     return true;
 }
 

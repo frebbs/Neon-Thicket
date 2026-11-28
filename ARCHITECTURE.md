@@ -1,7 +1,7 @@
 # Architecture (as built)
 
 This document describes the code **as it currently exists**. For plans and future features see [DESIGN.md](DESIGN.md).
-Last updated: the core loop (M1 to M3, with first art and music), 2026-11-27, on `feature/m1-core-loop`.
+Last updated: rewards and craft (M8's rewards, M7's ships), 2026-11-28, on `feature/m6-m11-big-pass`.
 
 The engine (core, render, audio, input, ui, systems, most of states, tools) is copied from Neon Bulwark
 (TECH_DEBT TD-001) and works as described in Neon Bulwark's ARCHITECTURE.md; this file records what is different
@@ -19,7 +19,9 @@ src/
     app.h/.c                window, GPU device, main loop (fixed timestep); services for the states
                             (settings, saving, starting a game, scores, events, music, UI sounds);
                             Debug-only NEON_SCENE=play opens straight into a game, =bot lets the scripted player play,
-                            NEON_WAVE=n (with NEON_SCENE) skips to wave n (a cheat: the run never counts)
+                            NEON_WAVE=n (with NEON_SCENE) skips to wave n (a cheat: the run never counts);
+                            NEON_SCENE=launch opens the launch screen; NEON_GIFTS=n / =upgrade puts M8's rewards on
+                            screen (dev_scene_rewards). Also the craft unlocks (ships_listener, app_ship_unlocked)
     events.h/.c             event bus: GameEvent (type + value + x + game snapshot), per-tick EventQueue (1024),
                             EventBus (up to 8 listeners); M0's event list is the session events only
     paths.h/.c              asset_path: "<executable folder>/<relative>" for every loader
@@ -32,7 +34,7 @@ src/
   ui/                       menu (rows, values, key repeat), toast (achievement popup)
   systems/                  kvfile (key = value files, atomic writes), save (settings + bindings), scores (top-10
                             tables), achievements (data-driven, event listener), stats (lifetime, event listener)
-  states/                   state stack: title, launch (mode + difficulty), play, pause, settings, access(ibility),
+  states/                   state stack: title, launch (mode + difficulty + craft), play, pause, settings, access(ibility),
                             controls, achievements, hiscores, name_entry, demo (attract mode: the bot plays)
   game/
     tuning.h/.c, tuning_list.h   every number (see Tuning below)
@@ -59,7 +61,16 @@ src/
                             which grove images the streamer should keep (world_art_wanted)
     layout.h/.c             the starting field, each grove's crystal mix (layout_roll_kind) and the field transmuting at
                             a new grove (layout_transmute), and the palette each wave takes (the field itself stays)
-    pruner.h/.c             the player's craft (movement in the root zone, sliding along crystals) and its shot pool
+    pruner.h/.c             the player's craft (movement in the root zone, sliding along crystals), its shot pool and
+                            the numbers it flies by (PrunerStats: written by the World every tick)
+    ship.h/.c               the three craft (Pruner, Sickle, Mattock): texts, tuned numbers, what earns each, drawing
+    rewards.h/.c            M8's data: Capsule, weapon, special and upgrade types, the Rewards struct a World keeps; names
+    world_rewards.c         capsules (drop, sink, lie, pickup), the capsule weapons, the Pruner's stats, Elites
+    world_specials.c        the five specials and their three slots (Prune Wave, Seed Mine, Stasis, Lumen Burst, Guardian)
+    world_upgrades.c        CHOOSE 1 OF 3 after a guardian (PHASE_UPGRADE) and what each upgrade changes
+    world_cheats.c          the dev cheats (world_cheat_*), moved out of world.c
+    world_draw_rewards.c    drawing capsules, mines, the drone, frost and flashes, the Elite ring; the weapon and slot
+                            HUD and the upgrade cards
     world.h/.c              one play session: the rules (phases, waves, shots, hits, the Rootline, lives, score, events)
     world_draw.c            drawing a World: backdrop, grid, crystals, Coils, Pruner, particles (sprites or vectors)
     hud.h/.c                the top HUD strip and the phase messages
@@ -265,8 +276,8 @@ square (30) is smaller than a cell, so it fits one-cell gaps. No crystal may gro
 `pruner_cell_margin`) overlaps (`pruner_touches_cell`, used for a shot segment's crystal); and if it ever is inside a
 crystal, any move is allowed so it can get out. **No crystal grows below `pruner_lowest_shootable_row()`** (the
 lowest row the Pruner can get under; 24 with today's numbers): not in the starting field, not from a shot segment,
-not from the Rootline. Shots only fly up, so a crystal lower than that could never be destroyed. Shots are a pool of 8; `tune.pruner_shots` (1) may
-fly at once, at `shot_speed` 2700 (2100 before 2026-11-27: the author wanted it a little faster; a first try with two
+not from the Rootline. Shots only fly up, so a crystal lower than that could never be destroyed. Shots are a pool of 16; `stats.shots` (`tune.pruner_shots`, 1, plus what the craft, upgrades and RAPID add) may
+fly at once (only STRAIGHT shots count: a SPREAD fan's side shots, `Shot.side`, fly wide for a long time and are never a miss), at `shot_speed` 2700 (2100 before 2026-11-27: the author wanted it a little faster; a first try with two
 shots at 3600 made every difficulty far too easy), and FIRE held sends the next
 as soon as one is allowed. A shot looks for hits every 16 px along its path each tick, so no speed can make it skip
 a target. **Slip dash** (DASH, a fresh press, when
@@ -275,6 +286,58 @@ last moved sideways), untouchable while it lasts (`pruner_vulnerable`); `dashed`
 Input: up and down are gameplay actions of their own (`ACTION_MOVE_UP` / `MOVE_DOWN`, rebindable, giving `move_y`),
 apart from the fixed menu keys (`ACTION_UP` / `DOWN`, giving `menu_y`, which `ui/menu.c` reads).
 
+**`PrunerStats`** (speed, fire and dash cooldowns, shot speed, shots in flight, the fan): `pruner.c` reads only
+these. `pruner_spawn` fills them from the tuning file; the World overwrites them at the start of every tick
+(`rewards_apply_stats`) from the craft, the upgrades and the capsule weapon, so the Pruner module knows none of the three.
+
+## The three craft (`game/ship.c`, M7, 2026-11-28)
+`ShipDef` per craft (name, a line about it, how to earn it, sprite, colour) with its numbers from one tuning row
+each, a column per craft (`ship_speed`, `ship_dash_cooldown`, `ship_shot_speed`, `ship_extra_shots`,
+`ship_hit_radius`, `ship_draw_scale`): THE PRUNER (balanced), THE SICKLE (faster, dashes more often, smaller to hit,
+a slower shot so it fires less often), THE MATTOCK (slower, broader to hit, a second shot in flight). The craft
+changes only `PrunerStats` and the radius at which Coils and moths destroy it (`world_pruner_hit_scale`); its
+collision square with crystals is the same for all three (TD-012). `GameSetup.ship` -> `World.ship`.
+**Unlocks** are events: `ship_unlocked_by(type, event)` (the Sickle at `EVT_HARVEST_RUN_STARTED`, i.e. any guardian
+beaten; the Mattock at `EVT_WAVE_STARTED` with wave >= `ship_unlock_wave`; never from a cheated or demo event).
+The App's `ships_listener` (on the event bus) sets `Settings.ship_unlocked[]`, shows a toast and saves at once;
+`save.cfg` holds `ship`, `ship_fast_unlocked`, `ship_heavy_unlocked`. The launch screen has a CRAFT row and a
+preview (sprite, text, numbers; a locked craft dim, with how to earn it) and refuses to start a locked craft. F8 on
+the launch screen (Debug) opens every craft for the session; a game in an unearned one is cheated
+(`GameSetup.cheat_ship`). The craft is stored with a hi-score (`ScoreEntry.ship`; not shown yet, TD-012).
+
+## Rewards (`game/rewards.h`, `world_rewards.c`, `world_specials.c`, `world_upgrades.c`; M8, 2026-11-28)
+All state is the `Rewards` struct embedded in the World (fixed pools: 8 capsules, 3 slots, 4 mines); `world_start`
+zeroes it. `rewards_update` runs at the end of `world_update_player` (so in every phase the Pruner flies in).
+- **Capsules:** a shot creature calls `rewards_creature_killed` (a roll against `capsule_chance`, a column per
+  creature; an Elite always drops; a guardian always leaves a special capsule at the start of its Harvest Run).
+  `rewards_roll_capsule`: a special (`capsule_special_chance`) or one of three weapons; a special capsule's special
+  is rolled when it DROPS, so the capsule shows which. It sinks at `capsule_fall_speed` through everything to the
+  row above the bottom (always free: nothing grows below `pruner_lowest_shootable_row`), lies
+  `capsule_ground_time`, blinks, fades. The Pruner takes it within `capsule_pickup_radius` (`rewards_take`).
+- **Weapons** (one at a time, `weapon`, `weapon_level` 1-3, `weapon_time`): the same capsule again adds a level and
+  refills the clock, another replaces it at level 1; the clock runs only in PLAYING; a lost life costs
+  `weapon_death_levels`. RAPID: `rapid_extra_shots` in flight, `rapid_shot_speed`. SPREAD: `spread_shots` leave
+  at once in a fan `spread_angle` apart (shots have directions since M6, so mirrors turn them too). LANCE+:
+  `world_lance_need` (x `lance_plus_charge`) and `world_lance_half_width` (x `lance_plus_width`).
+- **Specials** (`slots[3]`; `ACTION_USE` fires slot 1, the rack moves up; a special capsule on a full rack scores
+  `score_capsule_spare`): PRUNE WAVE clears the root zone's crystals (blooms burst); SEED MINE lies where the
+  Pruner was, and the first Coil head within `mine_radius` loses `mine_segments` segments from the head, plate or
+  not; STASIS (`Rewards.stasis`): `update_playing` skips `coil_update` and holds the wave clock; LUMEN BURST strikes
+  every segment and creature within `burst_radius` and takes `burst_crystal_damage` off each crystal; GUARDIAN: a
+  drone orbiting at `drone_radius` strikes what it touches every `drone_hit_gap`. A special leaves no crystals; on
+  a Wyrm segment it counts as a SHOT (`guardian_shot`: plates glance), except the mine.
+- **Upgrades** (`upgrades[]`: levels this run): when the Harvest Run ends, `upgrades_after_guardian` offers 3
+  different ones not yet at `upgrade_max` and sets **PHASE_UPGRADE**; left / right moves, FIRE (after
+  `upgrade_input_delay`) or `upgrade_choice_time` running out takes the card under the cursor, then the next wave.
+  `upgrades_bonus(type)` = levels x `upgrade_step`; the rules ask `rewards_apply_stats`, `world_lance_need`,
+  `world_combo_window`, `world_lumen_score`, `world_run_lumen_score`, `rewards_capsule_ground_time`, never the
+  levels themselves. The demo bot taps FIRE (the middle card), so a replay always chooses the same.
+- **Elites:** `rewards_maybe_elite` at every creature's arrival (from `elite_first_wave`, `elite_chance`; the wave
+  is asked before the random number, so earlier waves' random stream is untouched): `elite` + `hp` on the Moth,
+  Sower, Wisp and Weaver. A shot takes one hit off (`rewards_elite_absorbs`); the lance kills at once; `*_at`
+  reach `elite_scale` further; `elite_score` x the points; always a capsule.
+Twelve events (`EVT_CAPSULE_DROPPED` ... `EVT_UPGRADE_CHOSEN`); sounds are Neon Bulwark's power-up set and stand-ins (TD-012).
+
 ## Game rules (`game/world.c`)
 `World` is plain data, embedded in `App`, with no owned pointers. `world_start` copies the setup, grows the field
 (random crystals from the row under the Coils' entry row down, thinner in the root zone), places the Pruner and
@@ -282,8 +345,8 @@ starts wave 1. Every tick, in this order:
 1. hit-stop: after a head is shot the whole World holds still for `hitstop_head` ticks (3) and nothing else runs;
    otherwise hit flashes, regrowth and particles tick, screen-shake trauma decays, the combo window runs down;
 2. by phase: **WAVE_INTRO** (the Pruner can already move and shoot crystals) -> **PLAYING** -> **WAVE_CLEAR** (a
-   short pause) -> the next wave's intro; **GAME_OVER** waits for FIRE (after a delay) and starts again with the
-   same setup and the next seed;
+   short pause) -> the next wave's intro; after a guardian **HARVEST_RUN** -> **UPGRADE** (choose 1 of 3) -> the next
+   wave; **GAME_OVER** waits for FIRE (after a delay) and starts again with the same setup and the next seed;
 3. in PLAYING: the wave's scheduled Coils enter (`WaveSpawn`: a long one first, half-length ones every
    `coil_spawn_gap` seconds from alternating sides, each of its grove's type: `coils_spawn`); the Pruner moves and
    fires; shots move along their directions and look for a hit every 16 px of their path (`world_shots.c`:
@@ -301,10 +364,11 @@ segment 20 (both times the **combo**: each segment shot within `combo_window` of
 the difficulty's multiplier; an extra life every 30,000.
 Later waves: Coils one segment longer each wave (10 to 18), one more half-length Coil every two waves (up to 5),
 faster along `wave_pressure`, times `difficulty_coil_speed`.
-**Dev cheats** (Debug builds with `NEON_DEV_CHEATS`; keys in README): `states/play.c` reads F1/F4-F11 and calls
-`world_cheat_*` (immortal: `World.cheat_immortal`, checked by `world_pruner_hittable` for Coils and moths; skip a
-wave; skip to the guardian; clear the wave; charge the lance; F5 brings, in turn, a moth, a Sower, a Wisp, a
-Weaver, then an Armoured, a Phase and a Root Coil). Game speed is App-side: `play_update`
+**Dev cheats** (Debug builds with `NEON_DEV_CHEATS`; keys in README): `states/play.c` reads F1/F2/F4-F11 and calls
+`world_cheat_*` (`world_cheats.c`; immortal: `World.cheat_immortal`, checked by `world_pruner_hittable` for Coils and moths; skip a
+wave; skip to the guardian; clear the wave, or end a Harvest Run; charge the lance; F5 brings, in turn, a moth, a Sower, a Wisp, a
+Weaver, an Armoured, a Phase and a Root Coil, then an Elite of each creature; F2 gives, in turn, a capsule of each
+kind falling by the Pruner, then each special into the rack). Game speed is App-side: `play_update`
 runs the World 0-4 ticks per App tick (`dev_ticks`). The App keeps immortal and speed across games.
 A run is **marked** (never enters the tables, achievements ignore it) if a dev cheat was used, if it's a bot / demo
 game, or if it was ever slowed by the game speed setting (`world_hiscore_counts`).
@@ -327,6 +391,14 @@ every segment (bronze Armoured, ice-blue Phase, green Root); an Armoured head we
 `coil_head_armoured.png`, or an octagon ring) with one bright crack per hit taken; a ghost segment is drawn at
 `phase_ghost_alpha` with a thin outline; the entry warning takes the type's colour. A shot's streak trails along
 its own direction. A grove's first card shows a one-line hint (`Grove.hint`).
+**M8's looks (`world_draw_rewards.c`):** a weapon capsule is its pill sprite (or a pill outline with 1-3 bars), a
+special capsule its round badge (or a ring with a mark per special); both sway, glow in their colour and blink
+before fading. A Seed Mine shows its reach as a soft glow; the drone circles the Pruner; STASIS frosts every segment
+(and `draw_coils` stops extrapolating them between ticks); a Lumen Burst is a ball of light swelling to its radius, a
+Prune Wave a green sweep across the root zone (both softer with Reduce Flashing). An Elite is drawn `elite_scale`
+bigger inside a turning magenta double ring with a pip per hit left. HUD: the weapon (capsule, name, level pips, a
+draining bar) at `hud_weapon_x`, the three slots at `hud_slots_x` (slot 1 bigger and glowing), both clear of the
+guardian's bar; CHOOSE 1 OF 3 is three `neon_panel` cards over the dimmed field. The Pruner is `ship_draw`.
 Each thing is a sprite if `art_get` returns one, else a vector shape (GRAPHICS = VECTORS, or a missing file): same
 rules, same positions. **1080p / 4K:** `art_set_hires` (called every frame from `app_render`, a no-op unless the
 answer changed) loads `backgrounds/4k/glasswood.jpg` when the scene is drawn wider than 1920 (RENDER = NATIVE on a
@@ -343,7 +415,7 @@ big screen) and the 1080p PNG otherwise; the sprites are one size, big enough fo
   The pixels of a decode belong to the thread until it hands them over under the lock, then to the main thread.
 
 ## Saving
-SDL pref path: `~/.local/share/neonthicket/neon-thicket/`: `save.cfg` (settings and bindings), `scores.cfg`,
+SDL pref path: `~/.local/share/neonthicket/neon-thicket/`: `save.cfg` (settings, bindings, the craft chosen and the craft earned), `scores.cfg`,
 `achievements.cfg`, `stats.cfg`. Text `key = value` files, tolerant parsing, atomic writes (temp + rename).
 Bulwark's old-folder migration and legacy hi-score keys were removed (a new game has no old saves).
 
@@ -360,7 +432,10 @@ staying in the root zone, splitting, pool limits; then through the World: a shot
 the Pruner confined and blocked, death / respawn / game over / play again, wave clear, determinism), `thicket`
 (M6 / M7: mirrors reflecting and what breaks them, thorns and barren squares, each grove's mix, the field transmuting,
 grown crystals, Coil types by grove, the Armoured plate, Phase ghosts, the Root Coil's path and blight, regrouping
-by type, the F5 cheat, the bot getting through every grove), `audio` (mixer, synth, adaptive blend), `systems` (save file,
+by type, the F5 cheat, the bot getting through every grove), `rewards` (M8 / M7: capsule drops by chance and from
+Elites, sinking, lying, fading, pickup; weapon levels, clock and loss; RAPID, SPREAD and LANCE+; the three slots and
+USE; each of the five specials; CHOOSE 1 OF 3 by hand, by timeout and by the bot; every upgrade's effect; Elites; the
+three craft, their unlock events and the save file; the F2 / F5 cheats), `audio` (mixer, synth, adaptive blend), `systems` (save file,
 menus, bindings, score tables, tuning table), `achievements` (bus, sounds, definitions, unlocking, progress files,
 stats), `tuning_bake_rejects` (a broken tuning file stops the build), `sizes` (800 lines a file, 80 a function).
 `neon_replay` plays 13 games with the scripted bot and prints a fingerprint of each (events and final state), for

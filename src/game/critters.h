@@ -23,6 +23,7 @@
 
 #include <stdbool.h>
 #include "core/math.h"
+#include <SDL3/SDL_stdinc.h>   /* Uint8 */
 #include "core/rng.h"
 
 enum { SOWER_MAX = 4, SEED_MAX = 32, WISP_MAX = 4, WEAVER_MAX = 4, THREAD_MAX = 8 };
@@ -33,6 +34,8 @@ typedef struct Sower {
     Vec2  vel;             /* units per second */
     float life;            /* seconds left before it leaves */
     float drop_timer;      /* seconds to its next seed */
+    bool  elite;           /* an Elite (M8, world_rewards.c): bigger, takes 'hp' hits, always drops a capsule */
+    Uint8 hp;              /* an Elite's hits left (the last one destroys it) */
 } Sower;
 
 typedef struct Seed {
@@ -47,6 +50,8 @@ typedef struct Wisp {
     float dir;             /* +1 travels right, -1 left */
     float base_y;          /* the middle of its sine path */
     float phase;           /* where on the sine it is (radians) */
+    bool  elite;           /* an Elite: as the Sower's */
+    Uint8 hp;
 } Wisp;
 
 typedef enum WeaverState { WEAVER_FLYING, WEAVER_SPINNING, WEAVER_LEAVING } WeaverState;
@@ -58,6 +63,8 @@ typedef struct Weaver {
     int         row, col_a, col_b;   /* the gap it spins across: between anchor crystals col_a and col_b on 'row' */
     float       timer;               /* seconds of spinning left */
     bool        announced;           /* its arrival was told (EVT_WEAVER_ARRIVED) */
+    bool        elite;               /* an Elite: as the Sower's */
+    Uint8       hp;
 } Weaver;
 
 typedef struct Thread {
@@ -98,7 +105,8 @@ int sower_count(const CritterSet *s);
 int wisp_count(const CritterSet *s);
 int weaver_count(const CritterSet *s);
 
-/* The first living one within 'radius' of p, or -1. */
+/* The first living one within 'radius' of p, or -1. An Elite is bigger:
+ * its radius is 'radius' x tune.elite_scale. */
 int sower_at(const CritterSet *s, Vec2 p, float radius);
 int wisp_at(const CritterSet *s, Vec2 p, float radius);
 int weaver_at(const CritterSet *s, Vec2 p, float radius);

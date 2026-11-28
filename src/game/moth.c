@@ -92,7 +92,8 @@ int moth_at(const MothSwarm *s, Vec2 p, float radius)
         const Moth *m = &s->moths[i];
         if (!m->alive) continue;
         Vec2 d = vec2_sub(m->pos, p);
-        if (d.x * d.x + d.y * d.y <= radius * radius) return i;
+        float reach = m->elite ? radius * tune.elite_scale : radius;   /* an Elite is bigger */
+        if (d.x * d.x + d.y * d.y <= reach * reach) return i;
     }
     return -1;
 }

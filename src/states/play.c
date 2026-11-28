@@ -47,6 +47,7 @@ static void update_dev_keys(App *app)
     if (input_pressed(in, ACTION_DEV_CLEAR)) world_cheat_clear_wave(w);
     if (input_pressed(in, ACTION_DEV_LANCE)) world_cheat_charge_lance(w);
     if (input_pressed(in, ACTION_DEV_MOTH)) world_cheat_spawn_creature(w);
+    if (input_pressed(in, ACTION_DEV_CAPSULE)) world_cheat_capsule(w);
 }
 
 /* How many World ticks to run this App tick at the cheat speed: 2x / 4x
@@ -64,8 +65,9 @@ static int dev_ticks(App *app)
 static void draw_dev(const App *app, Renderer *r)
 {
     static const char *const LINES[] = {
-        "F1  THIS LIST", "F4  GAME SPEED", "F5  A CREATURE OR A COIL TYPE NOW (IN TURN)", "F6  CLEAR THE WAVE", "F7  RELOAD TUNING",
-        "F8  CHARGE THE LANCE", "F9  IMMORTAL", "F10 SKIP A WAVE", "F11 SKIP TO THE GUARDIAN",
+        "F1  THIS LIST", "F2  A CAPSULE OR A SPECIAL NOW (IN TURN)", "F4  GAME SPEED", "F5  A CREATURE / A COIL TYPE / AN ELITE NOW (IN TURN)",
+        "F6  CLEAR THE WAVE (ENDS A HARVEST RUN)", "F7  RELOAD TUNING", "F8  CHARGE THE LANCE (LAUNCH SCREEN: EVERY CRAFT)",
+        "F9  IMMORTAL", "F10 SKIP A WAVE", "F11 SKIP TO THE GUARDIAN",
     };
     static const char *const SPEED_NAMES[] = { "", "SPEED 2X", "SPEED 4X", "SPEED 1/2X" };
     const Color dev = { 1.0f, 0.55f, 0.1f, 1.0f };

@@ -63,7 +63,7 @@ static void draw_top_strip(const World *w, Renderer *r)
         font_draw_text(r, text, vec2(c.x, y), size, FONT_ALIGN_CENTER, TITLE_COLOR);
         /* Big enough to go round the text, whatever the HUD size. */
         float radius = SDL_max(font_text_width(text, size) * 0.5f, size * 0.5f) + tune.combo_ring_pad;
-        draw_ring(r, c, radius, SDL_max(0.0f, w->combo_time / SDL_max(tune.combo_window, 0.01f)), TITLE_COLOR);
+        draw_ring(r, c, radius, SDL_max(0.0f, w->combo_time / SDL_max(world_combo_window(w), 0.01f)), TITLE_COLOR);
     }
     if (w->cheated && !w->demo) {   /* Neon Bulwark's rule: a cheated run says so */
         font_draw_text(r, "DEV", vec2(m, y + size * 1.6f), size * 0.7f, FONT_ALIGN_LEFT, (Color){ 1.0f, 0.55f, 0.1f, 1.0f });
@@ -121,7 +121,7 @@ void hud_draw(const World *w, Renderer *r)
             font_draw_text(r, hint, vec2(cx, cy + tune.hud_message_size * 1.3f), tune.hud_hint_size, FONT_ALIGN_CENTER, HUD_DIM);
         }
         if (w->wave == 1 && !w->demo) {   /* a first-game reminder (HOW TO PLAY comes back in M7) */
-            font_draw_text(r, "ARROWS: MOVE   HOLD SPACE: FIRE   SHIFT: DASH   ESC: PAUSE", vec2(cx, cy + tune.hud_message_size * 1.3f),
+            font_draw_text(r, "ARROWS: MOVE   HOLD SPACE: FIRE   SHIFT: DASH   E: SPECIAL   ESC: PAUSE", vec2(cx, cy + tune.hud_message_size * 1.3f),
                            tune.hud_hint_size, FONT_ALIGN_CENTER, HUD_DIM);
             font_draw_text(r, "BREAK CRYSTALS TO CHARGE THE LANCE, THEN TAP FIRE", vec2(cx, cy + tune.hud_message_size * 1.3f + tune.hud_hint_size * 1.8f),
                            tune.hud_hint_size, FONT_ALIGN_CENTER, HUD_DIM);
@@ -129,7 +129,7 @@ void hud_draw(const World *w, Renderer *r)
     } else if (w->phase == PHASE_WAVE_CLEAR) {
         font_draw_text(r, "WAVE CLEARED", vec2(cx, cy - tune.hud_message_size * 0.5f), tune.hud_message_size * 0.7f, FONT_ALIGN_CENTER, HUD_COLOR);
         if (w->harvest > 0) {
-            snprintf(text, sizeof text, "HARVEST %d X %d", w->harvest, tune.score_lumen);
+            snprintf(text, sizeof text, "HARVEST %d X %d", w->harvest, world_lumen_score(w));
             font_draw_text(r, text, vec2(cx, cy + tune.hud_message_size * 0.5f), tune.hud_message_size * 0.4f, FONT_ALIGN_CENTER,
                            (Color){ 1.0f, 0.85f, 0.3f, 1.0f });
         }

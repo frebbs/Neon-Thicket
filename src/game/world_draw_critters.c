@@ -22,6 +22,12 @@ static const Color WISP_DARK    = { 0.55f, 0.2f, 0.9f, 1.0f };    /* ...and dark
 static const Color WEAVER_COLOR = { 0.75f, 1.0f, 1.0f, 1.0f };    /* silver-teal */
 static const Color WHITE        = { 1.0f, 1.0f, 1.0f, 1.0f };
 
+/* How much bigger an Elite is drawn (1 for the others). */
+static float elite_scale(bool elite)
+{
+    return elite ? tune.elite_scale : 1.0f;
+}
+
 static Vec2 between(Vec2 prev, Vec2 pos, float alpha)
 {
     return vec2_lerp(prev, pos, alpha);
@@ -63,16 +69,18 @@ static void draw_sowers(const World *w, Renderer *r, const Art *art, float alpha
         if (!o->alive) continue;
         Vec2 p = between(o->prev_pos, o->pos, alpha);
         float spin = w->time * 0.6f + (float)i;   /* a slow turn, like a seed head on the wind */
-        renderer_glow(r, p, tune.sower_size * 0.9f, color_with_alpha(SOWER_COLOR, 0.18f));
+        const float size = tune.sower_size * elite_scale(o->elite);
+        if (o->elite) world_draw_elite_ring(r, p, size, w->time, o->hp);
+        renderer_glow(r, p, size * 0.9f, color_with_alpha(SOWER_COLOR, 0.18f));
         if (tex != NULL) {
-            fit(r, tex, p, tune.sower_size, spin, WHITE);
+            fit(r, tex, p, size, spin, WHITE);
         } else {
             for (int k = 0; k < 8; k++) {
                 float a = spin + (float)k * SDL_PI_F / 4.0f;
-                renderer_line(r, p, vec2_add(p, vec2(SDL_cosf(a) * tune.sower_size * 0.45f, SDL_sinf(a) * tune.sower_size * 0.45f)),
+                renderer_line(r, p, vec2_add(p, vec2(SDL_cosf(a) * size * 0.45f, SDL_sinf(a) * size * 0.45f)),
                               tune.vector_line_width * 0.7f, SOWER_COLOR);
             }
-            renderer_glow(r, p, tune.sower_size * 0.25f, SEED_COLOR);
+            renderer_glow(r, p, size * 0.25f, SEED_COLOR);
         }
     }
 }
@@ -84,14 +92,16 @@ static void draw_wisps(const World *w, Renderer *r, const Art *art, float alpha)
         const Wisp *o = &w->critters.wisps[i];
         if (!o->alive) continue;
         Vec2 p = between(o->prev_pos, o->pos, alpha);
-        renderer_glow(r, p, tune.wisp_size * 1.1f, color_with_alpha(WISP_DARK, 0.25f));
+        const float size = tune.wisp_size * elite_scale(o->elite);
+        if (o->elite) world_draw_elite_ring(r, p, size, w->time, o->hp);
+        renderer_glow(r, p, size * 1.1f, color_with_alpha(WISP_DARK, 0.25f));
         if (tex != NULL) {
             /* Its flame never sits still: the flow shader curls it. */
-            float k = tune.wisp_size / (float)SDL_max(tex->width, tex->height);
+            float k = size / (float)SDL_max(tex->width, tex->height);
             renderer_flow_sprite(r, tex, p, (float)tex->width * k * (o->dir > 0.0f ? 1.0f : -1.0f), (float)tex->height * k,
                                  WHITE, w->time * 6.0f + (float)i * 9.0f, 0.03f, 0.25f);
         } else {
-            float s = tune.wisp_size * 0.5f, wob = SDL_sinf(w->time * 9.0f) * s * 0.15f;
+            float s = size * 0.5f, wob = SDL_sinf(w->time * 9.0f) * s * 0.15f;
             const Vec2 flame[5] = { { 0, -s }, { s * 0.55f, 0 }, { s * 0.25f + wob, s }, { -s * 0.25f - wob, s }, { -s * 0.55f, 0 } };
             neon_poly(r, flame, 5, p, tune.vector_line_width, WISP_COLOR);
         }
@@ -127,11 +137,13 @@ static void draw_weavers(const World *w, Renderer *r, const Art *art, float alph
             Vec2 a = grid_cell_center(o->col_a, o->row), b = grid_cell_center(o->col_b, o->row);
             renderer_line(r, vec2_lerp(p, a, k), vec2_lerp(p, b, k), tune.vector_line_width * 0.6f, color_with_alpha(WEAVER_COLOR, 0.5f));
         }
-        renderer_glow(r, p, tune.weaver_size * 0.9f, color_with_alpha(WEAVER_COLOR, 0.18f));
+        const float size = tune.weaver_size * elite_scale(o->elite);
+        if (o->elite) world_draw_elite_ring(r, p, size, w->time, o->hp);
+        renderer_glow(r, p, size * 0.9f, color_with_alpha(WEAVER_COLOR, 0.18f));
         if (tex != NULL) {
-            fit(r, tex, p, tune.weaver_size, SDL_sinf(turn) * 0.35f, WHITE);
+            fit(r, tex, p, size, SDL_sinf(turn) * 0.35f, WHITE);
         } else {
-            float s = tune.weaver_size * 0.5f;
+            float s = size * 0.5f;
             const Vec2 spindle[4] = { { 0, -s }, { s * 0.25f, 0 }, { 0, s }, { -s * 0.25f, 0 } };
             neon_poly(r, spindle, 4, p, tune.vector_line_width, WEAVER_COLOR);
             renderer_line(r, vec2(p.x - SDL_cosf(turn) * s, p.y), vec2(p.x + SDL_cosf(turn) * s, p.y), tune.vector_line_width * 0.6f, WEAVER_COLOR);
