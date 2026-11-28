@@ -1,0 +1,290 @@
+/* =============================================================================
+ * game/sfx.def: Neon Thicket's own sounds, designed as data
+ *
+ * GAME_SFX(ID, "name", { design }): SFX_ID in the code, "name" for the tools
+ * (tools/sfx_dump.c writes <name>.wav), and the design: one or two LAYERS of
+ * a wave whose pitch slides, with an envelope and a filter. What each number
+ * of a layer is: the engine's audio/sfx_internal.h. The sounds every game
+ * has (menus, explosions, pickups, the shot and the pop) are the engine's.
+ * GAME_SFX_IMPORTANT(ID): never dropped when many sounds play at once.
+ * ============================================================================= */
+GAME_SFX(HEAD_BURST, "head_burst", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 200, .freq_end = 50, .duration = 0.42f,
+          .attack = 0.002f, .decay_power = 1.3f, .volume = 0.5f,
+          .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 1568, .freq_end = 1568, .duration = 0.36f,
+          .attack = 0.001f, .decay_power = 0.9f, .volume = 0.22f,
+          .filter_start = 1.0f, .filter_end = 0.7f, .steps = 4, .step_ratio = 0.75f } } })
+GAME_SFX(COIL_SPLIT, "coil_split", { .layer_count = 1, .layers = {
+        { .wave = WAVE_SQUARE, .freq_start = 784, .freq_end = 784, .duration = 0.11f,
+          .attack = 0.001f, .decay_power = 1.0f, .volume = 0.14f, .duty = 0.25f,
+          .filter_start = 0.6f, .filter_end = 0.5f, .steps = 2, .step_ratio = 1.5f } } })
+GAME_SFX(COIL_ENTER, "coil_enter", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SAW, .freq_start = 73, .freq_end = 110, .duration = 0.9f,
+          .attack = 0.2f, .decay_power = 0.8f, .volume = 0.2f,
+          .filter_start = 0.12f, .filter_end = 0.3f },
+        { .wave = WAVE_SINE, .freq_start = 55, .freq_end = 82, .duration = 0.9f,
+          .attack = 0.2f, .decay_power = 0.8f, .volume = 0.25f,
+          .filter_start = 1.0f, .filter_end = 1.0f } } })
+GAME_SFX(CRYSTAL_CHIP, "crystal_chip", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 2637, .freq_end = 2637, .duration = 0.08f,
+          .attack = 0.001f, .decay_power = 2.2f, .volume = 0.2f,
+          .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_NOISE, .freq_start = 9000, .freq_end = 6000, .duration = 0.03f,
+          .attack = 0.001f, .decay_power = 2.0f, .volume = 0.06f,
+          .filter_start = 0.8f, .filter_end = 0.6f } } })
+GAME_SFX(CRYSTAL_SHATTER, "crystal_shatter", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 3136, .freq_end = 3136, .duration = 0.26f,
+          .attack = 0.001f, .decay_power = 1.1f, .volume = 0.2f,
+          .filter_start = 1.0f, .filter_end = 1.0f, .steps = 3, .step_ratio = 0.84f },
+        { .wave = WAVE_NOISE, .freq_start = 9000, .freq_end = 1500, .duration = 0.3f,
+          .attack = 0.001f, .decay_power = 1.5f, .volume = 0.16f,
+          .filter_start = 0.8f, .filter_end = 0.2f } } })
+GAME_SFX(CRYSTAL_SPROUT, "crystal_sprout", { .layer_count = 1, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 392, .freq_end = 392, .duration = 0.24f,
+          .attack = 0.004f, .decay_power = 0.8f, .volume = 0.18f,
+          .filter_start = 1.0f, .filter_end = 0.8f, .steps = 3, .step_ratio = 1.26f } } })
+GAME_SFX(DASH, "dash", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 2500, .freq_end = 6000, .duration = 0.18f,
+          .attack = 0.02f, .decay_power = 1.2f, .volume = 0.14f,
+          .filter_start = 0.2f, .filter_end = 0.6f },
+        { .wave = WAVE_SINE, .freq_start = 660, .freq_end = 1320, .duration = 0.12f,
+          .attack = 0.004f, .decay_power = 1.0f, .volume = 0.10f,
+          .filter_start = 1.0f, .filter_end = 1.0f } } })
+GAME_SFX(LANCE_READY, "lance_ready", { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 988, .freq_end = 988, .duration = 0.42f,
+          .attack = 0.003f, .decay_power = 0.7f, .volume = 0.18f,
+          .filter_start = 1.0f, .filter_end = 0.8f, .steps = 3, .step_ratio = 1.335f },
+        { .wave = WAVE_SINE, .freq_start = 3952, .freq_end = 3952, .duration = 0.42f,
+          .attack = 0.003f, .decay_power = 1.2f, .volume = 0.05f,
+          .filter_start = 1.0f, .filter_end = 1.0f, .steps = 3, .step_ratio = 1.335f } } })
+GAME_SFX(LANCE_FIRE, "lance_fire", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SAW, .freq_start = 220, .freq_end = 330, .duration = 0.5f,
+          .attack = 0.003f, .decay_power = 0.9f, .volume = 0.26f,
+          .filter_start = 0.9f, .filter_end = 0.2f },
+        { .wave = WAVE_SINE, .freq_start = 1760, .freq_end = 880, .duration = 0.38f,
+          .attack = 0.002f, .decay_power = 1.1f, .volume = 0.16f,
+          .filter_start = 1.0f, .filter_end = 1.0f } } })
+GAME_SFX(WYRM_ARRIVE, "wyrm_arrive", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SAW, .freq_start = 55, .freq_end = 82, .duration = 1.4f,
+          .attack = 0.25f, .decay_power = 1.0f, .volume = 0.34f,
+          .filter_start = 0.08f, .filter_end = 0.45f },
+        { .wave = WAVE_NOISE, .freq_start = 600, .freq_end = 150, .duration = 1.2f,
+          .attack = 0.1f, .decay_power = 1.2f, .volume = 0.16f,
+          .filter_start = 0.2f, .filter_end = 0.05f } } })
+GAME_SFX(WYRM_GLANCE, "wyrm_glance", { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 1175, .freq_end = 1400, .duration = 0.16f,
+          .attack = 0.001f, .decay_power = 2.0f, .volume = 0.22f,
+          .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_NOISE, .freq_start = 7000, .freq_end = 4000, .duration = 0.03f,
+          .attack = 0.001f, .decay_power = 2.0f, .volume = 0.08f,
+          .filter_start = 0.8f, .filter_end = 0.6f } } })
+GAME_SFX(WYRM_CORE, "wyrm_core", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 170, .freq_end = 45, .duration = 0.5f,
+          .attack = 0.002f, .decay_power = 1.2f, .volume = 0.5f,
+          .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 2093, .freq_end = 2093, .duration = 0.4f,
+          .attack = 0.001f, .decay_power = 0.9f, .volume = 0.2f,
+          .filter_start = 1.0f, .filter_end = 0.7f, .steps = 4, .step_ratio = 0.75f } } })
+GAME_SFX(WYRM_PHASE, "wyrm_phase", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SQUARE, .freq_start = 330, .freq_end = 330, .duration = 0.6f,
+          .attack = 0.004f, .decay_power = 0.6f, .volume = 0.16f, .duty = 0.5f,
+          .filter_start = 0.4f, .filter_end = 0.4f, .steps = 4, .step_ratio = 1.5f },
+        { .wave = WAVE_SAW, .freq_start = 110, .freq_end = 220, .duration = 0.6f,
+          .attack = 0.05f, .decay_power = 1.0f, .volume = 0.16f,
+          .filter_start = 0.1f, .filter_end = 0.4f } } })
+GAME_SFX(WYRM_DEFEAT, "wyrm_defeat", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 130, .freq_end = 30, .duration = 1.6f,
+          .attack = 0.002f, .decay_power = 1.0f, .volume = 0.55f,
+          .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 523, .freq_end = 523, .duration = 1.0f,
+          .attack = 0.003f, .decay_power = 0.6f, .volume = 0.22f,
+          .filter_start = 1.0f, .filter_end = 0.8f, .steps = 5, .step_ratio = 1.26f } } })
+GAME_SFX(HARVEST_RUN, "harvest_run", { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 659, .freq_end = 659, .duration = 0.5f,
+          .attack = 0.003f, .decay_power = 0.6f, .volume = 0.22f,
+          .filter_start = 1.0f, .filter_end = 0.9f, .steps = 6, .step_ratio = 1.122f },
+        { .wave = WAVE_SINE, .freq_start = 2637, .freq_end = 2637, .duration = 0.5f,
+          .attack = 0.003f, .decay_power = 1.0f, .volume = 0.06f,
+          .filter_start = 1.0f, .filter_end = 1.0f, .steps = 6, .step_ratio = 1.122f } } })
+GAME_SFX(HARVEST_END, "harvest_end", { .layer_count = 1, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 1318, .freq_end = 1318, .duration = 0.6f,
+          .attack = 0.003f, .decay_power = 0.7f, .volume = 0.18f,
+          .filter_start = 0.9f, .filter_end = 0.6f, .steps = 6, .step_ratio = 0.891f } } })
+GAME_SFX(MOTH_ARRIVE, "moth_arrive", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 880, .freq_end = 1100, .duration = 0.45f,
+          .attack = 0.05f, .decay_power = 1.0f, .volume = 0.10f,
+          .filter_start = 1.0f, .filter_end = 1.0f, .steps = 8, .step_ratio = 1.06f },
+        { .wave = WAVE_NOISE, .freq_start = 9000, .freq_end = 6000, .duration = 0.4f,
+          .attack = 0.08f, .decay_power = 1.2f, .volume = 0.05f,
+          .filter_start = 0.3f, .filter_end = 0.2f } } })
+GAME_SFX(MOTH_EAT, "moth_eat", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 3000, .freq_end = 1500, .duration = 0.05f,
+          .attack = 0.001f, .decay_power = 1.8f, .volume = 0.07f,
+          .filter_start = 0.4f, .filter_end = 0.3f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 600, .freq_end = 420, .duration = 0.06f,
+          .attack = 0.001f, .decay_power = 1.5f, .volume = 0.08f,
+          .filter_start = 1.0f, .filter_end = 1.0f } } })
+GAME_SFX(MOTH_SHOT, "moth_shot", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 500, .freq_end = 1400, .duration = 0.12f,
+          .attack = 0.001f, .decay_power = 1.4f, .volume = 0.26f,
+          .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 2637, .freq_end = 2637, .duration = 0.3f,
+          .attack = 0.002f, .decay_power = 1.0f, .volume = 0.12f,
+          .filter_start = 1.0f, .filter_end = 0.8f, .steps = 3, .step_ratio = 0.8f } } })
+GAME_SFX(SOWER_ARRIVE, "sower_arrive", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 2000, .freq_end = 4000, .duration = 0.6f,
+          .attack = 0.2f, .decay_power = 1.0f, .volume = 0.08f,
+          .filter_start = 0.15f, .filter_end = 0.3f },
+        { .wave = WAVE_SINE, .freq_start = 1760, .freq_end = 1320, .duration = 0.4f,
+          .attack = 0.05f, .decay_power = 1.0f, .volume = 0.07f,
+          .filter_start = 1.0f, .filter_end = 1.0f } } })
+GAME_SFX(SEED_DROP, "seed_drop", { .layer_count = 1, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 1400, .freq_end = 900, .duration = 0.08f,
+          .attack = 0.001f, .decay_power = 1.5f, .volume = 0.10f,
+          .filter_start = 1.0f, .filter_end = 1.0f } } })
+GAME_SFX(SEED_SHOT, "seed_shot", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SQUARE, .freq_start = 988, .freq_end = 988, .duration = 0.12f,
+          .attack = 0.001f, .decay_power = 1.2f, .volume = 0.12f, .duty = 0.25f,
+          .filter_start = 0.6f, .filter_end = 0.5f, .steps = 2, .step_ratio = 1.5f },
+        { .wave = WAVE_NOISE, .freq_start = 8000, .freq_end = 5000, .duration = 0.03f,
+          .attack = 0.001f, .decay_power = 2.0f, .volume = 0.06f,
+          .filter_start = 0.8f, .filter_end = 0.6f } } })
+GAME_SFX(WISP_ARRIVE, "wisp_arrive", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 740, .freq_end = 700, .duration = 0.9f,
+          .attack = 0.15f, .decay_power = 1.0f, .volume = 0.12f,
+          .filter_start = 1.0f, .filter_end = 1.0f, .steps = 6, .step_ratio = 0.97f },
+        { .wave = WAVE_SAW, .freq_start = 98, .freq_end = 92, .duration = 0.9f,
+          .attack = 0.2f, .decay_power = 1.0f, .volume = 0.10f,
+          .filter_start = 0.12f, .filter_end = 0.08f } } })
+GAME_SFX(BLIGHT_SPREAD, "blight_spread", { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 466, .freq_end = 440, .duration = 0.3f,
+          .attack = 0.01f, .decay_power = 1.0f, .volume = 0.12f,
+          .filter_start = 0.7f, .filter_end = 0.4f },
+        { .wave = WAVE_SQUARE, .freq_start = 494, .freq_end = 430, .duration = 0.3f,
+          .attack = 0.01f, .decay_power = 1.2f, .volume = 0.06f, .duty = 0.3f,
+          .filter_start = 0.3f, .filter_end = 0.2f } } })
+GAME_SFX(BLIGHT_CLEANSED, "blight_cleansed", { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 784, .freq_end = 784, .duration = 0.3f,
+          .attack = 0.002f, .decay_power = 0.8f, .volume = 0.16f,
+          .filter_start = 1.0f, .filter_end = 0.9f, .steps = 3, .step_ratio = 1.335f },
+        { .wave = WAVE_SINE, .freq_start = 3136, .freq_end = 3136, .duration = 0.3f,
+          .attack = 0.002f, .decay_power = 1.2f, .volume = 0.05f,
+          .filter_start = 1.0f, .filter_end = 1.0f, .steps = 3, .step_ratio = 1.335f } } })
+GAME_SFX(WEAVER_ARRIVE, "weaver_arrive", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 660, .freq_end = 660, .duration = 0.45f,
+          .attack = 0.01f, .decay_power = 0.9f, .volume = 0.12f,
+          .filter_start = 1.0f, .filter_end = 1.0f, .steps = 8, .step_ratio = 1.09f },
+        { .wave = WAVE_SAW, .freq_start = 220, .freq_end = 330, .duration = 0.45f,
+          .attack = 0.05f, .decay_power = 1.0f, .volume = 0.07f,
+          .filter_start = 0.15f, .filter_end = 0.35f } } })
+GAME_SFX(THREAD_SPIN, "thread_spin", { .layer_count = 1, .layers = {
+        { .wave = WAVE_SAW, .freq_start = 400, .freq_end = 1800, .duration = 0.25f,
+          .attack = 0.005f, .decay_power = 1.0f, .volume = 0.10f,
+          .filter_start = 0.3f, .filter_end = 0.7f } } })
+GAME_SFX(THREAD_CUT, "thread_cut", { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 1760, .freq_end = 880, .duration = 0.35f,
+          .attack = 0.001f, .decay_power = 1.3f, .volume = 0.16f,
+          .filter_start = 1.0f, .filter_end = 0.8f },
+        { .wave = WAVE_NOISE, .freq_start = 9000, .freq_end = 6000, .duration = 0.025f,
+          .attack = 0.001f, .decay_power = 2.0f, .volume = 0.08f,
+          .filter_start = 0.9f, .filter_end = 0.7f } } })
+GAME_SFX(LUMEN_DIM, "lumen_dim", { .layer_count = 1, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 1046, .freq_end = 1046, .duration = 0.28f,
+          .attack = 0.003f, .decay_power = 0.9f, .volume = 0.12f,
+          .filter_start = 0.6f, .filter_end = 0.3f, .steps = 2, .step_ratio = 0.75f } } })
+GAME_SFX(MIRROR_PING, "mirror_ping", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 2637, .freq_end = 3520, .duration = 0.28f, .attack = 0.001f, .decay_power = 2.0f, .volume = 0.2f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 1318, .freq_end = 1760, .duration = 0.18f, .attack = 0.001f, .decay_power = 2.2f, .volume = 0.12f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+GAME_SFX(PLATE_KNOCK, "plate_knock", { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 330, .freq_end = 200, .duration = 0.16f, .attack = 0.001f, .decay_power = 2.5f, .volume = 0.35f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_NOISE, .freq_start = 3000, .freq_end = 900, .duration = 0.04f, .attack = 0.001f, .decay_power = 2.0f, .volume = 0.15f, .filter_start = 0.6f, .filter_end = 0.4f } } })
+GAME_SFX(FIELD_SHIFT, "field_shift", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 300, .freq_end = 1200, .duration = 0.7f, .attack = 0.1f, .decay_power = 0.8f, .volume = 0.22f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 600, .freq_end = 2400, .duration = 0.7f, .attack = 0.15f, .decay_power = 1.0f, .volume = 0.1f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+GAME_SFX(FRENZY, "frenzy", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SAW, .freq_start = 300, .freq_end = 300, .duration = 0.35f, .attack = 0.005f, .decay_power = 1.0f, .volume = 0.16f, .filter_start = 0.4f, .filter_end = 0.4f, .steps = 3, .step_ratio = 1.19f },
+        { .wave = WAVE_SQUARE, .freq_start = 150, .freq_end = 260, .duration = 0.35f, .attack = 0.005f, .decay_power = 1.0f, .volume = 0.1f, .filter_start = 0.3f, .filter_end = 0.3f, .duty = 0.25f } } })
+GAME_SFX(SPECIAL_PRUNE, "special_prune", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 4000, .freq_end = 300, .duration = 0.9f, .attack = 0.02f, .decay_power = 1.1f, .volume = 0.35f, .filter_start = 0.7f, .filter_end = 0.1f },
+        { .wave = WAVE_SINE, .freq_start = 600, .freq_end = 60, .duration = 0.8f, .attack = 0.002f, .decay_power = 1.2f, .volume = 0.35f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+GAME_SFX(SPECIAL_MINE, "special_mine", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 200, .freq_end = 70, .duration = 0.18f, .attack = 0.001f, .decay_power = 1.5f, .volume = 0.45f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 880, .freq_end = 880, .duration = 0.12f, .attack = 0.002f, .decay_power = 1.0f, .volume = 0.15f, .filter_start = 1.0f, .filter_end = 1.0f, .steps = 2, .step_ratio = 0.75f } } })
+GAME_SFX(SPECIAL_STASIS, "special_stasis", { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 1760, .freq_end = 220, .duration = 1.0f, .attack = 0.01f, .decay_power = 0.7f, .volume = 0.22f, .filter_start = 1.0f, .filter_end = 0.3f },
+        { .wave = WAVE_SINE, .freq_start = 880, .freq_end = 110, .duration = 1.0f, .attack = 0.05f, .decay_power = 1.0f, .volume = 0.15f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+GAME_SFX(SPECIAL_BURST, "special_burst", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 6000, .freq_end = 400, .duration = 0.6f, .attack = 0.001f, .decay_power = 1.6f, .volume = 0.4f, .filter_start = 0.9f, .filter_end = 0.2f },
+        { .wave = WAVE_SINE, .freq_start = 1200, .freq_end = 200, .duration = 0.5f, .attack = 0.001f, .decay_power = 1.2f, .volume = 0.3f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+GAME_SFX(SPECIAL_DRONE, "special_drone", { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 220, .freq_end = 660, .duration = 0.5f, .attack = 0.08f, .decay_power = 0.6f, .volume = 0.25f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_SQUARE, .freq_start = 440, .freq_end = 1320, .duration = 0.5f, .attack = 0.08f, .decay_power = 1.0f, .volume = 0.08f, .filter_start = 0.4f, .filter_end = 0.4f, .duty = 0.25f } } })
+GAME_SFX(ELITE_ARRIVE, "elite_arrive", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SAW, .freq_start = 110, .freq_end = 110, .duration = 0.6f, .attack = 0.08f, .decay_power = 0.8f, .volume = 0.25f, .filter_start = 0.2f, .filter_end = 0.4f, .steps = 2, .step_ratio = 1.5f },
+        { .wave = WAVE_SQUARE, .freq_start = 55, .freq_end = 55, .duration = 0.6f, .attack = 0.05f, .decay_power = 1.0f, .volume = 0.15f, .filter_start = 0.2f, .filter_end = 0.2f, .duty = 0.5f, .steps = 2, .step_ratio = 1.5f } } })
+GAME_SFX(ELITE_HIT, "elite_hit", { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 220, .freq_end = 140, .duration = 0.12f, .attack = 0.001f, .decay_power = 2.5f, .volume = 0.4f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_NOISE, .freq_start = 2500, .freq_end = 800, .duration = 0.05f, .attack = 0.001f, .decay_power = 2.0f, .volume = 0.2f, .filter_start = 0.5f, .filter_end = 0.4f } } })
+GAME_SFX(UPGRADE_OFFER, "upgrade_offer", { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 523, .freq_end = 523, .duration = 0.6f, .attack = 0.01f, .decay_power = 0.6f, .volume = 0.25f, .filter_start = 1.0f, .filter_end = 1.0f, .steps = 3, .step_ratio = 1.26f },
+        { .wave = WAVE_SINE, .freq_start = 262, .freq_end = 262, .duration = 0.6f, .attack = 0.01f, .decay_power = 0.8f, .volume = 0.2f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+GAME_SFX(MATRIARCH_ARRIVE, "matriarch_arrive", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 110, .freq_end = 220, .duration = 1.2f, .attack = 0.4f, .decay_power = 0.7f, .volume = 0.35f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 330, .freq_end = 330, .duration = 1.0f, .attack = 0.3f, .decay_power = 0.8f, .volume = 0.15f, .filter_start = 1.0f, .filter_end = 1.0f, .steps = 3, .step_ratio = 1.2f } } })
+GAME_SFX(LANTERN_ARRIVE, "lantern_arrive", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 880, .freq_end = 880, .duration = 1.4f, .attack = 0.005f, .decay_power = 1.3f, .volume = 0.3f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_SINE, .freq_start = 110, .freq_end = 82, .duration = 1.4f, .attack = 0.3f, .decay_power = 1.0f, .volume = 0.3f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+GAME_SFX(TANGLE_ARRIVE, "tangle_arrive", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SAW, .freq_start = 80, .freq_end = 55, .duration = 1.0f, .attack = 0.2f, .decay_power = 0.9f, .volume = 0.3f, .filter_start = 0.12f, .filter_end = 0.3f },
+        { .wave = WAVE_NOISE, .freq_start = 600, .freq_end = 200, .duration = 1.0f, .attack = 0.3f, .decay_power = 1.0f, .volume = 0.15f, .filter_start = 0.15f, .filter_end = 0.15f } } })
+GAME_SFX(HEART_ARRIVE, "heart_arrive", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 70, .freq_end = 45, .duration = 0.25f, .attack = 0.001f, .decay_power = 1.5f, .volume = 0.6f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_SINE, .freq_start = 55, .freq_end = 35, .duration = 0.5f, .attack = 0.15f, .decay_power = 1.0f, .volume = 0.5f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+GAME_SFX(GUARD_HIT, "guard_hit", { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 700, .freq_end = 350, .duration = 0.15f, .attack = 0.001f, .decay_power = 2.0f, .volume = 0.3f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_SINE, .freq_start = 120, .freq_end = 60, .duration = 0.2f, .attack = 0.001f, .decay_power = 1.5f, .volume = 0.4f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+GAME_SFX(GUARD_OPEN, "guard_open", { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 440, .freq_end = 440, .duration = 0.3f, .attack = 0.01f, .decay_power = 0.8f, .volume = 0.25f, .filter_start = 1.0f, .filter_end = 1.0f, .steps = 3, .step_ratio = 1.26f },
+        { .wave = WAVE_SINE, .freq_start = 220, .freq_end = 220, .duration = 0.3f, .attack = 0.01f, .decay_power = 1.0f, .volume = 0.15f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+GAME_SFX(GUARD_CLOSE, "guard_close", { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 880, .freq_end = 880, .duration = 0.25f, .attack = 0.005f, .decay_power = 1.2f, .volume = 0.22f, .filter_start = 1.0f, .filter_end = 1.0f, .steps = 2, .step_ratio = 0.7f },
+        { .wave = WAVE_NOISE, .freq_start = 1500, .freq_end = 300, .duration = 0.15f, .attack = 0.001f, .decay_power = 1.5f, .volume = 0.1f, .filter_start = 0.3f, .filter_end = 0.2f } } })
+GAME_SFX(GUARD_VOLLEY, "guard_volley", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 3000, .freq_end = 1000, .duration = 0.3f, .attack = 0.01f, .decay_power = 1.2f, .volume = 0.25f, .filter_start = 0.5f, .filter_end = 0.4f },
+        { .wave = WAVE_SQUARE, .freq_start = 500, .freq_end = 900, .duration = 0.25f, .attack = 0.005f, .decay_power = 1.0f, .volume = 0.1f, .filter_start = 0.4f, .filter_end = 0.4f, .duty = 0.25f } } })
+GAME_SFX(GUARD_WARN, "guard_warn", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 440, .freq_end = 880, .duration = 0.9f, .attack = 0.05f, .decay_power = 0.5f, .volume = 0.25f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 330, .freq_end = 660, .duration = 0.9f, .attack = 0.05f, .decay_power = 0.6f, .volume = 0.12f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+GAME_SFX(GUARD_PULL, "guard_pull", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 90, .freq_end = 35, .duration = 1.0f, .attack = 0.02f, .decay_power = 1.1f, .volume = 0.55f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_NOISE, .freq_start = 800, .freq_end = 150, .duration = 1.0f, .attack = 0.02f, .decay_power = 1.0f, .volume = 0.25f, .filter_start = 0.2f, .filter_end = 0.1f } } })
+GAME_SFX(GUARD_VINE, "guard_vine", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SAW, .freq_start = 150, .freq_end = 90, .duration = 0.5f, .attack = 0.05f, .decay_power = 1.0f, .volume = 0.2f, .filter_start = 0.15f, .filter_end = 0.3f },
+        { .wave = WAVE_NOISE, .freq_start = 500, .freq_end = 300, .duration = 0.5f, .attack = 0.05f, .decay_power = 1.0f, .volume = 0.1f, .filter_start = 0.2f, .filter_end = 0.2f } } })
+GAME_SFX(GUARD_PULSE, "guard_pulse", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 60, .freq_end = 40, .duration = 0.35f, .attack = 0.001f, .decay_power = 1.3f, .volume = 0.6f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_SINE, .freq_start = 600, .freq_end = 200, .duration = 0.25f, .attack = 0.001f, .decay_power = 1.5f, .volume = 0.1f, .filter_start = 1.0f, .filter_end = 1.0f } } })
+GAME_SFX(MODIFIER, "modifier", { .layer_count = 2, .layers = {
+        { .wave = WAVE_TRIANGLE, .freq_start = 330, .freq_end = 330, .duration = 0.5f, .attack = 0.01f, .decay_power = 0.7f, .volume = 0.25f, .filter_start = 1.0f, .filter_end = 1.0f, .steps = 2, .step_ratio = 1.335f },
+        { .wave = WAVE_SQUARE, .freq_start = 165, .freq_end = 165, .duration = 0.5f, .attack = 0.01f, .decay_power = 1.0f, .volume = 0.1f, .filter_start = 0.3f, .filter_end = 0.3f, .duty = 0.5f, .steps = 2, .step_ratio = 1.335f } } })
+GAME_SFX(VICTORY, "victory", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SQUARE, .freq_start = 392, .freq_end = 392, .duration = 1.4f, .attack = 0.003f, .decay_power = 0.5f, .volume = 0.17f, .filter_start = 0.5f, .filter_end = 0.35f, .duty = 0.25f, .steps = 6, .step_ratio = 1.122f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 196, .freq_end = 196, .duration = 1.4f, .attack = 0.003f, .decay_power = 0.7f, .volume = 0.25f, .filter_start = 1.0f, .filter_end = 1.0f, .steps = 6, .step_ratio = 1.122f } } })
+GAME_SFX(SURGE_ON, "surge_on", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 200, .freq_end = 1600, .duration = 0.5f, .attack = 0.02f, .decay_power = 0.7f, .volume = 0.3f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 400, .freq_end = 400, .duration = 0.5f, .attack = 0.01f, .decay_power = 0.6f, .volume = 0.2f, .filter_start = 1.0f, .filter_end = 1.0f, .steps = 4, .step_ratio = 1.26f } } })
+GAME_SFX(SPECIAL_ARC, "special_arc", { .layer_count = 2, .layers = {
+        { .wave = WAVE_NOISE, .freq_start = 8000, .freq_end = 2000, .duration = 0.3f, .attack = 0.001f, .decay_power = 1.5f, .volume = 0.3f, .filter_start = 0.9f, .filter_end = 0.5f },
+        { .wave = WAVE_SAW, .freq_start = 1800, .freq_end = 200, .duration = 0.25f, .attack = 0.001f, .decay_power = 1.8f, .volume = 0.15f, .filter_start = 0.5f, .filter_end = 0.3f } } })
+GAME_SFX(SPECIAL_SHIELD, "special_shield", { .layer_count = 2, .layers = {
+        { .wave = WAVE_SINE, .freq_start = 500, .freq_end = 900, .duration = 0.4f, .attack = 0.02f, .decay_power = 0.8f, .volume = 0.25f, .filter_start = 1.0f, .filter_end = 1.0f },
+        { .wave = WAVE_TRIANGLE, .freq_start = 1000, .freq_end = 1000, .duration = 0.3f, .attack = 0.005f, .decay_power = 1.0f, .volume = 0.12f, .filter_start = 1.0f, .filter_end = 1.0f, .steps = 2, .step_ratio = 1.5f } } })
+
+GAME_SFX_IMPORTANT(WYRM_ARRIVE)
+GAME_SFX_IMPORTANT(WYRM_DEFEAT)
+GAME_SFX_IMPORTANT(MATRIARCH_ARRIVE)
+GAME_SFX_IMPORTANT(LANTERN_ARRIVE)
+GAME_SFX_IMPORTANT(TANGLE_ARRIVE)
+GAME_SFX_IMPORTANT(HEART_ARRIVE)
+GAME_SFX_IMPORTANT(VICTORY)

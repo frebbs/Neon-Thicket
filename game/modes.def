@@ -1,0 +1,10 @@
+/* =============================================================================
+ * game/modes.def: what Neon Thicket calls the three ways to play
+ *
+ * The engine owns the modes (core/game_mode.h); the game owns the words: a
+ * name for the menus and one line for the launch screen. What a mode DOES
+ * is in game/waves.c.
+ * ============================================================================= */
+GAME_MODE(CLASSIC, "CLASSIC", "THE HAND-MADE GROVES: 25 WAVES, THEN ROUND AGAIN HARDER")
+GAME_MODE(ENDLESS, "ENDLESS", "NEW WAVES EVERY GAME, AND A TWIST IN EVERY GROVE")
+GAME_MODE(DAILY,   "DAILY",   "THE DAILY RUN: THE SAME WAVES AND TWISTS FOR EVERYONE")

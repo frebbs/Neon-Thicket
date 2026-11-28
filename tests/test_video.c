@@ -10,7 +10,7 @@
 #include "core/paths.h"
 #include "game/art.h"
 #include "game/video.h"
-#include "game/tuning.h"
+#include "core/tuning.h"
 #include "game/world_internal.h"
 #include "render/font.h"
 #include "states/state.h"
@@ -144,9 +144,9 @@ static bool font_safe(const char *s)
 
 static void test_howto(void)
 {
-    CHECK(HOWTO_PAGE_COUNT == 6);
+    CHECK(howto_page_count() == 6);
     const float right = (float)GAME_WIDTH - tune.howto_left - 20.0f;   /* the panel's right edge, less a margin */
-    for (int p = 0; p < HOWTO_PAGE_COUNT; p++) {
+    for (int p = 0; p < howto_page_count(); p++) {
         CHECK(howto_title(p)[0] != '\0' && font_safe(howto_title(p)) && howto_line_count(p) > 0 && howto_line_count(p) <= 8);
         for (int i = 0; i < howto_line_count(p); i++) {
             const char *name = howto_name(p, i), *text = howto_line(p, i);
@@ -166,7 +166,7 @@ static void test_howto(void)
                                          "PRUNE WAVE", "SEED MINE", "STASIS", "LUMEN BURST", "GUARDIAN", "ARC", "SHIELD" };
     for (size_t n = 0; n < SDL_arraysize(NAMES); n++) {
         bool found = false;
-        for (int p = 0; p < HOWTO_PAGE_COUNT; p++) {
+        for (int p = 0; p < howto_page_count(); p++) {
             for (int i = 0; i < howto_line_count(p); i++) found = found || SDL_strcmp(howto_name(p, i), NAMES[n]) == 0;
         }
         CHECK(found);

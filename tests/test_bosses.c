@@ -6,7 +6,7 @@
  * ============================================================================= */
 
 #include "test_common.h"
-#include "game/tuning.h"
+#include "core/tuning.h"
 #include "game/world_internal.h"
 #include "core/app.h"   /* app_music_for_world, app_music_wanted */
 
@@ -490,7 +490,7 @@ static void test_music(void)
     CHECK(strcmp(music_track_path(MUSIC_GUARDIAN, false), "assets/music/wyrm.ogg") == 0);
     CHECK(strcmp(music_track_path((MusicId)(MUSIC_GROVE_FIRST + 4), false), "assets/music/duskheart.ogg") == 0);
     CHECK(strcmp(music_track_path((MusicId)(MUSIC_GUARDIAN_FIRST + 2), true), "assets/music/abyss_lantern_calm.ogg") == 0);
-    CHECK(SDL_arraysize(tune.music_gain) == MUSIC_COUNT);
+    CHECK(SDL_arraysize(tune.music_gain) >= MUSIC_COUNT);
     start_game(&w, 420, DIFFICULTY_NORMAL);
     for (int wave = 1; wave <= tune.wyrm_every * (GROVE_COUNT + 1); wave++) {
         while (w.wave < wave) world_cheat_skip_wave(&w);

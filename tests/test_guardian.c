@@ -5,7 +5,7 @@
 
 #include "test_common.h"
 #include "game/coil.h"
-#include "game/tuning.h"
+#include "core/tuning.h"
 #include "game/world_internal.h"
 #include "core/app.h"   /* app_music_for_world */
 

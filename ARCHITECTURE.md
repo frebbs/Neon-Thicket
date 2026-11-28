@@ -1,5 +1,11 @@
 # Architecture (as built)
 
+> **Built on Neon Kit.** Since 2026-11-28 this repository holds the GAME only: its code (`game/`), data, art, tests and tools.
+> The engine (window, renderer, sound, menus, save files, the test runner) is Neon Kit, a separate repository, expected beside
+> this folder as `../neon-kit` (or named with `-DNEON_KIT_DIR=`). `CMakeLists.txt` here builds the engine with this game in it;
+> programs land in `build/kit/thicket/`. The rules did not change in the move: the replay fingerprint is the same.
+> Where a document below describes an engine module (`src/core`, `src/render`, `src/audio`...), that code now lives in Neon Kit.
+
 This document describes the code **as it currently exists**. For plans and future features see [DESIGN.md](DESIGN.md).
 Last updated: rewards and craft (M8's rewards, M7's ships), 2026-11-28, on `feature/m6-m11-big-pass`.
 
@@ -325,7 +331,7 @@ spinning Weaver draws its thread growing across the gap. Dev cheat F5 brings the
   one place (`test_never_circles`; an earlier "bounce one row up" rule did circle, 2026-11-27).
 - **Because each segment carries its own `dir_x` / `dir_y`** (copied down the chain as it follows), any segment can
   become a head after a cut and carry on the way it was going.
-- **Field density** (`./build/neon_replay --density`: the bot plays 5 minutes of Normal with infinite lives, crystals
+- **Field density** (`./build/kit/thicket/neon_thicket_replay --density`: the bot plays 5 minutes of Normal with infinite lives, crystals
   counted every 15 s). Measured 2026-11-27 over 3 seeds: above the root zone the field holds roughly steady (seed 1:
   77 at the start, 61 to 85 through the game; seeds 2027 and 31337 alike), so the crystals shot segments leave about
   balance what the player clears; with planting switched off the same game drains from 77 to 27. The root zone
@@ -542,7 +548,7 @@ SDL pref path: `~/.local/share/neonthicket/neon-thicket/`: `save.cfg` (settings,
 Bulwark's old-folder migration and legacy hi-score keys were removed (a new game has no old saves).
 
 ## Tuning
-As Neon Bulwark M15/M16: `src/game/tuning_list.h` (name, range, meaning) + `data/tuning.cfg` (values), baked into
+As Neon Bulwark M15/M16: `game/tuning_list.h` (name, range, meaning) + `data/tuning.cfg` (values), baked into
 every build by `tools/bake_tuning.py`; F7 re-reads it in Debug. At the port, Bulwark's 1,170 numbers were pruned to
 the 242 the kept code reads, and 20 were added for the field, backdrop and HUD (section "Neon Thicket: the field,
 backdrop and HUD (M0)").

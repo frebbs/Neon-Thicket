@@ -1,0 +1,35 @@
+/* =============================================================================
+ * game/stats.def: Neon Thicket's own lifetime statistics
+ *
+ * GAME_STAT(ID, "key in stats.cfg", "LABEL ON SCREEN", kind, EVENT, amount):
+ * the stat changes by 'amount' whenever EVT_EVENT arrives ('amount' may use
+ * the event as 'e'). kind is STAT_ADD (adds up) or STAT_BEST (keeps the
+ * highest). GAME_STAT_ALSO(ID, EVENT, amount): one more event feeding a
+ * stat already listed. The keys are the ones the game shipped with: don't
+ * rename them (players' stats.cfg files use them).
+ * ============================================================================= */
+GAME_STAT(SEGMENTS, "segments", "SEGMENTS SHOT", STAT_ADD, SEGMENT_SHOT, 1)
+GAME_STAT(HEADS, "heads", "HEADS TAKEN", STAT_ADD, SEGMENT_SHOT, e->value == 1)   /* value 1 = a head: adds 1 for a head, 0 for a body segment */
+GAME_STAT(SPLITS, "splits", "COILS CUT", STAT_ADD, COIL_SPLIT, 1)
+GAME_STAT(CRYSTALS, "crystals", "CRYSTALS BROKEN", STAT_ADD, CRYSTAL_BROKEN, 1)
+GAME_STAT(BLOOMS, "blooms", "BLOOMS BURST", STAT_ADD, BLOOM_BURST, 1)
+GAME_STAT(HARVESTED, "harvested", "LUMEN HARVESTED", STAT_ADD, HARVEST, e->value)
+GAME_STAT(BEST_HARVEST, "best_harvest", "BEST HARVEST", STAT_BEST, HARVEST, e->value)
+GAME_STAT(GUARDIANS, "guardians", "GUARDIANS BEATEN", STAT_ADD, GUARDIAN_DEFEATED, 1)
+GAME_STAT(CAPSULES, "capsules", "CAPSULES TAKEN", STAT_ADD, CAPSULE_TAKEN, 1)
+GAME_STAT(SPECIALS, "specials", "SPECIALS FIRED", STAT_ADD, SPECIAL_USED, 1)
+GAME_STAT(ELITES, "elites", "ELITES DESTROYED", STAT_ADD, ELITE_KILLED, 1)
+GAME_STAT(UPGRADES, "upgrades", "UPGRADES CHOSEN", STAT_ADD, UPGRADE_CHOSEN, 1)
+GAME_STAT(CREATURES, "creatures", "CREATURES SHOT", STAT_ADD, MOTH_SHOT, 1)
+GAME_STAT_ALSO(CREATURES, SOWER_SHOT, 1)
+GAME_STAT_ALSO(CREATURES, WISP_SHOT, 1)
+GAME_STAT_ALSO(CREATURES, WEAVER_SHOT, 1)
+GAME_STAT(BLIGHT, "blight", "BLIGHT CLEANSED", STAT_ADD, BLIGHT_CLEANSED, e->value)
+GAME_STAT(THREADS, "threads", "THREADS CUT", STAT_ADD, THREAD_CUT, 1)
+GAME_STAT(REFLECTIONS, "reflections", "SHOTS REFLECTED", STAT_ADD, SHOT_REFLECTED, 1)
+GAME_STAT(VINES, "vines", "VINES CUT", STAT_ADD, VINE_CUT, 1)
+GAME_STAT(HEARTS_HEALED, "rings_healed", "RINGS HEALED", STAT_ADD, RING_HEALED, 1)
+GAME_STAT(MINES, "mines", "MINES TRIPPED", STAT_ADD, MINE_TRIPPED, 1)
+GAME_STAT(QUIET, "quiet", "THICKET QUIETED", STAT_ADD, THICKET_QUIET, 1)
+GAME_STAT(SURGES, "surges", "SURGES TAKEN", STAT_ADD, SURGE_STARTED, 1)
+GAME_STAT(SHIELDS, "shields", "HITS SHIELDED", STAT_ADD, SHIELD_ABSORBED, 1)

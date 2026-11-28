@@ -4,7 +4,7 @@
 
 #include "test_common.h"
 #include "game/grid.h"
-#include "game/tuning.h"
+#include "core/tuning.h"
 
 static void test_fills_the_screen(void)
 {

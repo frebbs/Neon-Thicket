@@ -1,0 +1,19 @@
+/* =============================================================================
+ * game/music.def: Neon Thicket's music
+ *
+ * GAME_MUSIC(ID, "stem"): MUSIC_ID, read from assets/music/<stem>.ogg with
+ * its calm layer <stem>_calm.ogg. The menu's track is the engine's. First
+ * the five groves' loops IN GROVE ORDER, then their guardians' in the same
+ * order: game/hooks.c finds one as MUSIC_GROVE_FIRST + grove. The columns of
+ * music_gain in data/tuning.cfg follow this order, after the menu's.
+ * ============================================================================= */
+GAME_MUSIC(GLASSWOOD,       "glasswood")
+GAME_MUSIC(EMBER_HOLLOW,    "ember_hollow")
+GAME_MUSIC(TIDELIGHT_REEF,  "tidelight_reef")
+GAME_MUSIC(CIRCUIT_ORCHARD, "circuit_orchard")
+GAME_MUSIC(DUSKHEART,       "duskheart")
+GAME_MUSIC(WYRM,            "wyrm")
+GAME_MUSIC(MATRIARCH,       "matriarch")
+GAME_MUSIC(ABYSS_LANTERN,   "abyss_lantern")
+GAME_MUSIC(TANGLEWOOD,      "tanglewood")
+GAME_MUSIC(BLIGHT_HEART,    "blight_heart")

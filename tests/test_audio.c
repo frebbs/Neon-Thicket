@@ -17,7 +17,7 @@
 #include "audio/audio.h"
 #include "audio/music_stream.h"   /* the list of tracks and their files */
 #include "test_common.h"
-#include "game/tuning.h"   /* tune.*: the tuned numbers */
+#include "core/tuning.h"   /* tune.*: the tuned numbers */
 
 /* M14 review: a smart bomb starts dozens of explosions in one tick. At most
  * AUDIO_SAME_START copies of one sound may start together, and an

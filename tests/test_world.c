@@ -6,7 +6,7 @@
  * ============================================================================= */
 
 #include "test_common.h"
-#include "game/tuning.h"
+#include "core/tuning.h"
 
 /* A World is about 30 KB (the event queue), so tests keep it static rather
  * than on the stack. */

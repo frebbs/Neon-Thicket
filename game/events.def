@@ -1,0 +1,78 @@
+/* =============================================================================
+ * game/events.def: Neon Thicket's own events
+ *
+ * The engine has the ten events every arcade game has (core/events.h); these
+ * are the game's. Each line below becomes EVT_<ID> in the code and its
+ * "name" in the data files (data/achievements.txt). The order is the order
+ * the game was built in; nothing depends on it. A sound for an event goes
+ * in game/sounds.def, a stat in game/stats.def.
+ * ============================================================================= */
+GAME_EVENT(COIL_ENTERED, "coil_entered")   /* a Coil came onto the field; value = its length */
+GAME_EVENT(SEGMENT_SHOT, "segment_shot")   /* a Coil segment was shot; value = 1 for a head, 0 for a body segment */
+GAME_EVENT(COIL_SPLIT, "coil_split")   /* that shot cut a Coil in two */
+GAME_EVENT(CRYSTAL_HIT, "crystal_hit")   /* a shot chipped a crystal */
+GAME_EVENT(CRYSTAL_BROKEN, "crystal_broken")   /* a shot destroyed a crystal */
+GAME_EVENT(CRYSTAL_SPROUTED, "crystal_sprouted")   /* the Rootline grew a crystal in the root zone */
+GAME_EVENT(BLOOM_BURST, "bloom_burst")   /* a bloom crystal burst (one event per bloom of a chain) */
+GAME_EVENT(HARVEST, "harvest")   /* a wave was cleared with lumen crystals standing; value = how many */
+GAME_EVENT(DASHED, "dashed")   /* the Pruner started a slip dash */
+GAME_EVENT(LANCE_READY, "lance_ready")   /* the lance is charged (enough crystals broken) */
+GAME_EVENT(LANCE_FIRED, "lance_fired")   /* the lance was released; value = Coil segments it destroyed */
+GAME_EVENT(LUMEN_DIMMED, "lumen_dimmed")   /* a Coil touched a lumen crystal: it won't pay at this wave's harvest */
+GAME_EVENT(WYRM_ARRIVED, "wyrm_arrived")   /* the Lattice Wyrm (Glasswood's guardian) came onto the field */
+GAME_EVENT(WYRM_GLANCE, "wyrm_glance")   /* a shot glanced off its armour; value = armour left on a head (0 = a plate) */
+GAME_EVENT(WYRM_CORE_BROKEN, "wyrm_core_broken")   /* one of its weak points broke (it is cut there) */
+GAME_EVENT(WYRM_PHASE, "wyrm_phase")   /* it moulted (value 1) or went frenzied (value 2) */
+GAME_EVENT(WYRM_CRUMBLED, "wyrm_crumbled")   /* a piece with no core left fell into crystals */
+GAME_EVENT(WYRM_DEFEATED, "wyrm_defeated")   /* every piece of it is gone */
+GAME_EVENT(HARVEST_RUN_STARTED, "harvest_run_started")
+GAME_EVENT(HARVEST_RUN_ENDED, "harvest_run_ended")   /* value = lumens shot */
+GAME_EVENT(MOTH_ARRIVED, "moth_arrived")   /* a Lantern Moth came onto the field */
+GAME_EVENT(MOTH_ATE, "moth_ate")   /* a moth ate a crystal; value = 1 for a lumen */
+GAME_EVENT(MOTH_SHOT, "moth_shot")   /* a moth was shot; value = its points */
+GAME_EVENT(SOWER_ARRIVED, "sower_arrived")   /* a Sower drifted onto the field */
+GAME_EVENT(SOWER_SHOT, "sower_shot")   /* a Sower was shot */
+GAME_EVENT(SEED_DROPPED, "seed_dropped")   /* a Sower dropped a seed */
+GAME_EVENT(SEED_SHOT, "seed_shot")   /* a seed was shot before it sprouted */
+GAME_EVENT(SEED_SPROUTED, "seed_sprouted")   /* a seed grew into a crystal */
+GAME_EVENT(WISP_ARRIVED, "wisp_arrived")   /* a Blight Wisp came onto the field */
+GAME_EVENT(WISP_SHOT, "wisp_shot")   /* a Wisp was shot */
+GAME_EVENT(BLIGHT_SPREAD, "blight_spread")   /* a crystal was blighted; value = 1 by a Wisp, 0 by spreading */
+GAME_EVENT(BLIGHT_CLEANSED, "blight_cleansed")   /* a shot cleansed blight; value = how many crystals */
+GAME_EVENT(COIL_FRENZIED, "coil_frenzied")   /* a Coil's head touched blight: it is frenzied */
+GAME_EVENT(WEAVER_ARRIVED, "weaver_arrived")   /* a Weaver reached its gap and began spinning */
+GAME_EVENT(WEAVER_SHOT, "weaver_shot")   /* a Weaver was shot */
+GAME_EVENT(THREAD_SPUN, "thread_spun")   /* a thread now crosses a gap */
+GAME_EVENT(THREAD_HIT, "thread_hit")   /* a shot was stopped by a thread */
+GAME_EVENT(THREAD_CUT, "thread_cut")   /* a thread was cut (an anchor broke, or the lance) */
+GAME_EVENT(SHOT_REFLECTED, "shot_reflected")   /* a mirror crystal turned a shot; value = 0 up-left, 1 up-right */
+GAME_EVENT(FIELD_TRANSMUTED, "field_transmuted")   /* a new grove changed the standing crystals' kinds; value = how many */
+GAME_EVENT(COIL_PLATE_HIT, "coil_plate_hit")   /* a shot hit the plate on an Armoured Coil's head; value = hits the plate still takes */
+GAME_EVENT(CAPSULE_DROPPED, "capsule_dropped")   /* a capsule fell out of something; value = its CapsuleKind (3 = a special) */
+GAME_EVENT(CAPSULE_TAKEN, "capsule_taken")   /* the Pruner picked one up; value = its CapsuleKind */
+GAME_EVENT(WEAPON_CHANGED, "weapon_changed")   /* the capsule weapon changed; value = its level now (0 = it ran out or was lost) */
+GAME_EVENT(SPECIAL_GAINED, "special_gained")   /* a special went into a slot; value = its SpecialType (0 = the rack was full: points instead) */
+GAME_EVENT(SPECIAL_USED, "special_used")   /* a special was fired; value = its SpecialType */
+GAME_EVENT(MINE_TRIPPED, "mine_tripped")   /* a Coil head touched a Seed Mine; value = segments it lost */
+GAME_EVENT(ELITE_ARRIVED, "elite_arrived")   /* a creature came as an Elite */
+GAME_EVENT(ELITE_HIT, "elite_hit")   /* an Elite took a hit and lives; value = hits it still takes */
+GAME_EVENT(ELITE_KILLED, "elite_killed")   /* an Elite was destroyed */
+GAME_EVENT(UPGRADE_OFFERED, "upgrade_offered")   /* the choose-1-of-3 screen opened; value = how many are offered */
+GAME_EVENT(UPGRADE_MOVED, "upgrade_moved")   /* the cursor on it moved */
+GAME_EVENT(UPGRADE_CHOSEN, "upgrade_chosen")   /* an upgrade was taken; value = its UpgradeType */
+GAME_EVENT(GUARDIAN_ARRIVED, "guardian_arrived")   /* its fight began; value = its GuardianKind */
+GAME_EVENT(GUARDIAN_HIT, "guardian_hit")   /* its weak point was hurt; value = health left */
+GAME_EVENT(GUARDIAN_GLANCE, "guardian_glance")   /* a shot did nothing to it (closed petals, a closed heart, a chip off a vine's root) */
+GAME_EVENT(GUARDIAN_OPENED, "guardian_opened")   /* its weak point opened (petals apart, the lure lit, the core recoiling, the heart open) */
+GAME_EVENT(GUARDIAN_CLOSED, "guardian_closed")   /* ...and closed again */
+GAME_EVENT(GUARDIAN_PHASE, "guardian_phase")   /* its health passed a phase mark; value = the phase now (1 or 2) */
+GAME_EVENT(GUARDIAN_ATTACK, "guardian_attack")   /* it did its thing; value = a BossAttack (seeds, a pull, a vine, a pulse) */
+GAME_EVENT(VINE_CUT, "vine_cut")   /* one of Tanglewood's vines was cut at the root; value = how many so far */
+GAME_EVENT(RING_HEALED, "ring_healed")   /* a ring round the Blight Heart was healed; value = which (0 = the outermost) */
+GAME_EVENT(GUARDIAN_DEFEATED, "guardian_defeated")   /* ANY guardian was beaten, the Wyrm too; value = its GuardianKind */
+GAME_EVENT(MODIFIER_STARTED, "modifier_started")   /* a grove with a modifier began (Endless, Daily); value = its GroveModifier */
+GAME_EVENT(THICKET_QUIET, "thicket_quiet")   /* Classic's last guardian was beaten: the hand-made list is done; value = times round so far */
+GAME_EVENT(SURGE_STARTED, "surge_started")   /* a SURGE capsule was taken; value = its SurgeType */
+GAME_EVENT(SURGE_ENDED, "surge_ended")   /* the surge ran out; value = its SurgeType */
+GAME_EVENT(SHIELD_ABSORBED, "shield_absorbed")   /* a SHIELD took a hit that would have destroyed the Pruner */
+GAME_EVENT(CHAIN_BLAST, "chain_blast")   /* CHAIN REACTION: a destroyed segment blew up the Coils round it; value = segments it took */

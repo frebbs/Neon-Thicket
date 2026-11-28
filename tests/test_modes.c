@@ -8,7 +8,7 @@
 #include "test_common.h"
 #include "game/grove.h"
 #include "game/layout.h"
-#include "game/tuning.h"
+#include "core/tuning.h"
 #include "game/world_internal.h"
 #include "systems/scores.h"
 

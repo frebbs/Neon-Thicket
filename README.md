@@ -1,5 +1,11 @@
 # Neon Thicket
 
+> **Built on Neon Kit.** Since 2026-11-28 this repository holds the GAME only: its code (`game/`), data, art, tests and tools.
+> The engine (window, renderer, sound, menus, save files, the test runner) is Neon Kit, a separate repository, expected beside
+> this folder as `../neon-kit` (or named with `-DNEON_KIT_DIR=`). `CMakeLists.txt` here builds the engine with this game in it;
+> programs land in `build/kit/thicket/`. The rules did not change in the move: the replay fingerprint is the same.
+> Where a document below describes an engine module (`src/core`, `src/render`, `src/audio`...), that code now lives in Neon Kit.
+
 **Cut the coil.** A golden-age-style arcade shooter for Linux, written from scratch in C17 with SDL3
 (SDL_GPU on Vulkan). Chains of living light wind down through a glowing crystal thicket towards you. Shoot a chain
 and it splits, and the piece you hit turns to crystal. HDR bloom, five groves with five guardian bosses, a thicket
@@ -110,7 +116,7 @@ Ninja is optional.
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
-./build/neon_thicket
+./build/kit/thicket/neon_thicket
 ```
 
 Debug builds (`-DCMAKE_BUILD_TYPE=Debug`) include AddressSanitizer and UBSan, which report memory errors with the
@@ -162,13 +168,13 @@ generated sprites and pure vector shapes.
 ```sh
 ctest --test-dir build --output-on-failure   # headless rule tests + the size check
 cmake --build build --target tidy            # clang-tidy with the project's .clang-tidy (must print no warnings)
-cmake --build build --target neon_replay && ./build/neon_replay   # a fingerprint of the rules, for refactoring
-./build/neon_replay --density                # how full the crystal field gets over a long game
-./build/neon_replay --density 16             # the same, started at wave 16 (a later grove's crystals and Coils)
-./build/neon_replay --bosses 40              # each guardian's fight over 40 seeds: how often the bot wins, how long, lives lost
-./build/neon_replay --waves daily 20261128   # a game's wave plan without playing: mode (classic, endless, daily), seed or date, [waves]
-./build/neon_replay --campaign 40            # the bot's average wave by mode and difficulty (and Classic on generated waves)
-cmake --build build --target neon_sfx_dump && ./build/neon_sfx_dump /tmp/sounds         # the synth sounds as WAV files
+cmake --build build --target neon_thicket_replay && ./build/kit/thicket/neon_thicket_replay   # a fingerprint of the rules, for refactoring
+./build/kit/thicket/neon_thicket_replay --density                # how full the crystal field gets over a long game
+./build/kit/thicket/neon_thicket_replay --density 16             # the same, started at wave 16 (a later grove's crystals and Coils)
+./build/kit/thicket/neon_thicket_replay --bosses 40              # each guardian's fight over 40 seeds: how often the bot wins, how long, lives lost
+./build/kit/thicket/neon_thicket_replay --waves daily 20261128   # a game's wave plan without playing: mode (classic, endless, daily), seed or date, [waves]
+./build/kit/thicket/neon_thicket_replay --campaign 40            # the bot's average wave by mode and difficulty (and Classic on generated waves)
+cmake --build build --target neon_thicket_sfx_dump && ./build/kit/thicket/neon_thicket_sfx_dump /tmp/sounds         # the synth sounds as WAV files
 ```
 
 - **Classic's waves** are [data/groves/classic.txt](data/groves/classic.txt): one line per wave (the format is at
@@ -191,7 +197,7 @@ cmake --build build --target neon_sfx_dump && ./build/neon_sfx_dump /tmp/sounds 
   | F9 | immortal: nothing can kill the Pruner (stays on for the next game) |
   | F10 | skip to the next wave |
   | F11 | skip to the next guardian wave (press again for the next grove's: Wyrm, Matriarch, Lantern, Tanglewood, Heart) |
-- **`NEON_SCENE=play ./build/neon_thicket`** (Debug): opens straight into a game; **`NEON_SCENE=bot`** opens the
+- **`NEON_SCENE=play ./build/kit/thicket/neon_thicket`** (Debug): opens straight into a game; **`NEON_SCENE=bot`** opens the
   attract-mode demo (a simple scripted player; nothing it does counts). Leaving the title alone for 25 seconds
   starts the same demo. **`NEON_SCENE=launch`** opens the launch screen (the craft preview), **`NEON_SCENE=scores`**
   the high-score tables.
