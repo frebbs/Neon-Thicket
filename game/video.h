@@ -20,6 +20,7 @@
 
 #include <stdbool.h>
 #include "core/math.h"
+#include "render/atlas_clip.h"
 #include "render/renderer.h"
 
 /* The clips, in this order. A grove's clips are found with the helpers
@@ -37,30 +38,15 @@ enum {
 #define VIDEO_INTRO(grove)    (VIDEO_INTRO_FIRST + (grove))
 #define VIDEO_BOSS(grove)     (VIDEO_BOSS_FIRST + (grove))
 
-/* The contents of a clip's text file. 'frames' may be fewer than cols x rows
- * (the last row can have empty cells). Zero everywhere = not loaded. */
-typedef struct VideoInfo {
-    int cols, rows, frames;
-    int fps;
-    int frame_w, frame_h;
-} VideoInfo;
-
-/* "6 8 48 12 384 216" -> *out. False (and *out zeroed) if it is not six
- * positive numbers, or the frames don't fit the grid. Pure: tested. */
-bool video_info_parse(VideoInfo *out, const char *text);
+/* The contents of a clip's text file: the engine's AtlasClip
+ * (render/atlas_clip.h: atlas_clip_parse reads it, atlas_clip_frame_at picks
+ * a frame, atlas_clip_length says how long it lasts). Zero everywhere = not
+ * loaded. */
+typedef AtlasClip VideoInfo;
 
 /* The file stem of clip 'id' ("backdrop_glasswood"): the atlas is
  * assets/video/<stem>.png and its grid assets/video/<stem>.txt. NULL if out of range. */
 const char *video_name(int id);
-
-/* Which frame to show 'seconds' into a clip, and how far (0..1) it has
- * moved on towards the next one, so the picture can be blended between the
- * 12 fps frames and move smoothly at 60 Hz. A LOOP wraps round; a clip that
- * plays once stops on its last frame. Pure: tested. */
-int video_frame_at(const VideoInfo *info, float seconds, bool loop, float *blend);
-
-/* How long a clip lasts, seconds (0 if not loaded). */
-float video_length(const VideoInfo *info);
 
 /* Clip 'id's grid (zero everywhere if its file is missing). The table is
  * read from assets/video/ the first time this is called. */

@@ -161,13 +161,13 @@ joined in `art_release`.
 
 ## Video loops and life in the forest (`game/video.c`, `game/world_grove_life.c`; living groves steps 3-4, 2026-11-28)
 **Video** ships as frame ATLASES (no decoder): `assets/video/<name>.png` is a grid of frames, `<name>.txt` its grid
-("cols rows frames fps frame_w frame_h"; `video_info_parse`). 16 clips (`VIDEO_*`): the title loop, a loop per grove, an
+("cols rows frames fps frame_w frame_h"; `VideoInfo` is the engine's `AtlasClip`, read by `atlas_clip_load`, render/atlas_clip.h since engine 0.24). 16 clips (`VIDEO_*`): the title loop, a loop per grove, an
 intro per grove (played once on its first wave) and an entrance per guardian. They are **streamed like the grove
 layers**: `ART_VIDEO_FIRST..LAST` are streamed ArtIds, the worker thread decodes them, `world_art_wanted` lists the
 ones needed (a grove's loop; the next grove's intro during its guardian and Harvest Run; a guardian's entrance from the
 wave before it) after the images, and `app.c` adds the title loop on the title, launch, achievements and tables
 screens. Each clip's grid is read into `Art.video[]` at start-up. `video_draw` picks the frame from a clock
-(`video_frame_at`: pure, tested) and crossfades it with the next, so 12 fps looks smooth at 60 Hz; the cell's UVs
+(`atlas_clip_frame_at`: pure, tested) and crossfades it with the next (`atlas_clip_draw`), so 12 fps looks smooth at 60 Hz; the cell's UVs
 are inset half a texel (`renderer_sprite_region`). A loop is laid over its backdrop (same sway and size) at
 `video_loop_alpha`; an intro / entrance fades in and out over the wave's opening (`clip_time`: the intro phase, then
 the wave's own clock); the title loop sits under the menu lights (`backdrop_draw_title`).
@@ -472,7 +472,7 @@ into `World.spawns` and the Coils' speed, or `guardians_plan`).
 - **Classic** = `waves_classic()->waves[(wave - 1) % count]`. The list is `data/groves/classic.txt`, checked and
   written as C by `tools/bake_waves.py` at build time (`<build>/generated/classic_waves.h`, included by waves.c as
   the static `BAKED` set; a mistake stops the build with `file:line: message`). `waves.c` has a parser for the same
-  format (`waves_parse`: used by F7 in Debug through `waves_classic_load_file`, and by the tests); a test parses the
+  format (`waves_parse`, built from the engine's `systems/lineparse.h` pieces since engine 0.24: used by F7 in Debug through `waves_classic_load_file`, and by the tests); a test parses the
   real file and compares it with the baked set, so the two can't drift. The set in use is a file-static global
   (like `tune`), reached through `waves_classic` / `_reset` / `_use`. **The structure is fixed**: the five groves in
   order, each `wyrm_every` lines (waves, then a guardian line); both parsers enforce it, because `grove_for_wave` and

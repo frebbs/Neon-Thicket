@@ -11,6 +11,7 @@
 #include "game/grove.h"     /* the groves' file stems: the names a 'grove' line uses */
 #include "game/layout.h"    /* PALETTE_COUNT */
 #include "core/tuning.h"
+#include "systems/lineparse.h"   /* lines, words, items, numbers, the first mistake */
 
 /* The waves baked from data/groves/classic.txt (tools/bake_waves.py writes
  * classic_waves.h into the build folder: CLASSIC_WAVES_COUNT and the rows). */
@@ -65,65 +66,20 @@ void wave_def_clear(WaveDef *def)
 
 /* ---------------------------------------------------------------------------
  * The parser. One line at a time; a line is cut into words at spaces, and
- * each word after the first is "key=value". Everything works on a COPY of
- * the line in a local buffer, so the text handed in is never changed.
+ * each word after the first is "key=value". The pieces (lines, words, comma
+ * items, numbers, keywords, the first mistake as "line N: ...") are the
+ * engine's systems/lineparse.h, which grew from this file; they work on a
+ * COPY of the line in a local buffer, so the text handed in is never
+ * changed. The grammar is the game's own, below.
  * --------------------------------------------------------------------------- */
 
 typedef struct Parser {
-    WaveSet *set;
-    char    *error;        /* BORROWED: the caller's buffer (may be NULL) */
-    size_t   error_size;
-    int      line;         /* the line being read, from 1 */
-    int      grove;        /* groves begun so far */
-    int      in_grove;     /* lines (waves and the guardian) the current grove has */
-    bool     closed;       /* the current grove has had its guardian line */
-    bool     failed;
+    WaveSet  *set;
+    LineParse lp;          /* the line being read and the first mistake (into the caller's buffer) */
+    int       grove;       /* groves begun so far */
+    int       in_grove;    /* lines (waves and the guardian) the current grove has */
+    bool      closed;      /* the current grove has had its guardian line */
 } Parser;
-
-/* Notes the FIRST mistake (with its line) and returns false, so a caller
- * can write 'return fail(p, ...)'. The "..." are printf-style arguments. */
-static bool fail(Parser *p, SDL_PRINTF_FORMAT_STRING const char *fmt, ...) SDL_PRINTF_VARARG_FUNC(2);
-static bool fail(Parser *p, const char *fmt, ...)
-{
-    if (!p->failed && p->error != NULL && p->error_size > 0) {
-        int used = SDL_snprintf(p->error, p->error_size, "line %d: ", p->line);
-        if (used > 0 && (size_t)used < p->error_size) {
-            va_list args;   /* the "..." arguments, handed on to vsnprintf */
-            va_start(args, fmt);
-            SDL_vsnprintf(p->error + used, p->error_size - (size_t)used, fmt, args);
-            va_end(args);
-        }
-    }
-    p->failed = true;
-    return false;
-}
-
-/* A whole number / a decimal number filling ALL of 'text' ("12x" is refused). */
-static bool whole_number(const char *text, int *out)
-{
-    char *end = NULL;
-    long v = SDL_strtol(text, &end, 10);
-    if (end == text || *end != '\0' || v < -100000 || v > 100000) return false;
-    *out = (int)v;
-    return true;
-}
-
-static bool decimal_number(const char *text, float *out)
-{
-    char *end = NULL;
-    double v = SDL_strtod(text, &end);
-    if (end == text || *end != '\0' || !(v == v) || v < -1.0e6 || v > 1.0e6) return false;   /* (v == v) is false for NaN */
-    *out = (float)v;
-    return true;
-}
-
-static int find_key(const char *word, const char *const *keys, int count)
-{
-    for (int i = 0; i < count; i++) {
-        if (SDL_strcmp(word, keys[i]) == 0) return i;
-    }
-    return -1;
-}
 
 /* "12aR@3.5": LENGTH [TYPE] SIDE [@SECONDS]. */
 static bool parse_coil(Parser *p, const char *token, WaveCoil *out)
@@ -135,61 +91,44 @@ static bool parse_coil(Parser *p, const char *token, WaveCoil *out)
         at++;
         digits++;
     }
-    if (digits == 0) return fail(p, "Coil '%s': it starts with its length, e.g. 10L", token);
-    if (length < 1 || length > WAVE_LENGTH_MAX) return fail(p, "Coil '%s': length %d is outside 1 .. %d", token, length, WAVE_LENGTH_MAX);
+    if (digits == 0) return lineparse_fail(&p->lp, "Coil '%s': it starts with its length, e.g. 10L", token);
+    if (length < 1 || length > WAVE_LENGTH_MAX) return lineparse_fail(&p->lp, "Coil '%s': length %d is outside 1 .. %d", token, length, WAVE_LENGTH_MAX);
     int type = COIL_PLAIN;
     if (*at >= 'a' && *at <= 'z') {
         type = -1;
         for (int t = 1; t < COIL_TYPE_COUNT; t++) {
             if (TYPE_LETTERS[t] == *at) type = t;
         }
-        if (type < 0) return fail(p, "Coil '%s': unknown type '%c' (a = Armoured, p = Phase, r = Root)", token, *at);
+        if (type < 0) return lineparse_fail(&p->lp, "Coil '%s': unknown type '%c' (a = Armoured, p = Phase, r = Root)", token, *at);
         at++;
     }
     int side;
     if (*at == 'L') side = 1;
     else if (*at == 'R') side = -1;
     else if (*at == '?') side = 0;
-    else return fail(p, "Coil '%s': needs a side after its length: L, R or ?", token);
+    else return lineparse_fail(&p->lp, "Coil '%s': needs a side after its length: L, R or ?", token);
     at++;
     float delay = (float)WAVE_AUTO;
     if (*at == '@') {
-        if (!decimal_number(at + 1, &delay) || delay < 0.0f || delay > 300.0f) {
-            return fail(p, "Coil '%s': '%s' is not a time of 0 .. 300 seconds", token, at + 1);
+        if (!lineparse_decimal(at + 1, &delay) || delay < 0.0f || delay > 300.0f) {
+            return lineparse_fail(&p->lp, "Coil '%s': '%s' is not a time of 0 .. 300 seconds", token, at + 1);
         }
     } else if (*at != '\0') {
-        return fail(p, "Coil '%s': unexpected '%s' (a time is written @3.5)", token, at);
+        return lineparse_fail(&p->lp, "Coil '%s': unexpected '%s' (a time is written @3.5)", token, at);
     }
     *out = (WaveCoil){ .delay = delay, .length = length, .side = side, .type = type };
     return true;
 }
 
-/* Cuts 'list' at its commas IN PLACE (each comma becomes a '\0') and hands
- * back the next piece, or NULL at the end. '*rest' remembers where we are:
- * a pointer to a pointer, so this function can move the caller's pointer on. */
-static char *next_item(char **rest)
-{
-    char *item = *rest;
-    if (item == NULL || *item == '\0') return NULL;
-    char *comma = SDL_strchr(item, ',');
-    if (comma != NULL) {
-        *comma = '\0';
-        *rest = comma + 1;
-    } else {
-        *rest = NULL;
-    }
-    return item;
-}
-
 static bool parse_coils(Parser *p, char *value, WaveDef *def)
 {
     char *rest = value;
-    for (char *item = next_item(&rest); item != NULL; item = next_item(&rest)) {
-        if (def->coil_count >= WAVE_SPAWN_MAX) return fail(p, "more than %d Coils in one wave", WAVE_SPAWN_MAX);
+    for (char *item = lineparse_item(&rest); item != NULL; item = lineparse_item(&rest)) {
+        if (def->coil_count >= WAVE_SPAWN_MAX) return lineparse_fail(&p->lp, "more than %d Coils in one wave", WAVE_SPAWN_MAX);
         if (!parse_coil(p, item, &def->coils[def->coil_count])) return false;
         def->coil_count++;
     }
-    return def->coil_count > 0 || fail(p, "coils= lists no Coil");
+    return def->coil_count > 0 || lineparse_fail(&p->lp, "coils= lists no Coil");
 }
 
 /* "none", or "moth,sower:2": only the kinds listed come, each at its rate. */
@@ -199,59 +138,46 @@ static bool parse_creatures(Parser *p, char *value, WaveDef *def)
     if (SDL_strcmp(value, "none") == 0) return true;
     char *rest = value;
     int listed = 0;
-    for (char *item = next_item(&rest); item != NULL; item = next_item(&rest)) {
+    for (char *item = lineparse_item(&rest); item != NULL; item = lineparse_item(&rest)) {
         float rate = 1.0f;
         char *colon = SDL_strchr(item, ':');
         if (colon != NULL) {
             *colon = '\0';
-            if (!decimal_number(colon + 1, &rate) || rate < 0.0f || rate > 4.0f) {
-                return fail(p, "creature '%s': '%s' is not a rate of 0 .. 4", item, colon + 1);
+            if (!lineparse_decimal(colon + 1, &rate) || rate < 0.0f || rate > 4.0f) {
+                return lineparse_fail(&p->lp, "creature '%s': '%s' is not a rate of 0 .. 4", item, colon + 1);
             }
         }
-        int kind = find_key(item, CREATURE_KEYS, CREATURE_KIND_COUNT);
-        if (kind < 0) return fail(p, "unknown creature '%s' (moth, sower, wisp, weaver or none)", item);
+        int kind = lineparse_key(item, CREATURE_KEYS, CREATURE_KIND_COUNT);
+        if (kind < 0) return lineparse_fail(&p->lp, "unknown creature '%s' (moth, sower, wisp, weaver or none)", item);
         def->creatures[kind] = rate;
         listed++;
     }
-    return listed > 0 || fail(p, "creatures= lists nothing (write creatures=none)");
+    return listed > 0 || lineparse_fail(&p->lp, "creatures= lists nothing (write creatures=none)");
 }
 
 /* One "key=value" word of a wave or guardian line. */
 static bool parse_field(Parser *p, char *word, WaveDef *def, bool guardian_line)
 {
     char *equals = SDL_strchr(word, '=');
-    if (equals == NULL) return fail(p, "'%s': expected key=value", word);
+    if (equals == NULL) return lineparse_fail(&p->lp, "'%s': expected key=value", word);
     *equals = '\0';
     char *value = equals + 1;
     if (SDL_strcmp(word, "palette") == 0) {
-        if (!whole_number(value, &def->palette) || def->palette < 0 || def->palette >= PALETTE_COUNT) {
-            return fail(p, "palette=%s is not a palette of 0 .. %d", value, PALETTE_COUNT - 1);
+        if (!lineparse_whole(value, &def->palette) || def->palette < 0 || def->palette >= PALETTE_COUNT) {
+            return lineparse_fail(&p->lp, "palette=%s is not a palette of 0 .. %d", value, PALETTE_COUNT - 1);
         }
         return true;
     }
-    if (guardian_line) return fail(p, "a guardian line only takes palette=, not '%s='", word);
-    if (SDL_strcmp(word, "coils") == 0) return def->coil_count == 0 ? parse_coils(p, value, def) : fail(p, "coils= is given twice");
+    if (guardian_line) return lineparse_fail(&p->lp, "a guardian line only takes palette=, not '%s='", word);
+    if (SDL_strcmp(word, "coils") == 0) return def->coil_count == 0 ? parse_coils(p, value, def) : lineparse_fail(&p->lp, "coils= is given twice");
     if (SDL_strcmp(word, "creatures") == 0) return parse_creatures(p, value, def);
     if (SDL_strcmp(word, "speed") == 0) {
-        if (!decimal_number(value, &def->speed) || def->speed < 0.25f || def->speed > 3.0f) {
-            return fail(p, "speed=%s is not a factor of 0.25 .. 3", value);
+        if (!lineparse_decimal(value, &def->speed) || def->speed < 0.25f || def->speed > 3.0f) {
+            return lineparse_fail(&p->lp, "speed=%s is not a factor of 0.25 .. 3", value);
         }
         return true;
     }
-    return fail(p, "unknown field '%s=' (coils, speed, creatures, palette)", word);
-}
-
-/* The next word of '*rest' (cut off with a '\0'), or NULL. */
-static char *next_word(char **rest)
-{
-    char *at = *rest;
-    while (*at == ' ' || *at == '\t' || *at == '\r') at++;
-    if (*at == '\0') return NULL;
-    char *word = at;
-    while (*at != '\0' && *at != ' ' && *at != '\t' && *at != '\r') at++;
-    if (*at != '\0') *at++ = '\0';
-    *rest = at;
-    return word;
+    return lineparse_fail(&p->lp, "unknown field '%s=' (coils, speed, creatures, palette)", word);
 }
 
 /* One line (already a private copy, its comment cut off). */
@@ -259,42 +185,42 @@ static bool parse_line(Parser *p, char *line)
 {
     const int per_grove = SDL_max(tune.wyrm_every, 1);
     char *rest = line;
-    char *first = next_word(&rest);
+    char *first = lineparse_word(&rest);
     if (first == NULL) return true;   /* blank */
     if (SDL_strcmp(first, "grove") == 0) {
-        const char *name = next_word(&rest);
-        if (p->grove > 0 && !p->closed) return fail(p, "grove '%s' has no guardian line yet", grove_get(p->grove - 1)->file);
-        if (p->grove >= GROVE_COUNT) return fail(p, "more than %d groves", GROVE_COUNT);
+        const char *name = lineparse_word(&rest);
+        if (p->grove > 0 && !p->closed) return lineparse_fail(&p->lp, "grove '%s' has no guardian line yet", grove_get(p->grove - 1)->file);
+        if (p->grove >= GROVE_COUNT) return lineparse_fail(&p->lp, "more than %d groves", GROVE_COUNT);
         if (name == NULL || SDL_strcmp(name, grove_get(p->grove)->file) != 0) {
-            return fail(p, "grove %d must be '%s' (the groves come in the game's order)", p->grove + 1, grove_get(p->grove)->file);
+            return lineparse_fail(&p->lp, "grove %d must be '%s' (the groves come in the game's order)", p->grove + 1, grove_get(p->grove)->file);
         }
-        if (next_word(&rest) != NULL) return fail(p, "a grove line is just: grove %s", name);
+        if (lineparse_word(&rest) != NULL) return lineparse_fail(&p->lp, "a grove line is just: grove %s", name);
         p->grove++;
         p->in_grove = 0;
         p->closed = false;
         return true;
     }
     const bool guardian = SDL_strcmp(first, "guardian") == 0;
-    if (!guardian && SDL_strcmp(first, "wave") != 0) return fail(p, "'%s': a line starts with grove, wave or guardian", first);
-    if (p->grove == 0) return fail(p, "a '%s' line before the first 'grove' line", first);
-    if (p->closed) return fail(p, "'%s' after the grove's guardian: the guardian is a grove's last line", first);
-    if (p->set->count >= WAVES_MAX) return fail(p, "more than %d waves", WAVES_MAX);
+    if (!guardian && SDL_strcmp(first, "wave") != 0) return lineparse_fail(&p->lp, "'%s': a line starts with grove, wave or guardian", first);
+    if (p->grove == 0) return lineparse_fail(&p->lp, "a '%s' line before the first 'grove' line", first);
+    if (p->closed) return lineparse_fail(&p->lp, "'%s' after the grove's guardian: the guardian is a grove's last line", first);
+    if (p->set->count >= WAVES_MAX) return lineparse_fail(&p->lp, "more than %d waves", WAVES_MAX);
     WaveDef *def = &p->set->waves[p->set->count];
     wave_def_clear(def);
     if (guardian) {
-        const char *name = next_word(&rest);
-        def->guardian = name != NULL ? find_key(name, GUARDIAN_KEYS, GUARDIAN_COUNT) : -1;
-        if (def->guardian < 0) return fail(p, "unknown guardian '%s' (wyrm, matriarch, lantern, tanglewood, heart)", name != NULL ? name : "");
+        const char *name = lineparse_word(&rest);
+        def->guardian = name != NULL ? lineparse_key(name, GUARDIAN_KEYS, GUARDIAN_COUNT) : -1;
+        if (def->guardian < 0) return lineparse_fail(&p->lp, "unknown guardian '%s' (wyrm, matriarch, lantern, tanglewood, heart)", name != NULL ? name : "");
         if (p->in_grove != per_grove - 1) {
-            return fail(p, "grove '%s' has %d waves before its guardian; wyrm_every = %d needs %d", grove_get(p->grove - 1)->file,
+            return lineparse_fail(&p->lp, "grove '%s' has %d waves before its guardian; wyrm_every = %d needs %d", grove_get(p->grove - 1)->file,
                         p->in_grove, per_grove, per_grove - 1);
         }
         p->closed = true;
     }
-    for (char *word = next_word(&rest); word != NULL; word = next_word(&rest)) {
+    for (char *word = lineparse_word(&rest); word != NULL; word = lineparse_word(&rest)) {
         if (!parse_field(p, word, def, guardian)) return false;
     }
-    if (!guardian && def->coil_count == 0) return fail(p, "a wave needs coils=");
+    if (!guardian && def->coil_count == 0) return lineparse_fail(&p->lp, "a wave needs coils=");
     p->in_grove++;
     p->set->count++;
     return true;
@@ -302,36 +228,23 @@ static bool parse_line(Parser *p, char *line)
 
 bool waves_parse(WaveSet *set, const char *text, char *error, size_t error_size)
 {
-    Parser p = { .set = set, .error = error, .error_size = error_size };
+    Parser p = { .set = set };
+    lineparse_init(&p.lp, error, error_size);
     SDL_memset(set, 0, sizeof *set);
-    if (error != NULL && error_size > 0) error[0] = '\0';
     const char *at = text;
-    while (*at != '\0' && !p.failed) {
-        /* Copy one line into 'line' (cut at its '#' comment), then step past it. */
-        char line[512];
-        size_t n = 0;
-        bool comment = false, too_long = false;
-        while (*at != '\0' && *at != '\n') {
-            if (*at == '#') comment = true;
-            if (!comment) {
-                if (n < sizeof line - 1) line[n++] = *at;
-                else too_long = true;
-            }
-            at++;
-        }
-        if (*at == '\n') at++;
-        line[n] = '\0';
-        p.line++;
-        if (too_long) fail(&p, "the line is longer than %d characters", (int)sizeof line - 1);
+    char line[512];   /* one line at a time (cut at its '#' comment), copied here */
+    bool too_long = false;
+    while (!p.lp.failed && lineparse_next_line(&p.lp, &at, line, sizeof line, &too_long)) {
+        if (too_long) lineparse_fail(&p.lp, "the line is longer than %d characters", (int)sizeof line - 1);
         else parse_line(&p, line);
     }
-    if (!p.failed) {
-        p.line++;   /* mistakes found at the end are "after the last line" */
-        if (p.grove < GROVE_COUNT) fail(&p, "the file ends after %d of the %d groves", p.grove, GROVE_COUNT);
-        else if (!p.closed) fail(&p, "grove '%s' has no guardian line", grove_get(p.grove - 1)->file);
+    if (!p.lp.failed) {
+        p.lp.line++;   /* mistakes found at the end are "after the last line" */
+        if (p.grove < GROVE_COUNT) lineparse_fail(&p.lp, "the file ends after %d of the %d groves", p.grove, GROVE_COUNT);
+        else if (!p.closed) lineparse_fail(&p.lp, "grove '%s' has no guardian line", grove_get(p.grove - 1)->file);
     }
-    if (p.failed) SDL_memset(set, 0, sizeof *set);
-    return !p.failed;
+    if (p.lp.failed) SDL_memset(set, 0, sizeof *set);
+    return !p.lp.failed;
 }
 
 /* ---------------------------------------------------------------------------

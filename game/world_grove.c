@@ -181,7 +181,7 @@ static float clip_time(const World *w)
 static void draw_once(const World *w, Renderer *r, const Art *art, int video, float strength)
 {
     if (!video_loaded(art, video) || strength <= 0.0f) return;
-    const float len = video_length(video_info(video)), s = clip_time(w);
+    const float len = atlas_clip_length(video_info(video)), s = clip_time(w);
     if (s >= len) return;
     const float f = SDL_max(tune.video_once_fade, 0.05f);
     const float env = SDL_min(SDL_min(s / f, (len - s) / f), 1.0f);

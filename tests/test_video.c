@@ -1,6 +1,7 @@
 /* =============================================================================
  * tests/test_video.c: the video loops (living groves step 4, game/video.c):
- * the grid file's parser, which frame a clock picks, that all 16 shipped
+ * the grid file's parser and which frame a clock picks (the engine's
+ * render/atlas_clip.h, checked on this game's clip shape), that all 16 shipped
  * atlases are what their grid files say, and which clips the World asks to
  * have streamed in (and that it never asks for more than fits)
  * ============================================================================= */
@@ -18,35 +19,35 @@
 static void test_parse(void)
 {
     VideoInfo v;
-    CHECK(video_info_parse(&v, "6 8 48 12 384 216\n"));
+    CHECK(atlas_clip_parse(&v, "6 8 48 12 384 216\n"));
     CHECK(v.cols == 6 && v.rows == 8 && v.frames == 48 && v.fps == 12 && v.frame_w == 384 && v.frame_h == 216);
-    CHECK(video_info_parse(&v, "5 5 25 12 480 270"));       /* a partly filled grid is fine */
-    CHECK(!video_info_parse(&v, "5 5 26 12 480 270"));      /* more frames than cells */
+    CHECK(atlas_clip_parse(&v, "5 5 25 12 480 270"));       /* a partly filled grid is fine */
+    CHECK(!atlas_clip_parse(&v, "5 5 26 12 480 270"));      /* more frames than cells */
     CHECK(v.frames == 0);                                    /* and it leaves nothing half-set */
-    CHECK(!video_info_parse(&v, "6 8 48 12 384"));          /* five numbers */
-    CHECK(!video_info_parse(&v, "6 8 0 12 384 216"));       /* zero frames */
-    CHECK(!video_info_parse(&v, "a b c d e f"));
-    CHECK(!video_info_parse(&v, ""));
+    CHECK(!atlas_clip_parse(&v, "6 8 48 12 384"));          /* five numbers */
+    CHECK(!atlas_clip_parse(&v, "6 8 0 12 384 216"));       /* zero frames */
+    CHECK(!atlas_clip_parse(&v, "a b c d e f"));
+    CHECK(!atlas_clip_parse(&v, ""));
 }
 
 static void test_frames(void)
 {
     const VideoInfo v = { 6, 8, 48, 12, 384, 216 };
     float b;
-    CHECK(video_frame_at(&v, 0.0f, true, &b) == 0 && b == 0.0f);
-    CHECK(video_frame_at(&v, 0.5f, true, &b) == 6);
-    CHECK(video_frame_at(&v, 0.5f + 1.0f / 24.0f, true, &b) == 6 && b > 0.45f && b < 0.55f);   /* half way to the next */
-    CHECK(video_frame_at(&v, 4.0f, true, &b) == 0);          /* a loop wraps: 48 frames = 4 s */
-    CHECK(video_frame_at(&v, 4.5f, true, &b) == 6);
-    CHECK(video_frame_at(&v, -3.0f, true, &b) == 0);         /* before the start: the first frame */
-    CHECK(video_frame_at(&v, 99.0f, false, &b) == 47 && b == 0.0f);   /* once: held on the last */
-    CHECK(video_frame_at(&v, 1.0f, false, &b) == 12);
+    CHECK(atlas_clip_frame_at(&v, 0.0f, true, &b) == 0 && b == 0.0f);
+    CHECK(atlas_clip_frame_at(&v, 0.5f, true, &b) == 6);
+    CHECK(atlas_clip_frame_at(&v, 0.5f + 1.0f / 24.0f, true, &b) == 6 && b > 0.45f && b < 0.55f);   /* half way to the next */
+    CHECK(atlas_clip_frame_at(&v, 4.0f, true, &b) == 0);          /* a loop wraps: 48 frames = 4 s */
+    CHECK(atlas_clip_frame_at(&v, 4.5f, true, &b) == 6);
+    CHECK(atlas_clip_frame_at(&v, -3.0f, true, &b) == 0);         /* before the start: the first frame */
+    CHECK(atlas_clip_frame_at(&v, 99.0f, false, &b) == 47 && b == 0.0f);   /* once: held on the last */
+    CHECK(atlas_clip_frame_at(&v, 1.0f, false, &b) == 12);
     for (int k = 0; k < 270; k++) {                          /* never out of range, either way */
         const float t = (float)k * 0.037f;
-        int a = video_frame_at(&v, t, true, &b), c = video_frame_at(&v, t, false, &b);
+        int a = atlas_clip_frame_at(&v, t, true, &b), c = atlas_clip_frame_at(&v, t, false, &b);
         CHECK(a >= 0 && a < 48 && c >= 0 && c < 48 && b >= 0.0f && b < 1.0f);
     }
-    CHECK(video_length(&v) == 4.0f);
+    CHECK(atlas_clip_length(&v) == 4.0f);
 }
 
 /* The width and height stored in a PNG's header (bytes 16..23, big-endian). */
@@ -82,7 +83,7 @@ static void test_shipped_atlases(void)
         CHECK(text != NULL);
         if (text == NULL) continue;
         VideoInfo v;
-        CHECK(video_info_parse(&v, text));
+        CHECK(atlas_clip_parse(&v, text));
         SDL_free(text);
         int w = 0, h = 0;
         CHECK(png_size(png, &w, &h));
