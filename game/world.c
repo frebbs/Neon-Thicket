@@ -48,7 +48,7 @@ void world_set_phase(World *w, WorldPhase phase)
 
 void world_add_trauma(World *w, float amount)
 {
-    w->trauma = SDL_min(1.0f, w->trauma + amount);
+    shake_add(&w->shake, amount, 1.0f);
 }
 
 /* The combo: each segment shot within tune.combo_window of the last raises
@@ -56,33 +56,22 @@ void world_add_trauma(World *w, float amount)
  * a life, drops it back to 1. */
 void world_combo_hit(World *w, float x)
 {
-    int before = SDL_max(w->combo, 1);
-    w->combo = (w->combo_time > 0.0f) ? SDL_min(before + 1, tune.combo_max) : 1;
-    w->combo_time = world_combo_window(w);   /* (an upgrade makes it longer) */
-    if (w->combo != before) world_emit(w, EVT_COMBO_CHANGED, w->combo, x);
-}
-
-static void combo_break(World *w)
-{
-    if (w->combo > 1) world_emit(w, EVT_COMBO_CHANGED, 1, w->pruner.pos.x);
-    w->combo = 1;
-    w->combo_time = 0.0f;
+    /* (world_combo_window: an upgrade makes the window longer) */
+    if (run_combo_hit(&w->combo, world_combo_window(w), tune.combo_max)) world_emit(w, EVT_COMBO_CHANGED, w->combo.level, x);
 }
 
 /* Points, times the difficulty's multiplier; may earn an extra life. */
 void world_add_score(World *w, int points, float x)
 {
     const float surge = w->rewards.surge == SURGE_OVERDRIVE ? tune.overdrive_score : 1.0f;   /* OVERDRIVE: everything scores more */
+    /* Rounded here, not by run_points: with the surge there are two
+     * multipliers, and the product of both is what is rounded. */
     int gained = (int)((float)points * difficulty_profile(w->difficulty)->score_multiplier * surge + 0.5f);
     if (gained <= 0) return;
     w->score += gained;
     world_emit(w, EVT_SCORE_CHANGED, gained, x);
-    while (tune.extra_life_every > 0 && w->score >= w->next_extra_life) {
-        w->next_extra_life += tune.extra_life_every;
-        if (w->lives < tune.lives_max) {
-            w->lives++;
-            world_emit(w, EVT_EXTRA_LIFE, 0, x);
-        }
+    for (int due = run_lives_due(w->score, &w->next_extra_life, tune.extra_life_every); due > 0; due--) {
+        if (run_life_won(&w->lives, tune.lives_max)) world_emit(w, EVT_EXTRA_LIFE, 0, x);
     }
 }
 
@@ -196,7 +185,7 @@ void world_start(World *w, const GameSetup *setup)
     w->ship       = (s.ship >= 0 && s.ship < SHIP_COUNT) ? s.ship : SHIP_BALANCED;
     w->lives      = difficulty_profile(w->difficulty)->lives;
     w->next_extra_life = tune.extra_life_every;
-    w->combo = 1;
+    run_combo_reset(&w->combo);
     w->shake_strength = 1.0f;
     rng_seed(&w->rng, s.seed, 1u);
     particles_init(&w->particles, s.seed ^ 0x5EEDull);
@@ -238,7 +227,7 @@ void world_destroy_segment(World *w, int seg, bool leave_crystal)
     if (hit.head) rewards_head_killed(w, hit.pos);   /* a head may drop a capsule */
     if (hit.split) world_emit(w, EVT_COIL_SPLIT, 0, hit.pos.x);
     world_combo_hit(w, hit.pos.x);
-    world_add_score(w, (hit.head ? tune.score_head : tune.score_segment) * w->combo, hit.pos.x);
+    world_add_score(w, (hit.head ? tune.score_head : tune.score_segment) * w->combo.level, hit.pos.x);
 }
 
 /* A bloom at (col, row) has just been destroyed: it bursts. Every crystal
@@ -357,7 +346,7 @@ void world_kill_pruner(World *w)
     p->dead_time = 0.0f;
     for (int i = 0; i < PRUNER_SHOT_MAX; i++) p->shots[i].active = false;
     w->wave_life_lost = true;
-    combo_break(w);
+    if (run_combo_break(&w->combo)) world_emit(w, EVT_COMBO_CHANGED, 1, w->pruner.pos.x);   /* a life lost ends the chain */
     rewards_player_died(w);        /* the capsule weapon loses a level */
     if (!w->cheat_infinite_lives) w->lives--;
     particles_player_explosion(&w->particles, p->pos);
@@ -538,11 +527,8 @@ void world_update(World *w, const Input *in, float dt)
     }
     w->time       += dt;
     w->phase_time += dt;
-    w->trauma = SDL_max(0.0f, w->trauma - tune.trauma_decay * dt);
-    if (w->combo_time > 0.0f) {
-        w->combo_time -= dt;
-        if (w->combo_time <= 0.0f) combo_break(w);
-    }
+    shake_decay(&w->shake, tune.trauma_decay, dt);
+    if (run_combo_tick(&w->combo, dt)) world_emit(w, EVT_COMBO_CHANGED, 1, w->pruner.pos.x);   /* too slow: back to 1 */
     grid_update_rate(&w->grid, modifiers_regrow_rate(w));   /* crystals heal (faster in an OVERGROWTH grove) */
     modifiers_update(w, dt);       /* the grove's modifier at work (world_waves.c) */
     particles_update(&w->particles, dt);
@@ -593,7 +579,7 @@ bool world_hiscore_counts(const World *w)
 
 void world_set_speed(World *w, int percent)
 {
-    w->speed_percent = SDL_min(w->speed_percent, percent);   /* once slowed, the run stays marked */
+    w->speed_percent = run_speed_percent(w->speed_percent, percent);   /* once slowed, the run stays marked */
 }
 
 float world_music_intensity(const World *w)
@@ -609,6 +595,5 @@ float world_music_intensity(const World *w)
 void world_apply_autofire(const World *w, Input *in)
 {
     if (w->phase == PHASE_GAME_OVER || w->phase == PHASE_UPGRADE) return;   /* there FIRE means "play again" / "take this one": never pressed for you */
-    in->down[ACTION_FIRE] = true;
-    in->pressed[ACTION_FIRE] = !in->was_down[ACTION_FIRE];
+    input_autofire(in, ACTION_FIRE, false);   /* held for you, pressed on the tick it goes down */
 }

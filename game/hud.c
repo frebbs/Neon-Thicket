@@ -58,14 +58,14 @@ static void draw_top_strip(const World *w, Renderer *r)
     snprintf(text, sizeof text, "WAVE %d   LIVES %d", w->wave, w->lives);
     font_draw_text(r, text, vec2((float)GAME_WIDTH - m, y), size, FONT_ALIGN_RIGHT, HUD_COLOR);
 
-    if (w->combo > 1) {   /* the combo, beside the score, in a ring that drains with its time */
-        snprintf(text, sizeof text, "X%d", w->combo);
+    if (w->combo.level > 1) {   /* the combo, beside the score, in a ring that drains with its time */
+        snprintf(text, sizeof text, "X%d", w->combo.level);
         float x = m + font_text_width("0000000", size) + size * 1.5f + tune.combo_ring_pad;
         Vec2 c = vec2(x + font_text_width(text, size) * 0.5f, y + size * 0.5f);
         font_draw_text(r, text, vec2(c.x, y), size, FONT_ALIGN_CENTER, TITLE_COLOR);
         /* Big enough to go round the text, whatever the HUD size. */
         float radius = SDL_max(font_text_width(text, size) * 0.5f, size * 0.5f) + tune.combo_ring_pad;
-        draw_ring(r, c, radius, SDL_max(0.0f, w->combo_time / SDL_max(world_combo_window(w), 0.01f)), TITLE_COLOR);
+        draw_ring(r, c, radius, SDL_max(0.0f, w->combo.time / SDL_max(world_combo_window(w), 0.01f)), TITLE_COLOR);
     }
     /* Under WAVE / LIVES: the mode where it tells you something. Classic says
      * nothing until its second time round ("LOOP 2"); Endless and Daily say

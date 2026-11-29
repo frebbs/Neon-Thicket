@@ -367,15 +367,6 @@ static void draw_pruner(const World *w, Renderer *r, const Art *art, float alpha
     ship_draw(r, art, w->ship, pos, tune.pruner_size * tune.pruner_draw_scale, p->tilt, lit);
 }
 
-/* Screen shake: a small offset from the "trauma" level (squared, so small
- * knocks barely move the screen), scaled by the accessibility setting. */
-static Vec2 shake_offset(const World *w)
-{
-    float amount = w->trauma * w->trauma * tune.shake_max * w->shake_strength;
-    if (amount <= 0.0f) return vec2(0.0f, 0.0f);
-    return vec2(SDL_sinf(w->time * 91.0f) * amount, SDL_cosf(w->time * 73.0f) * amount);
-}
-
 void world_draw(const World *w, Renderer *r, const Art *art, Uint64 ui_tick, float alpha)
 {
     /* Each wave's new field fades up during its intro. */
@@ -385,7 +376,9 @@ void world_draw(const World *w, Renderer *r, const Art *art, Uint64 ui_tick, flo
     world_draw_grove(w, r, art, ui_tick, alpha);
     backdrop_draw(r, art, ui_tick, alpha, tune.backdrop_field_strength, grove_get(w->grove)->lights);
 
-    renderer_set_offset(r, shake_offset(w));
+    /* Screen shake (render/shake.h): trauma squared, so small knocks barely
+     * move the screen, scaled by the accessibility setting. */
+    renderer_set_offset(r, shake_offset(&w->shake, tune.shake_max, w->shake_strength, w->time));
     const Palette pal = palette_mix(w->palette_from, w->palette, palette_blend(w));
     grid_draw(&w->grid, r, w->time, dim, w->root_alarm, pal.lattice, pal.root);
     world_draw_critters_under(w, r);

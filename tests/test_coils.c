@@ -223,7 +223,7 @@ static void test_shot_cuts_coil(void)
     }
     CHECK(shot && split);
     CHECK(coil_segments_alive(&w.coils) == before - 1);
-    CHECK(w.score == score + tune.score_segment && w.combo == 1);
+    CHECK(w.score == score + tune.score_segment && w.combo.level == 1);
     /* A second segment straight after: the combo goes to x2 and doubles its points. */
     target = coil_segment_pos(&w.coils, 0, w.coils.coils[0].progress);
     w.pruner.shots[0] = (Shot){ .pos = vec2(target.x, target.y + 30.0f), .prev_pos = vec2(target.x, target.y + 30.0f), .dir = SHOT_UP, .active = true };
@@ -234,10 +234,10 @@ static void test_shot_cuts_coil(void)
         world_update(&w, &in, GAME_TICK_DT);
         combo_up = combo_up || saw_event(&w, EVT_COMBO_CHANGED, 2);
     }
-    CHECK(combo_up && w.combo == 2 && w.score == score + tune.score_head * 2);
+    CHECK(combo_up && w.combo.level == 2 && w.score == score + tune.score_head * 2);
     /* Left alone, it runs out and drops back to 1. */
     run_ticks(&w, &in, (int)(tune.combo_window * (float)GAME_TICK_RATE) + 2 + tune.hitstop_head);   /* (the head's hit-stop holds the clock for a moment) */
-    CHECK(w.combo == 1 && w.hitstop == 0);
+    CHECK(w.combo.level == 1 && w.hitstop == 0);
     CHECK(!w.pruner.shots[0].active);
     CHECK(grid_count_crystals(&w.grid, 0, tune.coil_entry_row) == 2);   /* each left a crystal on the entry row */
 }

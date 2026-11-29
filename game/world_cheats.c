@@ -14,8 +14,7 @@
 
 void world_cheat_set_infinite_lives(World *w, bool on)
 {
-    w->cheat_infinite_lives = on;
-    if (on) w->cheated = true;   /* a cheat marks the whole run, even if switched off again */
+    run_cheat_switch(&w->cheat_infinite_lives, &w->cheated, on);   /* a cheat marks the whole run, even if switched off again */
 }
 
 void world_cheat_skip_wave(World *w)
@@ -27,8 +26,7 @@ void world_cheat_skip_wave(World *w)
 
 void world_cheat_set_immortal(World *w, bool on)
 {
-    w->cheat_immortal = on;
-    if (on) w->cheated = true;
+    run_cheat_switch(&w->cheat_immortal, &w->cheated, on);
 }
 
 void world_cheat_to_guardian(World *w)
