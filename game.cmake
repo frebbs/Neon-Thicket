@@ -78,6 +78,21 @@ set(NEON_GAME_TOOLS replay sfx_dump)
 # sprites, backgrounds, music and sfx by itself).
 set(NEON_GAME_ASSET_FOLDERS groves video)
 
+# --- The Linux release (the engine's tools/release/package.sh) ----------------
+# The game's own licence files, put at the top of the release folder beside
+# the launcher: the code's MIT licence and the third-party notices (SDL, the
+# models that made the art). ABOUT.md beside this file is the start of the
+# release's README.
+set(NEON_GAME_RELEASE_FILES LICENSE THIRD-PARTY-NOTICES.md)
+# The art and music licence (assets/LICENSE, CC BY-NC 4.0) travels with the
+# art. NEON_GAME_RELEASE_FILES puts every file at the top under its own name,
+# where it would clash with the code's LICENSE, so it is installed here under
+# another name, and the pinned model licences go to licenses/models/. The
+# component is the game's id: what package.sh installs.
+install(FILES ${NEON_GAME_DIR}/assets/LICENSE DESTINATION . RENAME LICENSE-ART COMPONENT ${NEON_GAME_ID})
+install(DIRECTORY ${NEON_GAME_DIR}/assets/licenses/ DESTINATION licenses/models COMPONENT ${NEON_GAME_ID}
+        FILES_MATCHING PATTERN "*.txt")
+
 # --- The Classic waves ---------------------------------------------------------
 # data/groves/classic.txt holds Classic's hand-made waves; tools/bake_waves.py
 # checks every line and writes them as C into the build folder, the same idea
