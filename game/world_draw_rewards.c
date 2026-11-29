@@ -63,14 +63,14 @@ static void draw_special_icon(Renderer *r, const Art *art, SpecialType type, Vec
     if (type < 0 || type >= SPECIAL_COUNT) return;   /* (never happens: a guard for the array just below) */
     const Color col = color_scale(SPECIAL_COLORS[type], lit);
     const float a = size * 0.5f, w = tune.vector_line_width * 0.7f;
-    world_draw_ngon(r, c, a, 12, 0.0f, w, col);
+    neon_ngon(r, c, a, 12, 0.0f, w, col);
     switch (type) {
     case SPECIAL_PRUNE:    /* a blade: a slanting stroke */
         renderer_line(r, vec2(c.x - a * 0.45f, c.y + a * 0.45f), vec2(c.x + a * 0.45f, c.y - a * 0.45f), w * 1.6f, col);
         break;
     case SPECIAL_MINE:     /* a spiked seed */
-        world_draw_ngon(r, c, a * 0.45f, 4, 0.0f, w, col);
-        world_draw_ngon(r, c, a * 0.45f, 4, SDL_PI_F / 4.0f, w, col);
+        neon_ngon(r, c, a * 0.45f, 4, 0.0f, w, col);
+        neon_ngon(r, c, a * 0.45f, 4, SDL_PI_F / 4.0f, w, col);
         break;
     case SPECIAL_STASIS:   /* a snowflake: three crossing strokes */
         for (int k = 0; k < 3; k++) {
@@ -82,7 +82,7 @@ static void draw_special_icon(Renderer *r, const Art *art, SpecialType type, Vec
         renderer_glow(r, c, a * 0.7f, col);
         break;
     case SPECIAL_DRONE:    /* a small craft in orbit */
-        world_draw_ngon(r, c, a * 0.4f, 3, -SDL_PI_F / 2.0f, w, col);
+        neon_ngon(r, c, a * 0.4f, 3, -SDL_PI_F / 2.0f, w, col);
         break;
     case SPECIAL_ARC: {    /* a bolt of lightning: a zigzag */
         const Vec2 z[4] = { { 0.25f, -0.7f }, { -0.2f, -0.1f }, { 0.2f, 0.1f }, { -0.25f, 0.7f } };
@@ -90,7 +90,7 @@ static void draw_special_icon(Renderer *r, const Art *art, SpecialType type, Vec
         break;
     }
     case SPECIAL_SHIELD:   /* a shield: a ring with a bar across its lower half */
-        world_draw_ngon(r, c, a * 0.55f, 6, 0.0f, w * 1.3f, col);
+        neon_ngon(r, c, a * 0.55f, 6, 0.0f, w * 1.3f, col);
         break;
     case SPECIAL_NONE:
     case SPECIAL_COUNT:
@@ -136,8 +136,8 @@ static void draw_surge_icon(Renderer *r, const Art *art, SurgeType type, Vec2 c,
     }
     const Color col = color_scale(SURGE_COLORS[type], lit);
     const float a = size * 0.55f, w = tune.vector_line_width;
-    world_draw_ngon(r, c, a, 6, t * 0.6f, w * 1.2f, col);          /* it slowly turns */
-    world_draw_ngon(r, c, a * 0.78f, 6, -t * 0.6f, w * 0.6f, color_with_alpha(col, 0.6f));
+    neon_ngon(r, c, a, 6, t * 0.6f, w * 1.2f, col);          /* it slowly turns */
+    neon_ngon(r, c, a * 0.78f, 6, -t * 0.6f, w * 0.6f, color_with_alpha(col, 0.6f));
     switch (type) {
     case SURGE_OVERDRIVE:   /* three chevrons rising */
         for (int k = -1; k <= 1; k++) {
@@ -157,8 +157,8 @@ static void draw_surge_icon(Renderer *r, const Art *art, SurgeType type, Vec2 c,
         renderer_line(r, vec2(c.x, c.y + a * 0.55f), vec2(c.x, c.y - a * 0.55f), w * 2.2f, col);
         break;
     case SURGE_GHOST:       /* two faint rings */
-        world_draw_ngon(r, c, a * 0.4f, 10, 0.0f, w * 0.7f, col);
-        world_draw_ngon(r, c, a * 0.2f, 10, 0.0f, w * 0.7f, color_with_alpha(col, 0.5f));
+        neon_ngon(r, c, a * 0.4f, 10, 0.0f, w * 0.7f, col);
+        neon_ngon(r, c, a * 0.2f, 10, 0.0f, w * 0.7f, color_with_alpha(col, 0.5f));
         break;
     case SURGE_NONE:
     case SURGE_COUNT:
@@ -201,8 +201,8 @@ static void draw_mines(const World *w, Renderer *r, const Art *art)
         if (tex != NULL) {
             world_draw_sprite_fit(r, tex, m->pos, tune.mine_size, w->time * 0.8f, color_scale(WHITE, 0.8f + 0.4f * pulse));
         } else {
-            world_draw_ngon(r, m->pos, tune.mine_size * 0.4f, 4, w->time, tune.vector_line_width, color_scale(SPECIAL_COLORS[SPECIAL_MINE], pulse));
-            world_draw_ngon(r, m->pos, tune.mine_size * 0.4f, 4, w->time + SDL_PI_F / 4.0f, tune.vector_line_width, color_scale(SPECIAL_COLORS[SPECIAL_MINE], pulse));
+            neon_ngon(r, m->pos, tune.mine_size * 0.4f, 4, w->time, tune.vector_line_width, color_scale(SPECIAL_COLORS[SPECIAL_MINE], pulse));
+            neon_ngon(r, m->pos, tune.mine_size * 0.4f, 4, w->time + SDL_PI_F / 4.0f, tune.vector_line_width, color_scale(SPECIAL_COLORS[SPECIAL_MINE], pulse));
         }
     }
 }
@@ -218,7 +218,7 @@ static void draw_drone(const World *w, Renderer *r, const Art *art, float alpha)
     if (tex != NULL) {
         world_draw_sprite_fit(r, tex, p, tune.drone_size, rw->drone_angle + SDL_PI_F, color_scale(WHITE, 1.1f * lit));
     } else {
-        world_draw_ngon(r, p, tune.drone_size * 0.45f, 4, rw->drone_angle, tune.vector_line_width, color_scale(SPECIAL_COLORS[SPECIAL_DRONE], 1.3f * lit));
+        neon_ngon(r, p, tune.drone_size * 0.45f, 4, rw->drone_angle, tune.vector_line_width, color_scale(SPECIAL_COLORS[SPECIAL_DRONE], 1.3f * lit));
         renderer_glow(r, p, tune.drone_size * 0.2f, color_scale(WHITE, lit));
     }
 }
@@ -236,7 +236,7 @@ static void draw_stasis(const World *w, Renderer *r)
         for (int s = coil->first; s < coil->first + coil->count; s++) {
             Vec2 p = coil_segment_pos(&w->coils, s, coil->progress);
             renderer_glow(r, p, GRID_CELL * 0.75f, color_with_alpha(FROST, 0.45f * k));
-            world_draw_ngon(r, p, GRID_CELL * 0.5f, 6, 0.0f, tune.vector_line_width * 0.5f, color_with_alpha(FROST, 0.8f * k));
+            neon_ngon(r, p, GRID_CELL * 0.5f, 6, 0.0f, tune.vector_line_width * 0.5f, color_with_alpha(FROST, 0.8f * k));
         }
     }
 }
@@ -250,7 +250,7 @@ static void draw_flashes(const World *w, Renderer *r)
     if (rw->burst_flash > 0.0f) {
         float k = rw->burst_flash / SDL_max(tune.burst_flash_time, 0.01f);   /* 1 -> 0 */
         renderer_glow(r, rw->burst_at, tune.burst_radius * (1.3f - 0.3f * k), color_with_alpha(SPECIAL_COLORS[SPECIAL_BURST], 0.8f * k * soft));
-        world_draw_ngon(r, rw->burst_at, tune.burst_radius * (1.0f - k * 0.5f), 12, 0.0f, tune.vector_line_width, color_scale(GOLD, 1.5f * k * soft));
+        neon_ngon(r, rw->burst_at, tune.burst_radius * (1.0f - k * 0.5f), 12, 0.0f, tune.vector_line_width, color_scale(GOLD, 1.5f * k * soft));
     }
     if (rw->prune_flash > 0.0f) {
         float k = rw->prune_flash / SDL_max(tune.prune_flash_time, 0.01f);
@@ -265,8 +265,8 @@ void world_draw_elite_ring(Renderer *r, Vec2 p, float size, float time, int hp)
 {
     const float radius = size * 0.52f;
     renderer_glow(r, p, radius * 1.2f, color_with_alpha(ELITE, 0.12f));
-    world_draw_ngon(r, p, radius, 8, time * 1.3f, tune.vector_line_width * 0.6f, color_scale(ELITE, 1.2f));
-    world_draw_ngon(r, p, radius * 1.1f, 8, -time * 0.9f, tune.vector_line_width * 0.3f, color_with_alpha(ELITE, 0.7f));
+    neon_ngon(r, p, radius, 8, time * 1.3f, tune.vector_line_width * 0.6f, color_scale(ELITE, 1.2f));
+    neon_ngon(r, p, radius * 1.1f, 8, -time * 0.9f, tune.vector_line_width * 0.3f, color_with_alpha(ELITE, 0.7f));
     /* One pip per hit it still takes, in an arc under it. */
     for (int i = 0; i < hp; i++) {
         float x = p.x + ((float)i - (float)(hp - 1) * 0.5f) * 10.0f;
@@ -281,7 +281,7 @@ static void draw_auras(const World *w, Renderer *r, float alpha)
     const Vec2 p = vec2_lerp(w->pruner.prev_pos, w->pruner.pos, alpha);
     if (w->pruner.alive && rw->shield_time > 0.0f) {
         const bool low = rw->shield_time < 3.0f && SDL_fmodf(rw->shield_time, 0.4f) < 0.2f;   /* about to drop: it flickers */
-        world_draw_ngon(r, p, tune.pruner_size * 1.15f, 12, w->time * 1.5f, tune.vector_line_width * 0.9f,
+        neon_ngon(r, p, tune.pruner_size * 1.15f, 12, w->time * 1.5f, tune.vector_line_width * 0.9f,
                         color_with_alpha(color_scale(SPECIAL_COLORS[SPECIAL_SHIELD], 1.4f), low ? 0.3f : 0.9f));
     }
     if (w->pruner.alive && rw->surge != SURGE_NONE) {
@@ -353,7 +353,7 @@ static void draw_slots(const World *w, Renderer *r, const Art *art)
         Vec2 c = vec2(tune.hud_slots_x + (float)i * step, cy);
         float size = tune.hud_icon_size * (i == 0 ? 1.0f : 0.72f);
         if (type == SPECIAL_NONE) {
-            world_draw_ngon(r, c, size * 0.45f, 12, 0.0f, 1.5f, color_with_alpha(DIM, 0.45f));
+            neon_ngon(r, c, size * 0.45f, 12, 0.0f, 1.5f, color_with_alpha(DIM, 0.45f));
             continue;
         }
         if (i == 0) renderer_glow(r, c, size * 0.9f, color_with_alpha(SPECIAL_COLORS[type], 0.3f + 0.15f * SDL_sinf(w->time * 5.0f)));

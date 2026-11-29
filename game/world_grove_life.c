@@ -26,18 +26,11 @@
 
 #include <SDL3/SDL.h>
 #include "core/config.h"
+#include "core/hash.h"   /* hash_01: a cheap repeatable "random" number in 0..1 */
 #include "core/tuning.h"
 #include "render/neon.h"   /* color_with_alpha, neon_poly */
 
 enum { LEAVES = 12, SHAFTS = 3, RING_POINTS = 56 };
-
-/* The same cheap repeatable "random" number in 0..1 as backdrop.c's. */
-static float hash01(Uint32 i, Uint32 k)
-{
-    Uint32 h = i * 0x9E3779B1u ^ (k + 0x7F4A7C15u) * 0x85EBCA77u;
-    h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12; h *= 0x297A2D39u; h ^= h >> 15;
-    return (float)(h & 0xFFFFFFu) / (float)0x1000000u;
-}
 
 static const Color WHITE = { 1.0f, 1.0f, 1.0f, 1.0f };
 
@@ -54,13 +47,13 @@ static void draw_one_ray(Renderer *r, const Art *art, const Grove *grove, const 
                          float size, float shift, Uint32 who)
 {
     if (p <= 0.0f || p >= 1.0f) return;
-    const bool  ltr  = hash01(slot, 1) < 0.5f;
+    const bool  ltr  = hash_01(slot, 1) < 0.5f;
     const float wd   = tune.life_ray_width * size, base_h = wd * (float)tex->height / (float)tex->width;
     const float beat = SDL_sinf(t * tune.life_ray_beat + (float)who * 1.3f);          /* -1..1: wings up .. down */
     const float h    = base_h * (1.0f + 0.14f * beat);
     const float wave = SDL_sinf(p * 9.0f + (float)slot);                              /* a long climb-and-dip over the crossing */
     const float x    = (ltr ? p : 1.0f - p) * ((float)GAME_WIDTH + wd) - wd * 0.5f + shift;
-    const float y    = (float)GAME_HEIGHT * (0.12f + 0.3f * hash01(slot, 2) + 0.03f * (float)who) + wave * 60.0f - beat * 18.0f;
+    const float y    = (float)GAME_HEIGHT * (0.12f + 0.3f * hash_01(slot, 2) + 0.03f * (float)who) + wave * 60.0f - beat * 18.0f;
     const float bank = (ltr ? 1.0f : -1.0f) * (0.05f * beat + 0.07f * SDL_cosf(p * 9.0f + (float)slot));
     const float env  = SDL_sinf(p * SDL_PI_F);
     const float glow = 0.75f + 0.25f * SDL_sinf(t * tune.life_ray_beat * 0.5f + (float)who);
@@ -72,11 +65,11 @@ static void draw_one_ray(Renderer *r, const Art *art, const Grove *grove, const 
     const Texture *dot = art_dot(art);
     if (dot == NULL || tune.life_ray_trail <= 0.0f) return;
     for (Uint32 k = 0; k < 14; k++) {
-        const float age = SDL_fmodf(t * 0.35f + hash01(k + who * 50u, 3), 1.0f);             /* 0 just shed .. 1 gone */
-        const float back = (ltr ? -1.0f : 1.0f) * (age * wd * 0.9f + hash01(k + who * 50u, 4) * wd * 0.15f);
-        const float fall = age * age * 140.0f + hash01(k + who * 50u, 5) * h * 0.4f;
-        const Vec2  sp = vec2(x + back + (hash01(k + who * 50u, 6) - 0.5f) * wd * 0.5f, y + fall - h * 0.1f);
-        const float sz = 10.0f + 16.0f * hash01(k + who * 50u, 7);
+        const float age = SDL_fmodf(t * 0.35f + hash_01(k + who * 50u, 3), 1.0f);             /* 0 just shed .. 1 gone */
+        const float back = (ltr ? -1.0f : 1.0f) * (age * wd * 0.9f + hash_01(k + who * 50u, 4) * wd * 0.15f);
+        const float fall = age * age * 140.0f + hash_01(k + who * 50u, 5) * h * 0.4f;
+        const Vec2  sp = vec2(x + back + (hash_01(k + who * 50u, 6) - 0.5f) * wd * 0.5f, y + fall - h * 0.1f);
+        const float sz = 10.0f + 16.0f * hash_01(k + who * 50u, 7);
         renderer_sprite(r, dot, sp, sz, sz, 0.0f, color_with_alpha(grove->lights[k % 3], tune.life_ray_trail * env * (1.0f - age)));
     }
 }
@@ -146,14 +139,14 @@ static void draw_leaves(Renderer *r, const Art *art, const Grove *grove, float t
     if (tex == NULL || tune.life_leaf_alpha <= 0.0f) return;
     const float span = (float)GAME_HEIGHT + 160.0f;
     for (Uint32 i = 0; i < LEAVES; i++) {
-        const float speed = tune.life_leaf_speed * (0.6f + 0.8f * hash01(i, 0));
-        const float y = SDL_fmodf(hash01(i, 1) * span + t * speed, span) - 80.0f;
-        const float x = hash01(i, 2) * (float)GAME_WIDTH + shift
-                      + tune.life_leaf_sway * SDL_sinf(t * (0.25f + 0.4f * hash01(i, 3)) + hash01(i, 4) * 6.283f);
-        const float turn = SDL_cosf(t * (0.6f + 0.9f * hash01(i, 5)) + hash01(i, 6) * 6.283f);   /* -1..1: edge-on at 0 */
-        const float h  = tune.life_leaf_size * (0.7f + 0.6f * hash01(i, 7));
+        const float speed = tune.life_leaf_speed * (0.6f + 0.8f * hash_01(i, 0));
+        const float y = SDL_fmodf(hash_01(i, 1) * span + t * speed, span) - 80.0f;
+        const float x = hash_01(i, 2) * (float)GAME_WIDTH + shift
+                      + tune.life_leaf_sway * SDL_sinf(t * (0.25f + 0.4f * hash_01(i, 3)) + hash_01(i, 4) * 6.283f);
+        const float turn = SDL_cosf(t * (0.6f + 0.9f * hash_01(i, 5)) + hash_01(i, 6) * 6.283f);   /* -1..1: edge-on at 0 */
+        const float h  = tune.life_leaf_size * (0.7f + 0.6f * hash_01(i, 7));
         const float wd = h * (float)tex->width / (float)tex->height * SDL_max(SDL_fabsf(turn), 0.12f);
-        const float a  = 0.5f * SDL_sinf(t * 0.7f + hash01(i, 8) * 6.283f);   /* a slow rocking */
+        const float a  = 0.5f * SDL_sinf(t * 0.7f + hash_01(i, 8) * 6.283f);   /* a slow rocking */
         Color tint = color_scale(WHITE, 0.55f);
         tint.r = 0.55f * (0.5f + 0.5f * grove->lights[i % 3].r);
         tint.g = 0.55f * (0.5f + 0.5f * grove->lights[i % 3].g);

@@ -138,18 +138,6 @@ static void draw_crystals(const World *w, Renderer *r, const Art *art, float dim
     }
 }
 
-/* A regular polygon outline with 'n' corners (a vector "bead"). */
-void world_draw_ngon(Renderer *r, Vec2 c, float radius, int n, float turn, float width, Color color)
-{
-    Vec2 pts[12];
-    n = SDL_clamp(n, 3, 12);
-    for (int i = 0; i < n; i++) {
-        float a = turn + (float)i * 2.0f * SDL_PI_F / (float)n;
-        pts[i] = vec2(SDL_cosf(a) * radius, SDL_sinf(a) * radius);
-    }
-    neon_poly(r, pts, n, c, width, color);
-}
-
 /* What makes a head stand out from the body: a wide soft glow under it, and
  * a bright spark on its LEADING edge, so the way it is going reads at a glance. */
 void world_draw_head_glow(Renderer *r, const CoilField *f, int index, Vec2 p, float s)
@@ -231,8 +219,8 @@ static void draw_wyrm_segment(const World *w, Renderer *r, const Art *art, int i
         if (tex != NULL) {
             world_draw_sprite_fit(r, tex, p, size, 0.0f, color_scale(WHITE, pulse));
         } else {
-            world_draw_ngon(r, p, size * 0.42f, 6, SDL_PI_F / 6.0f, tune.vector_line_width * 1.4f, color_scale(COIL_COLOR, pulse));
-            world_draw_ngon(r, p, size * 0.24f, 3, SDL_PI_F / 2.0f, tune.vector_line_width, color_scale(HEAD_COLOR, pulse));
+            neon_ngon(r, p, size * 0.42f, 6, SDL_PI_F / 6.0f, tune.vector_line_width * 1.4f, color_scale(COIL_COLOR, pulse));
+            neon_ngon(r, p, size * 0.24f, 3, SDL_PI_F / 2.0f, tune.vector_line_width, color_scale(HEAD_COLOR, pulse));
         }
         return;
     }
@@ -244,7 +232,7 @@ static void draw_wyrm_segment(const World *w, Renderer *r, const Art *art, int i
         if (tex != NULL) {
             world_draw_sprite_fit(r, tex, p, size, 0.0f, color_scale(WHITE, throb + 0.2f));
         } else {
-            world_draw_ngon(r, p, size * 0.32f, 10, 0.0f, tune.vector_line_width, color_scale(COIL_COLOR, pulse));
+            neon_ngon(r, p, size * 0.32f, 10, 0.0f, tune.vector_line_width, color_scale(COIL_COLOR, pulse));
             renderer_glow(r, p, size * 0.14f, color_scale(HEAD_COLOR, 2.0f * throb));
         }
         return;
@@ -254,8 +242,8 @@ static void draw_wyrm_segment(const World *w, Renderer *r, const Art *art, int i
     if (tex != NULL) {
         world_draw_sprite_fit(r, tex, p, size, w->time * tune.coil_spin_speed * 0.5f + (float)index, color_scale(WHITE, pulse));
     } else {
-        world_draw_ngon(r, p, size * 0.45f, 6, w->time * tune.coil_spin_speed * 0.5f, tune.vector_line_width * 1.3f, color_scale(PLATE_COLOR, pulse));
-        world_draw_ngon(r, p, size * 0.25f, 6, 0.0f, tune.vector_line_width, color_scale(COIL_COLOR, pulse));
+        neon_ngon(r, p, size * 0.45f, 6, w->time * tune.coil_spin_speed * 0.5f, tune.vector_line_width * 1.3f, color_scale(PLATE_COLOR, pulse));
+        neon_ngon(r, p, size * 0.25f, 6, 0.0f, tune.vector_line_width, color_scale(COIL_COLOR, pulse));
     }
 }
 
@@ -294,7 +282,7 @@ static void draw_coils(const World *w, Renderer *r, const Art *art, float alpha)
                     float fit = s / (float)SDL_max(head_tex->width, head_tex->height);
                     renderer_sprite(r, head_tex, p, (float)head_tex->width * fit, (float)head_tex->height * fit, 0.0f, color_scale(WHITE, pulse));
                 } else {
-                    world_draw_ngon(r, p, s * 0.5f, 6, 0.0f, tune.vector_line_width, color_scale(HEAD_COLOR, pulse));
+                    neon_ngon(r, p, s * 0.5f, 6, 0.0f, tune.vector_line_width, color_scale(HEAD_COLOR, pulse));
                     float e = s * 0.16f;
                     renderer_glow(r, vec2(p.x - e, p.y), e, color_scale(HEAD_COLOR, 2.0f));
                     renderer_glow(r, vec2(p.x + e, p.y), e, color_scale(HEAD_COLOR, 2.0f));
@@ -302,7 +290,7 @@ static void draw_coils(const World *w, Renderer *r, const Art *art, float alpha)
             } else if (seg_tex != NULL) {
                 renderer_sprite(r, seg_tex, p, size, size, w->time * tune.coil_spin_speed + (float)i, color_scale(WHITE, pulse));
             } else {
-                world_draw_ngon(r, p, size * 0.5f, 8, w->time * tune.coil_spin_speed + (float)i, tune.vector_line_width, color_scale(COIL_COLOR, pulse));
+                neon_ngon(r, p, size * 0.5f, 8, w->time * tune.coil_spin_speed + (float)i, tune.vector_line_width, color_scale(COIL_COLOR, pulse));
                 renderer_glow(r, p, size * 0.2f, COIL_COLOR);
             }
         }

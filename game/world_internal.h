@@ -175,7 +175,6 @@ void world_draw_critters(const World *w, Renderer *r, const Art *art, float alph
 void world_draw_blight(Renderer *r, const Art *art, Vec2 c, float s, float lit, float time, int cell);
 
 /* world_draw.c's small drawing helpers, shared with the other world_draw_*.c files. */
-void world_draw_ngon(Renderer *r, Vec2 c, float radius, int n, float turn, float width, Color color);   /* a regular polygon outline */
 void world_draw_sprite_fit(Renderer *r, const Texture *tex, Vec2 p, float size, float turn, Color tint); /* longer side fitted to 'size' */
 void world_draw_head_glow(Renderer *r, const CoilField *f, int index, Vec2 p, float s);                  /* a head's halo and leading spark */
 

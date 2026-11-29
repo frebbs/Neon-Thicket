@@ -11,6 +11,7 @@
 #include "core/tuning.h"
 #include "render/font.h"
 #include "render/neon.h"
+#include "ui/hud.h"          /* hud_size, hud_bar */
 
 static const Color HUD_COLOR   = { 0.3f, 0.9f, 1.0f, 1.0f };
 static const Color HUD_DIM     = { 0.3f, 0.6f, 0.8f, 0.8f };
@@ -18,31 +19,10 @@ static const Color TITLE_COLOR = { 1.0f, 0.3f, 0.85f, 1.0f };
 static const Color MODIFIER_COLOR = { 1.0f, 0.6f, 0.2f, 1.0f };   /* a grove's modifier: a warning orange */
 static const Color GOLD_COLOR  = { 1.0f, 0.85f, 0.3f, 1.0f };
 
-/* The text size, bigger with Settings > Accessibility > HUD SIZE. */
-static float hud_size(const Renderer *r, float size)
-{
-    return r->style.hud_large ? size * tune.hud_large_scale : size;
-}
-
-/* An arc of a circle, from the top clockwise, 'fraction' (0..1) of the way
- * round: a timer that drains. Short straight pieces, like the root vine. */
-static void draw_ring(Renderer *r, Vec2 c, float radius, float fraction, Color color)
-{
-    enum { PIECES = 40 };
-    int n = (int)((float)PIECES * SDL_clamp(fraction, 0.0f, 1.0f) + 0.5f);
-    Vec2 last = vec2(c.x, c.y - radius);
-    for (int i = 1; i <= n; i++) {
-        float a = (float)i / (float)PIECES * 2.0f * SDL_PI_F;
-        Vec2 next = vec2(c.x + SDL_sinf(a) * radius, c.y - SDL_cosf(a) * radius);
-        neon_line(r, last, next, 2.5f, color);
-        last = next;
-    }
-}
-
 static void draw_top_strip(const World *w, Renderer *r)
 {
     const float y = tune.hud_text_y, m = tune.hud_margin;
-    const float size = hud_size(r, tune.hud_text_size);
+    const float size = hud_size(r, tune.hud_text_size, tune.hud_large_scale);
     renderer_rect(r, vec2((float)GAME_WIDTH * 0.5f, tune.hud_strip_height * 0.5f), (float)GAME_WIDTH,
                   tune.hud_strip_height, (Color){ 0.0f, 0.0f, 0.0f, tune.hud_strip_alpha });
 
@@ -65,7 +45,7 @@ static void draw_top_strip(const World *w, Renderer *r)
         font_draw_text(r, text, vec2(c.x, y), size, FONT_ALIGN_CENTER, TITLE_COLOR);
         /* Big enough to go round the text, whatever the HUD size. */
         float radius = SDL_max(font_text_width(text, size) * 0.5f, size * 0.5f) + tune.combo_ring_pad;
-        draw_ring(r, c, radius, SDL_max(0.0f, w->combo.time / SDL_max(world_combo_window(w), 0.01f)), TITLE_COLOR);
+        neon_arc(r, c, radius, SDL_max(0.0f, w->combo.time / SDL_max(world_combo_window(w), 0.01f)), 40, 2.5f, TITLE_COLOR);   /* drains from the top */
     }
     /* Under WAVE / LIVES: the mode where it tells you something. Classic says
      * nothing until its second time round ("LOOP 2"); Endless and Daily say
@@ -96,9 +76,9 @@ static void draw_boss_bar(const World *w, Renderer *r)
     Color c = PHASE_COLORS[SDL_clamp(phase, 0, 2)];
     /* In the top strip, where the HI score is (draw_top_strip leaves it out
      * during the fight): clear of the field the Wyrm enters. */
-    font_draw_text(r, world_guardian_name(w), vec2(cx, tune.hud_text_y), hud_size(r, tune.hud_hint_size), FONT_ALIGN_CENTER, c);
-    renderer_rect(r, vec2(cx, y), bw, 6.0f, color_with_alpha(c, 0.25f));
-    renderer_rect(r, vec2(cx - bw * 0.5f + bw * k * 0.5f, y), bw * k, 6.0f, c);
+    font_draw_text(r, world_guardian_name(w), vec2(cx, tune.hud_text_y), hud_size(r, tune.hud_hint_size, tune.hud_large_scale), FONT_ALIGN_CENTER, c);
+    const HudBarStyle bar = { .centred = true, .fill = c, .back = color_with_alpha(c, 0.25f) };   /* ui/hud.h */
+    hud_bar(r, vec2(cx, y), bw, 6.0f, k, w->time, &bar);
 }
 
 /* The Harvest Run: its title for a moment, then a count and a clock. */
@@ -113,7 +93,7 @@ static void draw_harvest_run(const World *w, Renderer *r)
                        tune.hud_message_size * 0.4f, FONT_ALIGN_CENTER, HUD_COLOR);
     }
     snprintf(text, sizeof text, "HARVEST %d   %d", w->run_lumens, (int)SDL_ceilf(SDL_max(0.0f, tune.harvest_run_time - w->phase_time)));
-    font_draw_text(r, text, vec2(cx, tune.hud_strip_height + 14.0f), hud_size(r, tune.hud_text_size), FONT_ALIGN_CENTER, gold);
+    font_draw_text(r, text, vec2(cx, tune.hud_strip_height + 14.0f), hud_size(r, tune.hud_text_size, tune.hud_large_scale), FONT_ALIGN_CENTER, gold);
 }
 
 /* Classic's last guardian is beaten: the victory card, high on the screen
