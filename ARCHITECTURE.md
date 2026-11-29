@@ -6,6 +6,23 @@
 > programs land in `build/kit/thicket/`. The rules did not change in the move: the replay fingerprint is the same.
 > Where a document below describes an engine module (`src/core`, `src/render`, `src/audio`...), that code now lives in Neon Kit.
 
+## Engine pieces the game uses (Neon Kit 0.21 to 0.24, game 0.2.0)
+Pieces that grew in this game or its sister were moved into the engine, and the game calls them instead of its own
+copies (each moved sum is the original's, so the replay fingerprint did not change):
+- **0.21** `systems/run.h`: `World.combo` is a `RunCombo` (`run_combo_hit` / `_tick` / `_break` / `_reset`; the
+  window comes from `world_combo_window`, so the COMBO upgrade still lengthens it), extra lives `run_lives_due` and
+  `run_life_won`, `run_speed_percent`, `run_cheat_switch` (infinite lives, immortal). `world_add_score` keeps its own
+  rounding: with OVERDRIVE the difficulty's multiplier and the surge's are rounded together, which `run_points` would
+  not do. `render/shake.h`: `World.shake` is a `Shake` (`shake_add`, `shake_decay`, `shake_offset` with the World's
+  clock). `input_autofire` for the demo's autofire (never on the game over or upgrade screens).
+- **0.23** `hash_01` (`core/hash.h`) for the backdrop's and the groves' hash; `render/backdrop_lights.h` draws the
+  motes, spores and fireflies from a style filled from `tune` every frame (`backdrop.c` keeps the root sparks, drawn
+  between the spores and the fireflies); `color_lerp`, `hud_size`, `hud_bar` (the guardian's bar), `neon_arc` (the
+  combo ring), `neon_ngon` (every polygon outline), `smoothstepf` and `approachf`.
+- **0.24** `render/atlas_clip.h`: `VideoInfo` is an `AtlasClip`, read with `atlas_clip_load` and drawn with
+  `atlas_clip_draw` (`video_draw` keeps its fade-in). `systems/lineparse.h`: the wave file's lines, words, items,
+  numbers and first mistake; the grammar stays in `waves.c`.
+
 This document describes the code **as it currently exists**. For plans and future features see [DESIGN.md](DESIGN.md).
 Last updated: rewards and craft (M8's rewards, M7's ships), 2026-11-28, on `feature/m6-m11-big-pass`.
 
