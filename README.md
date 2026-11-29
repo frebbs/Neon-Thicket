@@ -108,6 +108,15 @@ near light). The **Daily** is one generated run a day, the same for everyone.
 - **Accessibility:** reduce flashing, colour aid, game speed, auto-fire, HUD size, screen shake, rebindable controls.
   A CRT effect, and two render modes (**1080p** and **4K**, with the art made for both).
 
+## Download and play
+
+A ready-to-run Linux build is on the [Releases page](../../releases): download
+`neon-thicket-<version>-linux-x86_64.tar.gz`, unpack it (`tar -xzf ...`) and start `./neon-thicket` in the folder it
+makes. Nothing is installed and nothing needs building. It needs a 64-bit (x86_64) Linux PC, a graphics card with a
+**Vulkan** driver, and a distribution from 2022 or newer (glibc 2.35: Ubuntu 22.04, Debian 12, Fedora 36 and later).
+`./neon-thicket --check` tests the computer without playing (exit code 0: it runs here); the README in the folder
+says what each distribution needs to install if it does not. The current release is an **alpha**.
+
 ## Building
 
 **This game needs the [Neon Kit](https://github.com/frebbs/Neon-Kit) engine**, 0.10 or later (built and tested with 0.12),
@@ -228,7 +237,7 @@ cmake --build build --target neon_thicket_sfx_dump && ./build/kit/thicket/neon_t
 - Settings, scores, achievements and stats are text files in `~/.local/share/neonthicket/neon-thicket/`.
 
 ## Known limitations
-- Linux only (SDL_GPU on Vulkan); no Windows or macOS build, no packaged release yet.
+- Linux only (SDL_GPU on Vulkan); no Windows or macOS build. The Linux release is an alpha.
 - The video loops are 1024x576 at best (the video model's limit), so they are laid over the sharp 4K paintings rather than shown alone; each
   needs 50-65 MB of GPU memory while it plays.
 - The demo bot never dodges, and balance was tuned by it and by hand: the last two guardians may be gentle for a skilled player.
