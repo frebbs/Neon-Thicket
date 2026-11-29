@@ -1,31 +1,14 @@
 /* =============================================================================
- * game/video.c: playing a video atlas (see video.h)
+ * game/video.c: the game's video clips (see video.h): their names, their
+ * grids, and drawing one once it has streamed in. Playing an atlas is the
+ * engine's render/atlas_clip.h, which grew from this file.
  * ============================================================================= */
 
 #include "game/video.h"
 
-#include "core/paths.h"
-
 #include <SDL3/SDL.h>
 #include "game/art.h"
 #include "game/grove.h"
-
-bool video_info_parse(VideoInfo *out, const char *text)
-{
-    SDL_memset(out, 0, sizeof *out);
-    int v[6] = { 0 };
-    const char *p = text;
-    for (int i = 0; i < 6; i++) {
-        char *end = NULL;
-        long n = SDL_strtol(p, &end, 10);   // 'end' is where the number stopped
-        if (end == p || n <= 0 || n > 8192) return false;   /* (small enough that cols * frame_w can not overflow an int) */
-        v[i] = (int)n;
-        p = end;
-    }
-    if (v[2] > v[0] * v[1]) return false;   /* more frames than cells */
-    *out = (VideoInfo){ v[0], v[1], v[2], v[3], v[4], v[5] };
-    return true;
-}
 
 const char *video_name(int id)
 {
@@ -45,42 +28,6 @@ const char *video_name(int id)
     return names[id];
 }
 
-float video_length(const VideoInfo *info)
-{
-    return info->fps > 0 ? (float)info->frames / (float)info->fps : 0.0f;
-}
-
-int video_frame_at(const VideoInfo *info, float seconds, bool loop, float *blend)
-{
-    *blend = 0.0f;
-    if (info->frames <= 0 || info->fps <= 0) return 0;
-    float pos = SDL_max(seconds, 0.0f) * (float)info->fps;   /* frames in, with a fraction */
-    if (loop) {
-        pos = SDL_fmodf(pos, (float)info->frames);
-        int i = (int)pos;
-        *blend = pos - (float)i;
-        return SDL_min(i, info->frames - 1);
-    }
-    if (pos >= (float)(info->frames - 1)) return info->frames - 1;   /* held on the last frame */
-    int i = (int)pos;
-    *blend = pos - (float)i;
-    return i;
-}
-
-/* One cell of the atlas, over the rectangle (centre, w, h). The cell's UVs
- * are pulled in by half a texel so the sampler's smoothing never blends in
- * the neighbouring cell's edge. */
-static void draw_cell(Renderer *r, const Texture *tex, const VideoInfo *info, int frame, Vec2 centre, float w, float h, Color tint)
-{
-    const float aw = (float)(info->cols * info->frame_w), ah = (float)(info->rows * info->frame_h);
-    const int col = frame % info->cols, row = frame / info->cols;   /* whole-number cell position */
-    const float u0 = ((float)(col * info->frame_w) + 0.5f) / aw;
-    const float v0 = ((float)(row * info->frame_h) + 0.5f) / ah;
-    const float u1 = ((float)((col + 1) * info->frame_w) - 0.5f) / aw;
-    const float v1 = ((float)((row + 1) * info->frame_h) - 0.5f) / ah;
-    renderer_sprite_region(r, tex, centre, w, h, u0, v0, u1, v1, tint);
-}
-
 const VideoInfo *video_info(int id)
 {
     /* Every clip's grid, read once from assets/video/<name>.txt the first
@@ -92,13 +39,9 @@ const VideoInfo *video_info(int id)
     if (!read) {
         read = true;
         for (int v = 0; v < VIDEO_COUNT; v++) {
-            char rel[96], full[1024];
+            char rel[96];
             SDL_snprintf(rel, sizeof rel, "assets/video/%s.txt", video_name(v));
-            if (!asset_path(full, sizeof full, rel)) continue;
-            char *text = SDL_LoadFile(full, NULL);   /* OWNED: freed below */
-            if (text == NULL) continue;              /* the clip simply isn't there */
-            if (!video_info_parse(&info[v], text)) SDL_Log("Video %s: bad grid file, clip not used", rel);
-            SDL_free(text);
+            atlas_clip_load(&info[v], rel);   /* (missing: quietly zeroed; broken: said in the log) */
         }
     }
     return &info[SDL_clamp(id, 0, VIDEO_COUNT - 1)];
@@ -112,13 +55,7 @@ void video_draw(Renderer *r, const Art *art, int id, float seconds, bool loop, V
     const VideoInfo *info = video_info(id);
     if (tex == NULL || info->frames <= 0) return;
     tint.a *= art_fade_in(art, aid);   /* a clip that has just arrived fades in */
-    float blend;
-    int frame = video_frame_at(info, seconds, loop, &blend);
-    int next  = (frame + 1) % info->frames;
-    /* This frame at full strength, the next one over it by 'blend': a
-     * crossfade (premultiplied colours: scaling alpha scales the whole colour). */
-    draw_cell(r, tex, info, frame, centre, w, h, tint);
-    if (blend > 0.0f) { tint.a *= blend; draw_cell(r, tex, info, next, centre, w, h, tint); }
+    atlas_clip_draw(r, tex, info, seconds, loop, centre, w, h, tint);   /* this frame, crossfading into the next */
 }
 
 bool video_loaded(const Art *art, int id)

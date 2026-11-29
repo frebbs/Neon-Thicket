@@ -5,6 +5,7 @@
 #include "game/layout.h"
 
 #include <SDL3/SDL.h>
+#include "render/color.h"   /* color_lerp */
 #include "game/grove.h"
 #include "game/pruner.h"   /* pruner_lowest_shootable_row */
 #include "core/tuning.h"
@@ -42,20 +43,15 @@ const Palette *palette_get(int index)
     return &PALETTES[SDL_clamp(index, 0, PALETTE_COUNT - 1)];
 }
 
-static Color mix_color(Color a, Color b, float k)
-{
-    return (Color){ a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k, a.a + (b.a - a.a) * k };
-}
-
 Palette palette_mix(int from, int to, float k)
 {
     const Palette *a = palette_get(from), *b = palette_get(to);
     k = SDL_clamp(k, 0.0f, 1.0f);
     Palette p = *b;   /* a struct copy: name and 'original' from the new palette */
-    p.crystal = mix_color(a->crystal, b->crystal, k);
-    p.inner   = mix_color(a->inner, b->inner, k);
-    p.lattice = mix_color(a->lattice, b->lattice, k);
-    p.root    = mix_color(a->root, b->root, k);
+    p.crystal = color_lerp(a->crystal, b->crystal, k);
+    p.inner   = color_lerp(a->inner, b->inner, k);
+    p.lattice = color_lerp(a->lattice, b->lattice, k);
+    p.root    = color_lerp(a->root, b->root, k);
     return p;
 }
 

@@ -73,7 +73,7 @@ bool guardian_shot(World *w, int seg)
     world_destroy_segment(w, seg, true);
     if (core) {
         particles_explosion(&w->particles, at, CORE_SPARK);
-        world_add_score(w, tune.score_wyrm_core * w->combo, at.x);
+        world_add_score(w, tune.score_wyrm_core * w->combo.level, at.x);
         world_emit(w, EVT_WYRM_CORE_BROKEN, 0, at.x);
     }
     return true;

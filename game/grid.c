@@ -6,6 +6,7 @@
 
 #include <SDL3/SDL.h>
 #include "core/config.h"
+#include "render/color.h"   /* color_lerp */
 #include "render/neon.h"
 #include "core/tuning.h"
 
@@ -18,12 +19,6 @@ SDL_COMPILE_TIME_ASSERT(grid_height, GRID_ROWS * 40 == GAME_HEIGHT);
 /* The lattice and root zone colours: Glasswood's cyan, art direction rather
  * than tuning (TD-038's rule: colours stay in code). */
 static const Color ROOT_ALARM_COLOR = { 1.0f, 0.25f, 0.4f, 1.0f };   /* a Coil is in the root zone */
-
-/* Part way from colour a (t = 0) to colour b (t = 1). */
-static Color color_lerp(Color a, Color b, float t)
-{
-    return (Color){ a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t };
-}
 
 void grid_clear(Grid *g)
 {

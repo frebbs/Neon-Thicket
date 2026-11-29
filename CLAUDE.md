@@ -10,7 +10,7 @@ This repository holds the GAME only: `game/` (its code, its `.def` lists and hoo
 - `../neon-kit/docs/MAKING_A_GAME.md`: the guide, with a recipe for every engine feature.
 - `../neon-kit/ARCHITECTURE.md`: the contract (what the engine calls in a game) and the optional lists and hooks.
 - `../neon-kit/CHANGELOG.md`: what each engine version changed for a game. `game.cmake` names the oldest version this
-  game builds with (`NEON_GAME_NEEDS_KIT`, now 0.20.3); nothing pins a newer one, so the game builds against whatever
+  game builds with (`NEON_GAME_NEEDS_KIT`, now 0.24); nothing pins a newer one, so the game builds against whatever
   `../neon-kit` has checked out: keep that on its `main`.
 - **The engine is not edited from here.** Something Thicket needs that another game could use is added in `../neon-kit`,
   on a branch there and under that repository's rules; the rest stays in `game/`.
@@ -32,6 +32,7 @@ The developer uses **CLion** and has **basic C experience**. This project double
 | [TECH_DEBT.md](TECH_DEBT.md) | Known shortcuts and compromises, with planned fixes |
 | [LEGAL.md](LEGAL.md) | Names, licences, originality and publishing notes (not in git) |
 | [README.md](README.md) | Build and run instructions, controls |
+| [CHANGELOG.md](CHANGELOG.md) | What each version changed |
 
 ## Build & run
 ~~~sh
@@ -70,7 +71,9 @@ Update docs **as part of the change**, not afterwards:
 - **TECH_DEBT.md:** when taking a shortcut (add an entry) or paying one off (mark it resolved).
 - **HANDOVER.md:** at the end of every session or milestone: state, branch, what's next, open questions.
 - **DESIGN.md:** when a plan or decision changes. Tick off milestones.
-- **README.md:** when build steps or controls change.
+- **README.md:** when build steps or controls change. It follows the engine's `docs/README_STANDARD.md`; its pictures and clips
+  are listed in `docs/media/shots.cfg` and made by the engine's `tools/capture_media.py` (README "For developers"), never by hand.
+- **CHANGELOG.md:** what each version changes for a player and a developer (the README's "What's new" reads it).
 
 ## Git workflow
 - **Never work on `main` directly.** Each feature or milestone gets its own branch (`feature/m1-skeleton`, ...).

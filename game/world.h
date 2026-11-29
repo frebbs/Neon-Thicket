@@ -33,10 +33,12 @@
 #include "core/game_mode.h"
 #include "game/moth.h"
 #include "render/particle.h"
+#include "render/shake.h"          /* Shake: the screen shake's trauma */
 #include "game/pruner.h"
 #include "game/rewards.h"
 #include "game/ship.h"
 #include "game/waves.h"
+#include "systems/run.h"           /* RunCombo: the combo multiplier and its time */
 
 typedef enum WorldPhase {
     PHASE_WAVE_INTRO,   /* "WAVE n / GET READY": the Pruner can move, no Coils yet */
@@ -88,8 +90,8 @@ typedef struct World {
     bool       wave_life_lost;  /* a life was lost this wave (the "flawless" flag) */
     int        wave_misses;     /* shots that hit nothing this wave (the "perfect" flag) */
     int        harvest;         /* lumen crystals harvested when the last wave was cleared (for the HUD) */
-    int        combo;           /* the multiplier for segment points: 1, or more after quick cuts */
-    float      combo_time;      /* seconds left to shoot another segment before it drops back to 1 */
+    RunCombo   combo;           /* the multiplier for segment points (.level: 1, or more after quick cuts) and .time,
+                                   the seconds left to shoot another segment before it drops back to 1 */
     int        lance_charge;    /* crystals broken towards the next lance (full at world_lance_need) */
     float      lance_flash;     /* seconds the last lance's beam is still drawn (drawing only) */
     float      lance_x, lance_y;/* where it was fired from */
@@ -125,7 +127,7 @@ typedef struct World {
     bool       demo;
     int        speed_percent;        /* < 100: a slowed game, no hi-score (accessibility) */
     float      shake_strength;       /* 0..1 from the settings (accessibility) */
-    float      trauma;               /* 0..1 screen shake, decaying */
+    Shake      shake;                /* screen shake: .trauma 0..1, decaying (the usual SINE wobble) */
     int        hitstop;              /* ticks the game holds still for (a head just went) */
 
     Grid       grid;

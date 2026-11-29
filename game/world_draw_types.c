@@ -68,7 +68,7 @@ void world_draw_special_crystal(Renderer *r, CellKind kind, Vec2 c, float s, flo
         star[i] = vec2(SDL_cosf(a) * radius, SDL_sinf(a) * radius);
     }
     neon_poly(r, star, POINTS, c, tune.vector_line_width, color_scale(flash ? WHITE : THORN_COLOR, lit));
-    world_draw_ngon(r, c, h * 0.22f, 6, 0.0f, tune.vector_line_width * 0.7f, color_scale(THORN_INNER, lit));
+    neon_ngon(r, c, h * 0.22f, 6, 0.0f, tune.vector_line_width * 0.7f, color_scale(THORN_INNER, lit));
 }
 
 void world_draw_mirror_glint(Renderer *r, Vec2 c, float s, float lit, float time, int cell)
@@ -130,14 +130,14 @@ static void draw_typed_head(const World *w, Renderer *r, const Art *art, const C
     if (tex != NULL) {
         world_draw_sprite_fit(r, tex, p, own_plate_art ? s * 1.15f : s, 0.0f, tint);
     } else {
-        world_draw_ngon(r, p, s * 0.5f, 6, 0.0f, tune.vector_line_width, line);
+        neon_ngon(r, p, s * 0.5f, 6, 0.0f, tune.vector_line_width, line);
         renderer_glow(r, p, s * 0.16f, color_scale(line, 1.6f));
     }
     if (ghost) {   /* a clear, steady ring: "this is a ghost, shots pass through" */
-        world_draw_ngon(r, p, s * 0.5f, 8, w->time * tune.coil_spin_speed, tune.vector_line_width * 0.6f, color_scale(TYPE_LINE[COIL_PHASE], 0.8f));
+        neon_ngon(r, p, s * 0.5f, 8, w->time * tune.coil_spin_speed, tune.vector_line_width * 0.6f, color_scale(TYPE_LINE[COIL_PHASE], 0.8f));
     }
     if (!plated) return;
-    if (!own_plate_art) world_draw_ngon(r, p, s * 0.62f, 8, SDL_PI_F / 8.0f, tune.vector_line_width * 1.5f, line);
+    if (!own_plate_art) neon_ngon(r, p, s * 0.62f, 8, SDL_PI_F / 8.0f, tune.vector_line_width * 1.5f, line);
     /* A plate grown after a cut starts thinner than the first one, so the
      * hits taken are counted from the larger of the two tuning values. */
     int full = SDL_max(tune.armoured_plate_hits, tune.armoured_split_plate_hits);
@@ -166,11 +166,11 @@ void world_draw_typed_segment(const World *w, Renderer *r, const Art *art, const
     if (tex != NULL) {
         renderer_sprite(r, tex, p, size, size, turn, tint);
         /* ...and a thin ring of it round the bead, so the type reads on every segment. */
-        if (!ghost) world_draw_ngon(r, p, size * 0.5f, 8, turn, tune.vector_line_width * 0.45f, color_scale(TYPE_LINE[c->type], 0.9f));
+        if (!ghost) neon_ngon(r, p, size * 0.5f, 8, turn, tune.vector_line_width * 0.45f, color_scale(TYPE_LINE[c->type], 0.9f));
     } else {
-        world_draw_ngon(r, p, size * 0.5f, 8, turn, tune.vector_line_width, color_scale(TYPE_LINE[c->type], pulse * solid));
+        neon_ngon(r, p, size * 0.5f, 8, turn, tune.vector_line_width, color_scale(TYPE_LINE[c->type], pulse * solid));
         if (!ghost) renderer_glow(r, p, size * 0.2f, TYPE_LINE[c->type]);
     }
     /* A ghost keeps a thin outline, so you can see a segment IS there (it still kills on touch). */
-    if (ghost) world_draw_ngon(r, p, size * 0.46f, 8, turn, tune.vector_line_width * 0.4f, color_scale(TYPE_LINE[COIL_PHASE], 0.5f));
+    if (ghost) neon_ngon(r, p, size * 0.46f, 8, turn, tune.vector_line_width * 0.4f, color_scale(TYPE_LINE[COIL_PHASE], 0.5f));
 }

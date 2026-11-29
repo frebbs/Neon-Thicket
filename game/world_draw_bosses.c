@@ -71,7 +71,7 @@ static void draw_matriarch(const World *w, Renderer *r, const Art *art, Vec2 at,
     if (core != NULL) {
         world_draw_sprite_fit(r, core, at, size * 0.6f, w->time * 0.15f, core_tint);
     } else {
-        world_draw_ngon(r, at, size * 0.2f, 8, w->time * 0.15f, tune.vector_line_width * 1.4f, color_scale(HEART_GLOW, (0.4f + 0.9f * spread) * lit));
+        neon_ngon(r, at, size * 0.2f, 8, w->time * 0.15f, tune.vector_line_width * 1.4f, color_scale(HEART_GLOW, (0.4f + 0.9f * spread) * lit));
         renderer_glow(r, at, size * 0.1f, color_scale(HEART_GLOW, (0.3f + 1.5f * spread) * lit));
     }
     /* Eight petals round it. Shut, they lie over the heart; open, they
@@ -109,7 +109,7 @@ static void draw_boss_seeds(const World *w, Renderer *r, const Art *art, float a
         renderer_glow(r, p, tune.matriarch_seed_radius * 1.4f, color_with_alpha(SEED_COLOR, 0.45f * pulse));
         renderer_glow(r, s->target, GRID_CELL * 0.45f, color_with_alpha(SEED_COLOR, 0.12f * pulse));   /* where it will land */
         if (tex != NULL) world_draw_sprite_fit(r, tex, p, tune.matriarch_seed_radius * 1.5f, w->time * 3.0f, color_scale(SEED_COLOR, 1.2f));
-        else world_draw_ngon(r, p, tune.matriarch_seed_radius * 0.55f, 4, w->time * 3.0f, tune.vector_line_width, color_scale(SEED_COLOR, 1.3f * pulse));
+        else neon_ngon(r, p, tune.matriarch_seed_radius * 0.55f, 4, w->time * 3.0f, tune.vector_line_width, color_scale(SEED_COLOR, 1.3f * pulse));
     }
 }
 
@@ -153,7 +153,7 @@ static void draw_lure(const World *w, Renderer *r, const Art *art, Vec2 lure, fl
     if (tex != NULL) {
         world_draw_sprite_fit(r, tex, lure, radius * 2.6f, 0.0f, color_with_alpha(color_scale(WHITE, lit), show));
     } else {
-        world_draw_ngon(r, lure, radius, 6, SDL_PI_F / 6.0f, tune.vector_line_width * 1.3f, color_scale(REEF_COLOR, lit));
+        neon_ngon(r, lure, radius, 6, SDL_PI_F / 6.0f, tune.vector_line_width * 1.3f, color_scale(REEF_COLOR, lit));
         renderer_glow(r, lure, radius * 0.6f, color_scale(LURE_COLOR, lit));
     }
 }
@@ -208,7 +208,7 @@ static void draw_vines(const World *w, Renderer *r, const Art *art, float show)
         }
         /* The root: the thing to shoot. A bright node with a pip for each hit it still takes. */
         renderer_glow(r, node, tune.tangle_root_radius * 1.5f, color_with_alpha(HEART_GLOW, 0.55f * show));
-        world_draw_ngon(r, node, tune.tangle_root_radius * 0.6f, 6, w->time * 1.5f, tune.vector_line_width * 1.3f, color_scale(HEART_GLOW, 1.4f * show));
+        neon_ngon(r, node, tune.tangle_root_radius * 0.6f, 6, w->time * 1.5f, tune.vector_line_width * 1.3f, color_scale(HEART_GLOW, 1.4f * show));
         for (int h = 0; h < v->hits; h++) {
             renderer_glow(r, vec2(node.x + ((float)h - (float)(v->hits - 1) * 0.5f) * 12.0f, node.y - tune.tangle_root_radius), 5.0f, color_scale(WHITE, 1.5f * show));
         }
@@ -227,7 +227,7 @@ static void draw_tanglewood(const World *w, Renderer *r, const Art *art, Vec2 at
     if (tex != NULL) {
         world_draw_sprite_fit(r, tex, at, size, turn, color_with_alpha(color_scale(WHITE, lit), show));
     } else {
-        for (int i = 0; i < 3; i++) world_draw_ngon(r, at, size * (0.42f - 0.1f * (float)i), 7, turn * (i % 2 == 0 ? 1.0f : -1.3f), tune.vector_line_width * 1.2f, color_scale(VINE_COLOR, lit));
+        for (int i = 0; i < 3; i++) neon_ngon(r, at, size * (0.42f - 0.1f * (float)i), 7, turn * (i % 2 == 0 ? 1.0f : -1.3f), tune.vector_line_width * 1.2f, color_scale(VINE_COLOR, lit));
         renderer_glow(r, at, size * 0.12f, color_scale(b->open ? HEART_GLOW : VINE_COLOR, lit));
     }
 }
@@ -269,8 +269,8 @@ static void draw_heart(const World *w, Renderer *r, const Art *art, Vec2 at, flo
     if (tex != NULL) {
         world_draw_sprite_fit(r, tex, at, s, 0.0f, color_with_alpha(color_scale(WHITE, lit), show));
     } else {
-        world_draw_ngon(r, at, s * 0.38f, 6, SDL_PI_F / 6.0f, tune.vector_line_width * 1.5f, color_scale(b->open ? HEART_GLOW : BLIGHT_COLOR, lit));
-        world_draw_ngon(r, at, s * 0.22f, 6, 0.0f, tune.vector_line_width, color_scale(BLIGHT_COLOR, lit));
+        neon_ngon(r, at, s * 0.38f, 6, SDL_PI_F / 6.0f, tune.vector_line_width * 1.5f, color_scale(b->open ? HEART_GLOW : BLIGHT_COLOR, lit));
+        neon_ngon(r, at, s * 0.22f, 6, 0.0f, tune.vector_line_width, color_scale(BLIGHT_COLOR, lit));
         renderer_glow(r, at, s * 0.14f, color_scale(b->open ? HEART_GLOW : BLIGHT_COLOR, lit * 1.5f));
     }
     /* What is left to cleanse in the active ring: pips under the heart. */
@@ -369,7 +369,7 @@ static float dark_at(Vec2 p, const Light *lights, int count, float dark)
         if (k > lit) lit = k;
     }
     lit = SDL_clamp(lit * 1.6f, 0.0f, 1.0f);
-    return dark * (1.0f - lit * lit * (3.0f - 2.0f * lit));   /* "smoothstep": an S-curve, soft at both ends */
+    return dark * (1.0f - smoothstepf(lit));   /* an S-curve (core/math.h), soft at both ends */
 }
 
 void world_draw_boss_dark(const World *w, Renderer *r, const Art *art, float alpha)

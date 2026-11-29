@@ -40,13 +40,6 @@ Moth *moth_spawn(MothSwarm *s, Rng *rng, float settle_y, bool harmless)
     return NULL;
 }
 
-/* Moves 'from' towards 'to' by at most 'step'. */
-static float approach(float from, float to, float step)
-{
-    if (from < to) return SDL_min(from + step, to);
-    return SDL_max(from - step, to);
-}
-
 void moth_update(MothSwarm *s, float target_x, float dt)
 {
     for (int i = 0; i < MOTH_MAX; i++) {
@@ -57,9 +50,9 @@ void moth_update(MothSwarm *s, float target_x, float dt)
             m->centre.x += m->leave_dir * tune.moth_leave_speed * dt;
         } else {
             bool settled = m->centre.y >= m->settle_y;
-            m->centre.y = approach(m->centre.y, m->settle_y, tune.moth_descent * dt);
+            m->centre.y = approachf(m->centre.y, m->settle_y, tune.moth_descent * dt);
             /* Drifting after the Pruner: lazily on the way down, keenly once low. */
-            if (!m->harmless) m->centre.x = approach(m->centre.x, target_x, tune.moth_drift * (settled ? 1.0f : 0.4f) * dt);
+            if (!m->harmless) m->centre.x = approachf(m->centre.x, target_x, tune.moth_drift * (settled ? 1.0f : 0.4f) * dt);
             if (settled) m->hunt += dt;
             if (!m->harmless && m->hunt >= tune.moth_hunt_time) {
                 m->leaving   = true;
