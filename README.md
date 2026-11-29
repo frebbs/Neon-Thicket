@@ -119,7 +119,7 @@ says what each distribution needs to install if it does not. The current release
 
 ## Building
 
-**This game needs the [Neon Kit](https://github.com/frebbs/Neon-Kit) engine**, 0.10 or later (built and tested with 0.12),
+**This game needs the [Neon Kit](https://github.com/frebbs/Neon-Kit) engine**, 0.20.3 or later,
 in a folder named `neon-kit` beside this one. The engine is not copied into this repository and no version is pinned:
 take its `main`. This repository's `CMakeLists.txt` builds the engine with this game in it.
 
