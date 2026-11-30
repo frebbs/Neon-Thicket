@@ -12,6 +12,8 @@
  *                        so it is set before the jump to NEON_WAVE)
  *   NEON_GIFTS=7         the capsule cheat that many times, and four Elites
  *   NEON_GIFTS=upgrade   straight to CHOOSE 1 OF 3
+ *   NEON_GIFTS=harvest   into a Harvest Run with OVERDRIVE on (the run's
+ *                        count and the surge's bar both under the HUD strip)
  *
  * Everything here is a cheat, so such a run never counts. The engine only
  * calls these in a Debug build (the hooks GAME_DEV_KEYS and GAME_DEV_SCENE
@@ -55,6 +57,15 @@ static void scene_rewards(World *w)
 {
     const char *gifts = SDL_getenv("NEON_GIFTS");
     if (gifts == NULL) return;
+    if (SDL_strcmp(gifts, "harvest") == 0) {
+        Input none;
+        SDL_memset(&none, 0, sizeof none);
+        world_cheat_to_guardian(w);
+        world_cheat_clear_wave(w);                  /* the guardian, gone: the next ticks start the Harvest Run */
+        for (int t = 0; t < 3; t++) world_update(w, &none, GAME_TICK_DT);
+        world_cheat_surge(w, SURGE_OVERDRIVE);
+        return;
+    }
     if (SDL_strcmp(gifts, "upgrade") == 0) {
         Input none;                                 /* nothing pressed (and no gamepads: it owns nothing) */
         SDL_memset(&none, 0, sizeof none);

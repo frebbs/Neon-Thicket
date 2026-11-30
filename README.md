@@ -270,7 +270,7 @@ The game's own:
 | Variable | What it does |
 |---|---|
 | `NEON_MODIFIER=dark` | (with a scene) that grove modifier from the start (a cheat): `dark`, `overgrowth`, `swarm`, `brittle`, `frenzy` |
-| `NEON_GIFTS=7` | (with a scene) the F2 cheat that many times at the start, and an Elite of each creature; `NEON_GIFTS=upgrade` opens on the choose-1-of-3 screen |
+| `NEON_GIFTS=7` | (with a scene) the F2 cheat that many times at the start, and an Elite of each creature; `NEON_GIFTS=upgrade` opens on the choose-1-of-3 screen; `NEON_GIFTS=harvest` in a Harvest Run with OVERDRIVE on |
 
 **Media:** every picture and clip in this README is listed in [docs/media/shots.cfg](docs/media/shots.cfg) and made by
 the engine's tool, on a throwaway profile started from `docs/media/profile/` (your own save files are never touched):

@@ -3,6 +3,13 @@
 What each version of Neon Thicket changes, newest first. The versions are alphas until 1.0; the release for Linux is a
 tarball on the Releases page (README.md, "Download and play").
 
+## Unreleased
+
+**For a player:** in a Harvest Run with a SURGE on, the run's count and clock no longer lie over the surge's name: they
+move under its bar.
+
+**For a developer:** `NEON_GIFTS=harvest` (Debug) opens a Harvest Run with OVERDRIVE on; `world_cheat_surge`.
+
 ## 0.2.0 (alpha, 2026-11-29): built on Neon Kit 0.24
 
 **For a player:** the game plays exactly as in 0.1.0: the rules, the waves, the scores and the save files are the same
