@@ -92,6 +92,14 @@ void world_cheat_spawn_moth(World *w)
     creatures_spawn_moth(w);
 }
 
+/* That SURGE on now, as if its capsule were caught (the Debug scene
+ * NEON_GIFTS=harvest). */
+void world_cheat_surge(World *w, SurgeType type)
+{
+    w->cheated = true;
+    surge_start(w, type);
+}
+
 /* The next gift in turn, to try the rewards without waiting for a drop:
  * first a capsule of each weapon and a special capsule fall just above the
  * Pruner (so the capsule itself is seen), then each of the five specials

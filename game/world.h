@@ -198,6 +198,7 @@ void world_cheat_clear_wave(World *w);              /* every Coil (or the Wyrm) 
 void world_cheat_charge_lance(World *w);            /* the lance, ready */
 void world_cheat_spawn_moth(World *w);              /* a Lantern Moth, now */
 void world_cheat_spawn_creature(World *w);          /* the next in turn, now: moth, Sower, Wisp, Weaver, an Armoured, a Phase and a Root Coil, then an Elite of each creature */
+void world_cheat_surge(World *w, SurgeType type);   /* that SURGE on now, as if its capsule were caught */
 void world_cheat_capsule(World *w);                 /* the next gift in turn: a capsule of each weapon falls by the Pruner, then each special goes into the rack */
 void world_cheat_next_modifier(World *w);           /* the next grove modifier in turn (none, DARK GROVE, OVERGROWTH, SWARM, BRITTLE, FRENZY), in any mode, until the game ends; SWARM shows from the next wave */
 

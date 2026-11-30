@@ -93,7 +93,12 @@ static void draw_harvest_run(const World *w, Renderer *r)
                        tune.hud_message_size * 0.4f, FONT_ALIGN_CENTER, HUD_COLOR);
     }
     snprintf(text, sizeof text, "HARVEST %d   %d", w->run_lumens, (int)SDL_ceilf(SDL_max(0.0f, tune.harvest_run_time - w->phase_time)));
-    font_draw_text(r, text, vec2(cx, tune.hud_strip_height + 14.0f), hud_size(r, tune.hud_text_size, tune.hud_large_scale), FONT_ALIGN_CENTER, gold);
+    /* A surge caught in the run puts its name and bar where the count sits
+     * (world_draw_rewards.c: the name 30 units above hud_surge_y): the count
+     * then goes under the bar. */
+    float count_y = tune.hud_strip_height + 14.0f;
+    if (w->rewards.surge != SURGE_NONE) count_y = SDL_max(count_y, tune.hud_surge_y + 18.0f);
+    font_draw_text(r, text, vec2(cx, count_y), hud_size(r, tune.hud_text_size, tune.hud_large_scale), FONT_ALIGN_CENTER, gold);
 }
 
 /* Classic's last guardian is beaten: the victory card, high on the screen
