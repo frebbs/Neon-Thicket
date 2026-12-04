@@ -1,3 +1,9 @@
+> [!NOTE]
+> **Deprecated and archived.** Neon Thicket was built on Neon Kit, which now continues as the
+> [PerDia Arcade Engine](https://github.com/frebbs/PerDia-Arcade-Engine) (and the lit 3D
+> [PerDia Engine](https://github.com/frebbs/PerDia-Engine)). This game is no longer developed; the code and any
+> releases stay here for reference.
+
 <h1 align="center">N E O N &nbsp; T H I C K E T</h1>
 
 <p align="center"><b>Cut the coil.</b> A neon arcade shooter in a living crystal thicket: chains of light wind down towards you, and every shot changes the field.</p>
